@@ -62,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_config'])) {
 
     // General settings (booleans are normalised to '0' / '1')
     setSetting($db, 'default_user_active', ($_POST['default_user_active'] ?? '1') === '1' ? '1' : '0');
-    setSetting($db, 'allow_registration', ($_POST['allow_registration'] ?? '1') === '1' ? '1' : '0');
+    setSetting($db, 'allow_registration', ($_POST['allow_registration'] ?? '0') === '1' ? '1' : '0');
 
     // Default interface language (used when the browser sends no supported language)
     $default_language = (string)($_POST['default_language'] ?? 'en');
@@ -175,7 +175,7 @@ $smtp_secure = getSetting($db, 'smtp_secure', 'tls');
 $smtp_from_email = getSetting($db, 'smtp_from_email', '');
 $smtp_from_name = getSetting($db, 'smtp_from_name', 'Signature Admin');
 
-$allow_registration = getSetting($db, 'allow_registration', '1') === '1';
+$allow_registration = registrationAllowed($db);
 $default_language = getSetting($db, 'default_language', 'en');
 $status_freshness_hours = (int)getSetting($db, 'status_freshness_hours', '6');
 $status_device_retention_days = statusDeviceRetentionDays($db);
@@ -241,7 +241,7 @@ $health = systemHealthChecks();
         <div class="sidebar-footer">
         <?= langSwitcher() ?>
             <div class="user-profile">
-                <div class="avatar"><?php echo strtoupper(substr($_SESSION['username'], 0, 1)); ?></div>
+                <div class="avatar"><?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?></div>
                 <div class="user-info">
                     <div><?php echo e($_SESSION['username']); ?></div>
                     <span><?= et('Administrator') ?></span>

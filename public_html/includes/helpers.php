@@ -160,6 +160,16 @@ function getSetting($db, string $key, string $default = ''): string
     return ($row && $row['setting_value'] !== null) ? (string)$row['setting_value'] : $default;
 }
 
+/**
+ * Self-registration on the login page. Off unless an administrator enables it
+ * (Admin -> Configuration): SubSignature is an admin tool, and an open sign-up
+ * would give anyone on the network an account.
+ */
+function registrationAllowed($db): bool
+{
+    return getSetting($db, 'allow_registration', '0') === '1';
+}
+
 function setSetting($db, string $key, string $value): void
 {
     $stmt = $db->prepare('INSERT OR REPLACE INTO system_settings (setting_key, setting_value) VALUES (?, ?)');
@@ -758,10 +768,26 @@ function checkRateLimit(string $action, int $limit = 5, int $timeframe = 300, ?s
 // 6. AUDIT LOGGING & HOUSEKEEPING
 // ---------------------------------------------------------------------
 
+/**
+ * Events an anonymous client can cause with every single request. They are
+ * stored at most once per minute per address and event type, so a flood of
+ * requests cannot fill the disk or push older entries out of the log.
+ */
+const SECURITY_EVENTS_THROTTLED = ['CSRF_FAILED', 'RATE_LIMIT_EXCEEDED', 'ACCOUNT_LOCKED'];
+
 function logSecurityEventToDB($db, string $event_type, $user_id = null, string $details = ''): void
 {
     $ua = cleanText($_SERVER['HTTP_USER_AGENT'] ?? 'Unknown', 255);
     try {
+        if (in_array($event_type, SECURITY_EVENTS_THROTTLED, true)) {
+            $chk = $db->prepare("SELECT 1 FROM security_events
+                                  WHERE event_type = ? AND ip_address = ? AND created_at >= datetime('now', '-60 seconds') LIMIT 1");
+            $chk->bindValue(1, $event_type, SQLITE3_TEXT);
+            $chk->bindValue(2, getClientIp(), SQLITE3_TEXT);
+            if ($chk->execute()->fetchArray(SQLITE3_NUM)) {
+                return;
+            }
+        }
         $stmt = $db->prepare('INSERT INTO security_events (event_type, user_id, ip_address, user_agent, details) VALUES (?, ?, ?, ?, ?)');
         $stmt->bindValue(1, $event_type, SQLITE3_TEXT);
         $stmt->bindValue(2, $user_id, $user_id === null ? SQLITE3_NULL : SQLITE3_INTEGER);
@@ -868,6 +894,14 @@ function systemHealthChecks(): array
     }
 
     $add(t('HTTPS'), isHttpsRequest() ? 'ok' : 'warn', isHttpsRequest() ? t('active') : t('This request is not HTTPS. Use HTTPS in production.'));
+    $add(t('HTTPS enforced'), FORCE_HTTPS ? 'ok' : 'warn',
+        FORCE_HTTPS ? t('yes (FORCE_HTTPS)') : t('no - set FORCE_HTTPS in private_data/config.local.php to redirect HTTP to HTTPS'));
+    $add(t('API over plain HTTP'), API_ALLOW_HTTP ? 'warn' : 'ok',
+        API_ALLOW_HTTP ? t('allowed (API_ALLOW_HTTP) - tokens can be read on the network. For tests only.') : t('blocked'));
+    if ($db instanceof SQLite3) {
+        $add(t('Self-registration'), registrationAllowed($db) ? 'warn' : 'ok',
+            registrationAllowed($db) ? t('on - anyone who can open the login page can create an account') : t('off'));
+    }
     $add(t('Installer removed'), is_file(APP_ROOT . '/install.php') ? 'warn' : 'ok',
         is_file(APP_ROOT . '/install.php') ? t('install.php is still present. It locks itself, but you can delete it.') : t('yes'));
     $add(t('Templates directory writable'), is_writable(TEMPLATES_DIR) ? 'ok' : 'warn', TEMPLATES_DIR);
@@ -1147,11 +1181,14 @@ function logApiRequest(SQLite3 $db, array $entry): void
         }
         $ip = getClientIp();
         $result = cleanText((string)($entry['result'] ?? ''), 40);
+        $tokenId = $entry['token_id'] ?? null;
 
-        // A blocked or throttled client may keep sending requests: record
-        // such a refusal at most once per minute per address and reason, so
-        // the log cannot be flooded.
-        if ($status === 429) {
+        // A blocked or throttled client may keep sending requests, and requests
+        // refused before a token was checked (unknown endpoint, plain HTTP,
+        // wrong method) cost an attacker nothing: record such refusals at most
+        // once per minute per address and reason, so the log cannot be flooded
+        // and real entries are not pushed out by API_LOG_MAX_ROWS.
+        if ($status === 429 || ($tokenId === null && $status >= 400 && $status !== 401)) {
             $chk = $db->prepare("SELECT 1 FROM api_request_log
                                   WHERE created_at >= datetime('now', '-60 seconds')
                                     AND ip_address = ? AND result = ? LIMIT 1");
@@ -1162,7 +1199,6 @@ function logApiRequest(SQLite3 $db, array $entry): void
             }
         }
 
-        $tokenId = $entry['token_id'] ?? null;
         $items = $entry['items'] ?? null;
         $stmt = $db->prepare('INSERT INTO api_request_log
             (token_id, token_label, method, endpoint, http_status, result, items, device_id, client, ip_address, duration_ms)

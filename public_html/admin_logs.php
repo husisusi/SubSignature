@@ -150,7 +150,7 @@ $apiLogDays = apiLogRetentionDays($db);
     <div class="sidebar-footer">
         <?= langSwitcher() ?>
         <div class="user-profile">
-            <div class="avatar"><?php echo strtoupper(substr($_SESSION['username'], 0, 1)); ?></div>
+            <div class="avatar"><?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?></div>
             <div class="user-info">
                 <div><?php echo e($_SESSION['username']); ?></div>
                 <span><?= et('Administrator') ?></span>

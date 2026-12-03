@@ -15,7 +15,7 @@ if (isLoggedIn() && isset($_GET['admin']) && $_GET['admin'] === '1') {
 }
 
 // Public registration can be switched off in the admin configuration.
-if (!$admin_create && getSetting($db, 'allow_registration', '1') !== '1') {
+if (!$admin_create && !registrationAllowed($db)) {
     header('Location: index.php');
     exit;
 }
@@ -62,7 +62,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($error === '') {
         try {
-            $stmt = $db->prepare("SELECT COUNT(*) FROM users WHERE username = ? OR (email = ? AND email != '')");
+            // Case-insensitive: "Admin" next to "admin", or the same address in
+            // other capitals, would be a look-alike of an existing account.
+            $stmt = $db->prepare("SELECT COUNT(*) FROM users WHERE LOWER(username) = LOWER(?) OR (email != '' AND LOWER(email) = LOWER(?))");
             $stmt->bindValue(1, $username, SQLITE3_TEXT);
             $stmt->bindValue(2, $email, SQLITE3_TEXT);
             $exists = (int)$stmt->execute()->fetchArray(SQLITE3_NUM)[0];
@@ -201,7 +203,7 @@ $csrf_token = generateCSRFToken();
         <?= langSwitcher() ?>
                 <div class="user-profile">
                     <div class="avatar">
-                        <?php echo strtoupper(substr($_SESSION['username'], 0, 1)); ?>
+                        <?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?>
                     </div>
                     <div class="user-info">
                         <div><?php echo e($_SESSION['username']); ?></div>

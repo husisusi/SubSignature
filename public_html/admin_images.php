@@ -43,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_images'])) {
                 
                 // 1. Security: Check if file was actually uploaded via HTTP POST
                 if (!is_uploaded_file($tmp_name)) {
-                    $error_details[] = "$filename: Security Error - invalid upload source.";
+                    $error_details[] = t('{file}: Invalid upload source.', ['file' => $filename]);
                     continue;
                 }
 
@@ -56,20 +56,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_images'])) {
                 // 3. Security: Check File Extension
                 $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
                 if (!in_array($ext, $allowed_extensions)) {
-                    $error_details[] = "$filename: Only JPG, PNG, GIF and WEBP are allowed.";
+                    $error_details[] = t('{file}: Only JPG, PNG, GIF and WEBP are allowed.', ['file' => $filename]);
                     continue;
                 }
 
                 // 4. Security: Check real MIME-Type
                 $mime_type = finfo_file($finfo, $tmp_name);
                 if (!in_array($mime_type, $allowed_mimes)) {
-                    $error_details[] = "$filename: Invalid file type (Fake extension detected).";
+                    $error_details[] = t('{file}: The content does not match the file type.', ['file' => $filename]);
                     continue;
                 }
 
                 // 5. Security: Is it actually an image? (Prevents image exploits)
                 if (@getimagesize($tmp_name) === false) {
-                    $error_details[] = "$filename: File is not a valid image.";
+                    $error_details[] = t('{file}: File is not a valid image.', ['file' => $filename]);
                     continue;
                 }
 
@@ -94,10 +94,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_images'])) {
                     @chmod($target_path, 0644);
                     $success_count++;
                 } else {
-                    $error_details[] = "$filename: Error saving the file.";
+                    $error_details[] = t('{file}: Failed to save file.', ['file' => $filename]);
                 }
             } elseif ($file_error !== UPLOAD_ERR_NO_FILE) {
-                $error_details[] = "$filename: Upload failed (error code $file_error).";
+                $error_details[] = t('{file}: Upload failed (error code {code}).', ['file' => $filename, 'code' => (int)$file_error]);
             }
         }
 
@@ -169,8 +169,6 @@ if ($image_files) {
     });
 }
 
-if (isset($_GET['message'])) $message = $_GET['message'];
-if (isset($_GET['error'])) $error = $_GET['error'];
 ?>
 <!DOCTYPE html>
 <html lang="<?= e(currentLang()) ?>" dir="<?= e(langDir()) ?>">
@@ -227,7 +225,7 @@ if (isset($_GET['error'])) $error = $_GET['error'];
         <div class="sidebar-footer">
         <?= langSwitcher() ?>
             <div class="user-profile">
-                <div class="avatar"><?php echo strtoupper(substr($_SESSION['username'] ?? 'A', 0, 1)); ?></div>
+                <div class="avatar"><?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?></div>
                 <div class="user-info">
                     <div><?php echo e($_SESSION['username'] ?? 'Admin'); ?></div>
                     <span><?= eRoleLabel() ?></span>

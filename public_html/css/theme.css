@@ -8,8 +8,8 @@
     --primary: #2563eb;       /* Modern Blue */
     --primary-dark: #1d4ed8;
     --secondary: #64748b;     /* Slate Gray */
-    --success: #10b981;
-    --danger: #ef4444;
+    --success: #047857;       /* also used as text colour: 4.5:1 or better on white */
+    --danger: #c81e1e;        /* 4.5:1 or better on white and on the page background */
     --warning: #f59e0b;
 
     --bg-body: #f3f4f6;       /* Page background */
@@ -20,8 +20,8 @@
     --accent-bg: #e0e7ff;
 
     --text-main: #1e293b;     /* Dark slate for text */
-    --text-muted: #64748b;
-    --text-faint: #94a3b8;
+    --text-muted: #556070;    /* >= 4.5:1 on the page background (WCAG AA) */
+    --text-faint: #64707f;
 
     --border: #e2e8f0;
     --border-strong: #cbd5e1;
@@ -58,7 +58,7 @@
 
     --text-main: #e2e8f0;
     --text-muted: #94a3b8;
-    --text-faint: #64748b;
+    --text-faint: #8a97ab;    /* hints and placeholders: >= 4.5:1 on dark panels */
 
     --border: #26324a;
     --border-strong: #3a4965;
@@ -87,6 +87,69 @@ input, select, textarea { color: var(--text-main); }
     background-color: var(--bg-white);
 }
 ::placeholder { color: var(--text-faint); opacity: 1; }
+
+/* Jodit editor (Template Editor): its popups and dialogs (link, image, table,
+   colours, find ...) bring their own white inputs, while the global rule above
+   gives every input the theme's text colour - light text on white in dark mode.
+   Give Jodit's form controls, labels and panels the theme colours explicitly.
+   The editing area itself stays white: a signature is designed for a white mail. */
+:root[data-theme="dark"] .jodit-popup__content,
+:root[data-theme="dark"] .jodit-dialog__panel,
+:root[data-theme="dark"] .jodit-dialog__header,
+:root[data-theme="dark"] .jodit-dialog__content,
+:root[data-theme="dark"] .jodit-dialog__footer {
+    background-color: var(--bg-white) !important;
+    color: var(--text-main) !important;
+}
+:root[data-theme="dark"] .jodit-popup__content { border: 1px solid var(--border-strong); }
+:root[data-theme="dark"] .jodit-ui-input__wrapper,
+:root[data-theme="dark"] .jodit-ui-input__input,
+:root[data-theme="dark"] .jodit-ui-select__input,
+:root[data-theme="dark"] .jodit-ui-text-area__input,
+:root[data-theme="dark"] .jodit-popup input:not([type=checkbox]):not([type=radio]),
+:root[data-theme="dark"] .jodit-popup select,
+:root[data-theme="dark"] .jodit-popup textarea,
+:root[data-theme="dark"] .jodit-dialog input:not([type=checkbox]):not([type=radio]),
+:root[data-theme="dark"] .jodit-dialog select,
+:root[data-theme="dark"] .jodit-dialog textarea {
+    background-color: var(--bg-subtle) !important;
+    color: var(--text-main) !important;
+    border-color: var(--border-strong) !important;
+}
+:root[data-theme="dark"] .jodit-ui-input__wrapper:focus-within { border-color: var(--primary) !important; }
+:root[data-theme="dark"] .jodit-ui-input__label,
+:root[data-theme="dark"] .jodit-ui-checkbox__label,
+:root[data-theme="dark"] .jodit-popup label,
+:root[data-theme="dark"] .jodit-dialog label,
+:root[data-theme="dark"] .jodit-popup .jodit-ui-block,
+:root[data-theme="dark"] .jodit-dialog .jodit-ui-block {
+    color: var(--text-main) !important;
+}
+:root[data-theme="dark"] .jodit-ui-input__input::placeholder { color: var(--text-faint) !important; }
+/* Both themes: Jodit's grey labels (#a5a5a5 on white) and its light-blue
+   primary button are below the WCAG contrast minimum of 4.5:1. */
+.jodit-popup .jodit-ui-input__label,
+.jodit-dialog .jodit-ui-input__label { color: var(--text-muted) !important; }
+:root[data-theme="dark"] .jodit-popup .jodit-ui-input__label,
+:root[data-theme="dark"] .jodit-dialog .jodit-ui-input__label { color: var(--text-main) !important; }
+.jodit-popup .jodit-ui-button:not(.jodit-ui-button_variant_primary) .jodit-ui-button__text,
+.jodit-dialog .jodit-ui-button:not(.jodit-ui-button_variant_primary) .jodit-ui-button__text { color: var(--text-main) !important; }
+:root[data-theme="dark"] .jodit-popup .jodit-ui-button:not(.jodit-ui-button_variant_primary),
+:root[data-theme="dark"] .jodit-dialog .jodit-ui-button:not(.jodit-ui-button_variant_primary) {
+    background-color: var(--bg-subtle) !important;
+}
+:root[data-theme="dark"] .jodit-popup .jodit-ui-button__text,
+:root[data-theme="dark"] .jodit-popup .jodit-tabs__buttons { background-color: transparent !important; }
+:root[data-theme="dark"] .jodit-popup .jodit-ui-button__icon svg { fill: var(--text-main) !important; }
+:root[data-theme="dark"] .jodit-popup .jodit-ui-button:not(.jodit-ui-button_variant_primary):hover,
+:root[data-theme="dark"] .jodit-popup .jodit-tabs__button_active_true {
+    background-color: var(--bg-hover) !important;
+}
+.jodit-ui-button_variant_primary {
+    background-color: var(--primary-dark) !important;
+    border-color: var(--primary-dark) !important;
+}
+.jodit-ui-button_variant_primary .jodit-ui-button__text { color: #ffffff !important; }
 
 
 /* Theme switch (injected by js/theme.js) */
@@ -238,3 +301,26 @@ input, select, textarea { color: var(--text-main); }
 :root[dir="rtl"] .slider:before { left: auto; right: 3px; }
 :root[dir="rtl"] input:checked + .slider:before { transform: translateX(-18px); }
 .preview-paper, #renderArea, #live_preview, .preview-box { direction: ltr; text-align: left; }
+
+
+/* =========================================
+   CONTRAST (WCAG AA, 4.5:1 for normal text)
+   Buttons with white text get backgrounds dark enough in both themes;
+   the accent colour on dark panels is lightened where it is used as text.
+   ========================================= */
+.btn-success:not(:disabled):not(.btn-disabled) { background: #047857 !important; color: #ffffff !important; }
+.btn-success:not(:disabled):not(.btn-disabled):hover { background: #065f46 !important; }
+.btn-warning:not(:disabled):not(.btn-disabled) { background: #b45309 !important; color: #ffffff !important; }
+.btn-warning:not(:disabled):not(.btn-disabled):hover { background: #92400e !important; }
+.avatar, .about-badge { color: var(--primary-dark) !important; }
+:root[data-theme="dark"] .btn-primary { background: var(--primary-dark); }
+:root[data-theme="dark"] .btn-primary:hover { background: #2f58bd; }
+:root[data-theme="dark"] .nav-link:hover,
+:root[data-theme="dark"] .nav-link.active,
+:root[data-theme="dark"] .avatar,
+:root[data-theme="dark"] .count-badge,
+:root[data-theme="dark"] .about-badge,
+:root[data-theme="dark"] .placeholder-btn:not(:hover),
+:root[data-theme="dark"] .signature-count-badge { color: #a9c1ff !important; }
+/* A disabled button must look disabled (and not like an action). */
+.btn:disabled, .btn[disabled] { opacity: 0.55; cursor: not-allowed; filter: saturate(0.4); }

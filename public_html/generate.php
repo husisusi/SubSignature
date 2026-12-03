@@ -50,7 +50,7 @@ if ($action === 'save') {
     $stmt->bindValue(6, $template, SQLITE3_TEXT);
     $stmt->execute();
     $_SESSION['last_generated_id'] = $db->lastInsertRowID();
-    $_SESSION['success'] = 'Signature saved successfully.';
+    $_SESSION['success'] = t('Signature saved successfully!');
 }
 
 header('Location: generator.php');

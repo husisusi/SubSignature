@@ -6,8 +6,8 @@
   SubSignature
 </h1>
 
-**Free, open-source and self-hosted email signature management for Outlook and Thunderbird -
-with a desktop client for Windows and Linux.**
+**Free, open-source and self-hosted email signature management for Outlook, Thunderbird and
+HCL Notes - with a desktop client for Windows and Linux and a server agent for HCL Domino.**
 
 ![PHP](https://img.shields.io/badge/PHP-8.0%2B%20%7C%208.5-777BB4?style=flat-square&logo=php&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?style=flat-square&logo=sqlite&logoColor=white)
@@ -17,8 +17,9 @@ SubSignature is a lightweight, self-hosted, central and free **email signature m
 **email signature generator** built with PHP and SQLite. Administrators design HTML signature
 templates once; every employee gets a consistent, up-to-date signature - created in the browser,
 imported from CSV or **LDAP / Active Directory**, sent by email, or installed automatically in
-**Outlook** and **Thunderbird** by the SubSignature desktop agent for **Windows and Linux**. No
-cloud service, no subscription, no database server.
+**Outlook** and **Thunderbird** by the SubSignature desktop agent for **Windows and Linux**, and
+in **HCL Notes** mail files by the SubSignature agent for **HCL Domino**. No cloud service, no
+subscription, no database server.
 
 **Privacy and security first:** the application runs entirely on your own server. No CDNs, no
 external fonts, no tracking, no telemetry - every script, style sheet and icon font is hosted
@@ -33,6 +34,7 @@ locally, and nothing is sent to third parties.
 * [LDAP / Active Directory import](#ldap--active-directory-import)
 * [All Signatures overview](#all-signatures-overview)
 * [API for the desktop agent](#api-for-the-desktop-agent)
+* [HCL Notes / Domino](#hcl-notes--domino)
 * [Languages](#languages) - [Roles](#roles) - [Security](#security)
 * [FAQ](#faq)
 
@@ -41,8 +43,9 @@ locally, and nothing is sent to third parties.
 * **One signature standard for the whole company.** Central HTML templates with placeholders,
   company-wide details (company name, website, address, legal disclaimer) maintained in one place.
 * **Signatures arrive where people write email.** The desktop agent installs and updates them in
-  Outlook (classic, Windows) and Thunderbird (Windows and Linux) and reports back which device
-  is up to date.
+  Outlook (classic, Windows) and Thunderbird (Windows and Linux), the Domino agent writes them
+  into HCL Notes mail files as native Notes rich text - and both report back which device or
+  mail server is up to date.
 * **Self-hosted and free.** MIT licensed, runs on any PHP web server with SQLite - a free
   alternative to paid cloud signature services.
 * **Secure by default.** CSRF protection, strict Content-Security-Policy, hardened sessions,
@@ -51,7 +54,7 @@ locally, and nothing is sent to third parties.
 ## Features
 
 * **Central email signature management:** all signatures of all users in one overview
-  (*All Signatures*) with search, filters (user, template, tag, source), bulk actions (send,
+  (*All Signatures*, administrators and technicians see every user's signatures by default) with search, filters (user, template, tag, source), bulk actions (send,
   delete, change template, tags), inline editing, **Show all signatures** (browse the
   signatures one by one in a large preview with arrows, desktop and mobile width) and a
   **sync-status badge** per signature: up to date or out of date, counted per device
@@ -60,13 +63,20 @@ locally, and nothing is sent to third parties.
   `subsignature-agent/`) fetches the signatures over the API, installs them in **Outlook** and
   **Thunderbird**, sets them as default for new mails and replies, keeps them up to date and
   reports the result back. See [API](#api-for-the-desktop-agent).
+* **HCL Notes / Domino support (new in 1.9.0):** the SubSignature agent for HCL Domino (a
+  LotusScript server agent, see `subsignature-domino/`) writes the signatures into the users'
+  Notes mail files as **native Notes rich text** - with tables, fonts, colours, links and
+  embedded pictures, exactly as designed. Dry run, test mailbox, limits, several mail servers
+  (central or distributed), nightly or manual runs, backup and restore of the previous signature,
+  status reports in SubSignature. See [HCL Notes / Domino](#hcl-notes--domino).
 * **Email signature generator** with live preview and multiple, editable HTML templates
   (placeholders: `{{NAME}}`, `{{ROLE}}`, `{{EMAIL}}`, `{{PHONE}}`, `{{PHONE_CLEAN}}`).
 * **Template editor** (WYSIWYG + code editor), image manager, template backup (ZIP).
 * **Company-wide placeholders** `{{COMPANY}}`, `{{WEBSITE}}`, `{{ADDRESS}}`, `{{DISCLAIMER}}`:
   maintained once in Admin -> Configuration and filled into every signature.
 * **LDAP / Active Directory import** of signatures from directory data with selection in a
-  preview, target user and template (import only, no accounts are created, no LDAP login). See
+  preview, target user and template (import only, no accounts are created, no LDAP login); the
+  whole LDAP configuration can be deleted with one button. See
   [LDAP import](#ldap--active-directory-import).
 * **CSV import / export** of signatures (delimiter `,` or `;`, formula-injection safe export);
   administrators and technicians can put a **tag** on every imported signature.
@@ -79,7 +89,7 @@ locally, and nothing is sent to third parties.
   refused requests (unknown, revoked or expired token) and an overview of the clients of the last
   24 hours.
 * **User management** with three roles (**administrator / technician / user**), activation,
-  optional self-registration. See [Roles](#roles).
+  optional self-registration (off by default). See [Roles](#roles).
 * **18 languages** (English, Deutsch, Español, Français, Italiano, Português, Nederlands, Polski,
   Türkçe, Русский, Українська, العربية (RTL), हिन्दी, Bahasa Indonesia, 中文, 日本語, 한국어,
   Bosanski): one JSON file per language in `public_html/lang/`, automatic detection from the
@@ -88,7 +98,8 @@ locally, and nothing is sent to third parties.
 * **Consistent messages:** green for success, red for errors, yellow for warnings - the same on
   every page, in light and dark mode.
 * **System status** panel (Admin -> Configuration): PHP version and extensions, writable
-  directories, data directory outside the web root, secret key, installer leftovers.
+  directories, data directory outside the web root, secret key, installer leftovers, and the
+  security switches (HTTPS enforced, API over plain HTTP, self-registration).
 * **Light, dark and system theme:** switch in the sidebar (or top right on the login page); the
   choice is remembered per browser, "system" follows the operating system. Signature previews
   always stay on white. Static files are versioned automatically (`?v=<mtime>`), so a new
@@ -195,6 +206,8 @@ Safety rules built into the importer:
 
 If the PHP `ldap` extension is missing, the page shows a notice; the settings can still be edited.
 
+**Delete LDAP configuration:** the button next to *Preview import* deletes all LDAP settings - server, service account and its encrypted password, filter, attribute mapping and import defaults - and returns the page to its defaults (after a confirmation). Open previews are deleted too. Imported signatures are kept. The action is written to the audit log.
+
 ## All Signatures overview
 
 **All Signatures** (sidebar) lists signatures and combines the following filters; the state is kept in the URL, in the infinite scroll and after every action:
@@ -202,7 +215,7 @@ If the PHP `ldap` extension is missing, the page shows a notice; the settings ca
 | Filter | Notes |
 |--------|-------|
 | Search | Name, email or role. |
-| User | Administrators and technicians can pick one user or *All Users*; normal users only ever see their own signatures. |
+| User | Administrators and technicians see *All Users* by default and can narrow the list to one user (their own entry is marked *(me)*); normal users only ever see their own signatures. |
 | Template | Lists the templates that are actually used, with a count. A click on the template badge of a signature filters by it. |
 | Tag | A tag, *All tags* or *Without tag*. |
 | Source | Manual, CSV import or LDAP import (the badge on each signature is clickable too). |
@@ -210,7 +223,7 @@ If the PHP `ldap` extension is missing, the page shows a notice; the settings ca
 
 **Tags** are coloured labels (for example `Sales`, `Management`, `To review`) that administrators and technicians create under *Manage tags* (1-32 characters, 8 colours, max. 100 tags). Select signatures, choose a tag and click *Add tag* / *Remove tag*. Normal users see the tags of their own signatures read-only. Deleting a tag removes it from all signatures; the signatures stay.
 
-**Bulk actions** on the selected signatures: *Send*, *Delete*, *Change template* (administrators and technicians for any signature, users for their own), *Add tag* / *Remove tag* (administrators and technicians). *Delete All* removes exactly the signatures the current filter shows.
+**Bulk actions** on the selected signatures: *Send*, *Delete*, *Change template* (administrators and technicians for any signature, users for their own), *Add tag* / *Remove tag* (administrators and technicians). *Delete All* removes exactly the signatures the current filter shows; the server checks that the number you confirmed still matches the list, and without a user selection or filter the confirmation says explicitly that it means the signatures of **all users**.
 
 **Show all signatures:** the button above the list opens the signatures one at a time in a large preview - like browsing pictures: an arrow on each side (or the left / right arrow keys, Home / End, Esc to close) goes to the previous / next signature. It follows the list exactly: current user selection, search, filters and sort order, also for signatures not yet loaded by scrolling. Below the signature you see name, owner, sync status (click for details), tags, role, email, template and source, plus a *Download* button; the *Desktop / Mobile* switch shows it at the width of a phone screen. The preview button (eye) of a row opens the same view at that signature. The preview is sandboxed (no scripts), and users only ever browse their own signatures.
 
@@ -243,6 +256,27 @@ A **Go** agent for **Windows and Linux** (already built, see `subsignature-agent
 
 Full documentation with implementation notes for the agent: [docs/API.md](docs/API.md).
 
+## HCL Notes / Domino
+
+The **SubSignature agent for HCL Domino** (`subsignature-domino/`) brings the signatures into
+**HCL Notes**. It is a LotusScript agent that runs on a Domino server, fetches the signatures with
+`notes=dxl` and writes them into the users' mail files - as the native rich-text signature that
+Notes uses for new mails, so tables, fonts, colours, links and pictures stay exactly as designed.
+
+* **Safe to try:** the default mode `SHOW` is a dry run that only logs what would change; a single
+  mailbox can be tested with `test_address`, and `limit` processes only the first N signatures.
+* **Several mail servers:** either one central server writes the mail files of the others
+  ("Trusted servers"), or the agent runs on every mail server for its own mail files.
+* **Nightly or by hand:** scheduled agent, plus a small helper agent (`start-agent.lss`) to start
+  a run from the Notes client.
+* **Nothing is lost:** the previous signature is backed up and can be restored (`RESTORE`);
+  what happens when a signature is deleted in SubSignature is configurable (keep / restore /
+  remove). Unchanged signatures are not written again.
+* **Visible in SubSignature:** every mail server reports its result, shown as device
+  *Domino <server>* in the sync-status badge.
+* Requirements: tested on Domino 14.0 FP5 (Domino 12 or later is expected to work), SubSignature 1.8.0 or newer with the PHP
+  `dom` extension. Setup, configuration and troubleshooting: [subsignature-domino/README.md](subsignature-domino/README.md).
+
 ## Languages
 
 The interface language is chosen in this order: the user's saved choice (cookie / profile), the browser's `Accept-Language` header, the default language set by the administrator (Admin -> Configuration), English. Missing translations fall back to English, so a partly translated language never breaks a page. Arabic is rendered right-to-left.
@@ -266,6 +300,7 @@ Each language is a single file `public_html/lang/<code>.json` (`en`, `de`, `es`,
 
 * **Administrator:** everything. Creates users and assigns roles; the last active administrator can never be demoted, deactivated or deleted.
 * **Technician:** runs the day-to-day tooling (templates, images, LDAP import, API tokens, rollout, all signatures) but cannot see or change users, roles, passwords, the system configuration or the logs. The role is assigned by an administrator under *Users -> Change role* or when creating a user; self-registration always creates a normal user.
+* **Self-registration** is off by default (since 1.9.0): accounts are created by an administrator. It can be switched on under *Admin -> Configuration*; the login page only shows the sign-up link while it is on.
 * **User:** generates and manages their own signatures from the available templates, imports/exports their own data.
 
 Rights are enforced on the server for every page and every action (not only by hiding menu entries); the role is re-read from the database on every request, so a change takes effect immediately. A technician who opens an administrator page is redirected and the attempt is written to the audit log.
@@ -277,7 +312,8 @@ An overview of the protections and the results of the security review is in [doc
 * All state-changing actions use POST with a CSRF token; no destructive GET requests.
 * Strict Content-Security-Policy, `X-Frame-Options: DENY`, `nosniff`, HSTS on HTTPS; the template preview is sandboxed.
 * Sessions: private session directory, `HttpOnly`, `SameSite=Strict`, `Secure` on HTTPS, ID regeneration on login, idle timeout (15 min) and absolute lifetime (8 h); role and active flag are re-checked in the database on every request; a password change signs out all other sessions.
-* Login throttling per IP and per username (database backed), equalized timing for unknown users.
+* Login throttling per IP and per username (database backed), equalized timing for unknown users; self-registration is off by default, and new usernames and email addresses must be unique regardless of upper/lower case.
+* Requests an anonymous client can repeat at will (invalid CSRF token, blocked login, unknown API endpoint) are logged at most once per minute per address, so the logs cannot be flooded.
 * Passwords hashed with bcrypt, a password policy is enforced everywhere.
 * Role-based access control (administrator / technician / user) enforced server-side on every page and action; privileged areas (users, system configuration, logs) are administrator-only.
 * All output is escaped; template HTML is sanitized on the server (tokenizer based, attributes are rebuilt, URL schemes are allow-listed) and in the browser.
@@ -331,6 +367,10 @@ No. SubSignature uses SQLite: a single file in the `private_data/` directory.
 Yes, with a preview in which you choose the entries, the target user, the template and an optional
 tag. The import only creates signatures; it never creates accounts or allows LDAP logins.
 
+**Does SubSignature work with HCL Notes?**
+Yes. The SubSignature agent for HCL Domino writes the signatures into the Notes mail files as
+native rich text, including pictures and tables. See [HCL Notes / Domino](#hcl-notes--domino).
+
 **Does SubSignature send data to third parties?**
 No. There are no CDNs, external fonts, analytics or telemetry; all assets are served by your own
 server. The only third-party requests a browser makes are images that one of your templates
@@ -342,8 +382,6 @@ deliberately references by URL.
 ## Roadmap
 
 * macOS support for the desktop agent (currently Windows and Linux; see `subsignature-agent/`).
-* HCL Notes / Domino: server-side agent that writes the signatures into the mail files (in
-  development; the server already delivers the signatures as Notes rich text, see the API).
 * Optional LDAP import scheduling (cron/CLI).
 
 ## Contributing

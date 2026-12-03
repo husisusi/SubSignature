@@ -185,14 +185,15 @@ $current_user_id = (int)$_SESSION['user_id'];
 $is_admin = isStaff(); // administrators and technicians work with all signatures
 $message = '';
 
-// User Select Logic
+// User Select Logic: users always see their own signatures. Administrators and
+// technicians see all users by default and can narrow the list to one user.
 $target_user_id = $current_user_id;
 $users_list = [];
 if ($is_admin) {
-    if (isset($_GET['user_id'])) {
-        if ($_GET['user_id'] === 'all') $target_user_id = 'all';
-        elseif (is_numeric($_GET['user_id'])) $target_user_id = (int)$_GET['user_id'];
-    }
+    $target_user_id = 'all';
+    $rawUid = is_string($_GET['user_id'] ?? null) ? $_GET['user_id'] : 'all';
+    if (preg_match('/^[1-9]\d{0,9}$/', $rawUid)) $target_user_id = (int)$rawUid;
+
     if (!isset($_GET['ajax']) && !isset($_GET['viewer'])) {
         $resUsers = $db->query("SELECT id, username, full_name FROM users ORDER BY username ASC");
         while ($u = $resUsers->fetchArray(SQLITE3_ASSOC)) $users_list[] = $u;
@@ -490,6 +491,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // DELETE ALL signatures matching the current filter (exactly what the list shows)
     if ($action === 'delete_all') {
+        // The form sends the number of signatures the user confirmed. If the list
+        // changed meanwhile (or the request reaches a broader scope than the one
+        // on screen), nothing is deleted.
+        $cnt = $db->prepare("SELECT COUNT(*) FROM user_signatures s $whereSQL");
+        bindParams($cnt, $params);
+        $currentTotal = (int)$cnt->execute()->fetchArray(SQLITE3_NUM)[0];
+        $expectedTotal = (string)($_POST['expected_total'] ?? '');
+        if (!preg_match('/^\d{1,10}$/', $expectedTotal) || (int)$expectedTotal !== $currentTotal) {
+            setFlash('error', t('The list has changed. Nothing was deleted - please check the list and try again.'));
+            header('Location: ' . $redirect);
+            exit;
+        }
         $del = $db->prepare("DELETE FROM user_signatures WHERE id IN (SELECT s.id FROM user_signatures s $whereSQL)");
         bindParams($del, $params);
         $del->execute();
@@ -810,9 +823,9 @@ $errorMessage = popFlash('error');
         .sync-badge { border-color: color-mix(in srgb, var(--sc) 45%, transparent); background: color-mix(in srgb, var(--sc) 12%, transparent); }
     }
     .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sc); flex-shrink: 0; }
-    .sync-grey   { --sc: #94a3b8; }
-    .sync-green  { --sc: #16a34a; }
-    .sync-yellow { --sc: #d97706; }
+    .sync-grey   { --sc: #64707f; }
+    .sync-green  { --sc: #15803d; }
+    .sync-yellow { --sc: #b45309; }
     .sync-red    { --sc: #dc2626; }
     :root[data-theme="dark"] .sync-grey   { --sc: #94a3b8; }
     :root[data-theme="dark"] .sync-green  { --sc: #4ade80; }
@@ -840,7 +853,7 @@ $errorMessage = popFlash('error');
     <div class="sidebar-footer">
         <?= langSwitcher() ?>
         <div class="user-profile">
-            <div class="avatar"><?php echo strtoupper(substr($_SESSION['username'], 0, 1)); ?></div>
+            <div class="avatar"><?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?></div>
             <div class="user-info"><div><?php echo e($_SESSION['username']); ?></div><span><?= eRoleLabel() ?></span></div>
         </div>
         <a href="logout.php" class="btn-logout"><i class="fas fa-sign-out-alt"></i> <span><?= et('Sign Out') ?></span></a>
@@ -929,7 +942,7 @@ $errorMessage = popFlash('error');
                     <select name="user_id" class="user-select" aria-label="<?= et('User') ?>" onchange="this.form.submit()">
                         <option value="all" <?php echo ($target_user_id === 'all') ? 'selected' : ''; ?>><?= et('All Users') ?></option>
                         <?php foreach ($users_list as $u): ?>
-                        <option value="<?php echo (int)$u['id']; ?>" <?php echo ($u['id'] == $target_user_id) ? 'selected' : ''; ?>><?php echo e($u['username']); ?></option>
+                        <option value="<?php echo (int)$u['id']; ?>" <?php echo ((int)$u['id'] === $target_user_id) ? 'selected' : ''; ?>><?php echo e($u['username']); ?><?php echo (int)$u['id'] === $current_user_id ? ' (' . et('me') . ')' : ''; ?></option>
                         <?php endforeach; ?>
                     </select>
                     <?php else: ?>
@@ -1177,6 +1190,7 @@ $viewerConfig = [
 
 <form id="deleteAllForm" method="POST" action="all_signatures.php?<?php echo e($filterQS); ?>" style="display:none;">
     <input type="hidden" name="action" value="delete_all">
+    <input type="hidden" name="expected_total" value="<?php echo (int)$totalSignatures; ?>">
     <?php echo csrfField(); ?>
 </form>
 
@@ -1512,7 +1526,12 @@ window.addEventListener('click', e => { if (e.target == editModal) closeEditModa
 
 // --- DELETE ALL ---
 function confirmDeleteAll() {
+    <?php if ($target_user_id === 'all' && !$filtersActive): ?>
+    // No user selected and no filter: this really means every signature of every user.
+    if(confirm(<?= tj('Delete ALL signatures of ALL users? This cannot be undone.') ?> + ' (' + <?php echo (int)$totalSignatures; ?> + ')')) document.getElementById('deleteAllForm').submit();
+    <?php else: ?>
     if(confirm(<?= tj('Delete ALL signatures displayed in this list?') ?> + ' (' + <?php echo (int)$totalSignatures; ?> + ')')) document.getElementById('deleteAllForm').submit();
+    <?php endif; ?>
 }
 
 // --- SCROLLING ---

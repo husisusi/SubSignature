@@ -290,7 +290,7 @@ only), so you can see which clients use the API, with which token and with what 
   stored.**
 * For refused requests the log shows the exact reason - no token, unknown token, revoked token,
   expired token - while the client still only receives the generic `unauthorized` shown above.
-* A client that keeps getting `429` is recorded at most once per minute and reason.
+* A client that keeps getting `429` is recorded at most once per minute and reason. The same applies (since 1.9.0) to requests refused before a token was checked - unknown endpoint, plain HTTP, wrong method - per client address and reason, so anonymous requests cannot flood the log.
 * **Admin -> Configuration -> API request log:** all requests (default), only errors, or off;
   retention 1-365 days (default 30), and never more than 200,000 rows.
 

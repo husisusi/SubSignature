@@ -32,12 +32,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['set_default'])) {
         $new_default = basename((string)($_POST['template_name'] ?? ''));
         if (!isValidTemplateName($new_default) || !is_file(TEMPLATES_DIR . '/' . $new_default)) {
-            templatesRedirect('error', 'Template file not found.');
+            templatesRedirect('error', t('Template file not found.'));
         }
         if (file_put_contents($default_config_file, $new_default, LOCK_EX) === false) {
-            templatesRedirect('error', 'Could not save setting. Check file permissions.');
+            templatesRedirect('error', t('Could not save setting. Check file permissions.'));
         }
-        templatesRedirect('success', 'Default template updated to: ' . $new_default);
+        logSecurityEventToDB($db, 'TEMPLATE_DEFAULT_SET', (int)$_SESSION['user_id'], $new_default);
+        templatesRedirect('success', t('Default template updated to: {name}', ['name' => templateDisplayName($new_default)]));
     }
 
     // ---------------------------------------------------------
@@ -55,12 +56,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 if ($uploaded_files['error'][$i] !== UPLOAD_ERR_OK) {
                     if ($uploaded_files['error'][$i] !== UPLOAD_ERR_NO_FILE) {
-                        $error_details[] = "$filename: Upload failed.";
+                        $error_details[] = t('{file}: Upload failed.', ['file' => $filename]);
                     }
                     continue;
                 }
                 if (!is_uploaded_file($tmp_name)) {
-                    $error_details[] = "$filename: invalid upload source.";
+                    $error_details[] = t('{file}: Invalid upload source.', ['file' => $filename]);
                     continue;
                 }
                 if (strtolower(pathinfo($filename, PATHINFO_EXTENSION)) !== 'html') {
@@ -68,17 +69,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     continue;
                 }
                 if (filesize($tmp_name) > TEMPLATE_MAX_BYTES) {
-                    $error_details[] = "$filename: File is too large (max 512 KB).";
+                    $error_details[] = t('{file}: File is too large (max 512 KB).', ['file' => $filename]);
                     continue;
                 }
 
                 $content = (string)file_get_contents($tmp_name);
                 if (strpos($content, '<?') !== false) {
-                    $error_details[] = "$filename: Contains PHP/XML processing instructions (not allowed).";
+                    $error_details[] = t('{file}: Contains PHP/XML processing instructions (not allowed).', ['file' => $filename]);
                     continue;
                 }
                 if (!mb_check_encoding($content, 'UTF-8')) {
-                    $error_details[] = "$filename: File must be UTF-8 encoded.";
+                    $error_details[] = t('{file}: File must be UTF-8 encoded.', ['file' => $filename]);
                     continue;
                 }
                 // Active content (scripts, handlers, javascript: URLs) is removed on import.
@@ -93,14 +94,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $final_name = $safe_name . '_' . bin2hex(random_bytes(3)) . '.html'; // never overwrite silently
                 }
                 if (!isValidTemplateName($final_name)) {
-                    $error_details[] = "$filename: Invalid template name.";
+                    $error_details[] = t('{file}: Invalid template name.', ['file' => $filename]);
                     continue;
                 }
 
                 if (file_put_contents(TEMPLATES_DIR . '/' . $final_name, $content, LOCK_EX) !== false) {
                     $success_count++;
                 } else {
-                    $error_details[] = "$filename: Failed to save file.";
+                    $error_details[] = t('{file}: Failed to save file.', ['file' => $filename]);
                 }
             }
         }
@@ -126,22 +127,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $new_name = trim((string)($_POST['new_name'] ?? ''));
 
         if ($new_name === '') {
-            templatesRedirect('error', 'New name is required!');
+            templatesRedirect('error', t('New name is required!'));
         }
         if (!isValidTemplateName($new_name)) {
-            templatesRedirect('error', 'Format must be: signature_name.html (letters, digits, underscore, hyphen)');
+            templatesRedirect('error', t('Format must be: signature_name.html (letters, digits, underscore, hyphen)'));
         }
         $old_path = TEMPLATES_DIR . '/' . $old_name;
         $new_path = TEMPLATES_DIR . '/' . $new_name;
 
         if (!isValidTemplateName($old_name) || !is_file($old_path)) {
-            templatesRedirect('error', 'Original file not found!');
+            templatesRedirect('error', t('Original file not found!'));
         }
         if (file_exists($new_path)) {
-            templatesRedirect('error', 'Name already exists!');
+            templatesRedirect('error', t('Name already exists!'));
         }
         if (!rename($old_path, $new_path)) {
-            templatesRedirect('error', 'Error renaming file.');
+            templatesRedirect('error', t('Error renaming file.'));
         }
 
         if ($old_name === $current_default) {
@@ -152,7 +153,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->bindValue(1, $new_name, SQLITE3_TEXT);
         $stmt->bindValue(2, $old_name, SQLITE3_TEXT);
         $stmt->execute();
-        templatesRedirect('success', 'Template renamed successfully.');
+        // The LDAP import may name the template as its default for new signatures.
+        if (getSetting($db, 'ldap_template', '') === $old_name) {
+            setSetting($db, 'ldap_template', $new_name);
+        }
+        logSecurityEventToDB($db, 'TEMPLATE_RENAMED', (int)$_SESSION['user_id'], $old_name . ' -> ' . $new_name);
+        templatesRedirect('success', t('Template renamed successfully.'));
     }
 
     // ---------------------------------------------------------
@@ -163,16 +169,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $template_path = TEMPLATES_DIR . '/' . $template;
 
         if (!isValidTemplateName($template) || !is_file($template_path)) {
-            templatesRedirect('error', 'Template not found!');
+            templatesRedirect('error', t('Template not found!'));
         }
         if ($template === $current_default) {
-            templatesRedirect('error', 'Cannot delete the active default template! Please set another default first.');
+            templatesRedirect('error', t('Cannot delete the active default template! Please set another default first.'));
         }
         if (!unlink($template_path)) {
-            templatesRedirect('error', 'Error deleting file.');
+            templatesRedirect('error', t('Error deleting file.'));
+        }
+        // Signatures that used it are shown with the default template from now on.
+        if (getSetting($db, 'ldap_template', '') === $template) {
+            setSetting($db, 'ldap_template', '');
         }
         logSecurityEventToDB($db, 'TEMPLATE_DELETED', (int)$_SESSION['user_id'], $template);
-        templatesRedirect('success', 'Template deleted successfully.');
+        templatesRedirect('success', t('Template deleted successfully.'));
     }
 
     header('Location: admin_templates.php');
@@ -259,7 +269,7 @@ usort($templates, function($a, $b) {
         <div class="sidebar-footer">
         <?= langSwitcher() ?>
             <div class="user-profile">
-                <div class="avatar"><?php echo strtoupper(substr($_SESSION['username'], 0, 1)); ?></div>
+                <div class="avatar"><?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?></div>
                 <div class="user-info">
                     <div><?php echo e($_SESSION['username']); ?></div>
                     <span><?= eRoleLabel() ?></span>
@@ -347,10 +357,11 @@ usort($templates, function($a, $b) {
                             
                             <td style="padding: 1rem;">
                                 <?php 
+                                    // Number of signatures (not users) that use the template.
                                     if ($t['usage'] > 0) {
-                                        echo '<span class="template-badge badge-active">' . $t['usage'] . ' Users</span>';
+                                        echo '<span class="template-badge badge-active">' . et('{count} signatures', ['count' => (int)$t['usage']]) . '</span>';
                                     } else {
-                                        echo '<span class="template-badge badge-unused">Unused</span>';
+                                        echo '<span class="template-badge badge-unused">' . et('Unused') . '</span>';
                                     }
                                 ?>
                             </td>
@@ -364,7 +375,7 @@ usort($templates, function($a, $b) {
                                     <button type="button" onclick="toggleRename('<?php echo md5($t['filename']); ?>')" class="btn btn-sm btn-secondary" title="<?= et('Rename') ?>"><i class="fas fa-i-cursor"></i></button>
                                     
                                     <?php if (!$t['is_default']): ?>
-                                        <button type="button" data-post="admin_templates.php" data-params='{"action":"delete_template","template":"<?php echo e($t['filename']); ?>"}' data-confirm="<?= et('Really delete?') ?>" class="btn btn-sm btn-danger" title="<?= et('Delete') ?>"><i class="fas fa-trash"></i></button>
+                                        <button type="button" data-post="admin_templates.php" data-params='{"action":"delete_template","template":"<?php echo e($t['filename']); ?>"}' data-confirm="<?= $t['usage'] > 0 ? et('Really delete? {count} signatures use this template; they will be shown with the default template.', ['count' => (int)$t['usage']]) : et('Really delete?') ?>" class="btn btn-sm btn-danger" title="<?= et('Delete') ?>"><i class="fas fa-trash"></i></button>
                                     <?php else: ?>
                                         <button class="btn btn-sm btn-secondary" disabled style="opacity:0.5; cursor:not-allowed;"><i class="fas fa-trash"></i></button>
                                     <?php endif; ?>

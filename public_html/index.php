@@ -209,9 +209,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </button>
         </form>
         
+        <?php if (registrationAllowed($db)): ?>
         <div class="register-link">
             <?= eth('New user? {link}', ['link' => '<a href="register.php">' . et('Create account') . '</a>']) ?>
         </div>
+        <?php endif; ?>
         
     </div>
     

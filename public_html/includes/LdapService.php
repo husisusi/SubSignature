@@ -343,6 +343,27 @@ class LdapConfig
         return [$cfg, $errors];
     }
 
+    /**
+     * Deletes the whole stored LDAP configuration, including the encrypted
+     * service-account password. The next load() returns the defaults.
+     */
+    public static function reset($db): void
+    {
+        $db->exec('BEGIN');
+        try {
+            $del = $db->prepare('DELETE FROM system_settings WHERE setting_key = ?');
+            foreach (self::KEYS as $key) {
+                $del->bindValue(1, 'ldap_' . $key, SQLITE3_TEXT);
+                $del->execute();
+                $del->reset();
+            }
+            $db->exec('COMMIT');
+        } catch (Throwable $e) {
+            $db->exec('ROLLBACK');
+            throw $e;
+        }
+    }
+
     public static function save($db, array $cfg): void
     {
         foreach (self::KEYS as $key) {

@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
         // The email address must stay unique (it is also checked at registration).
         $dup = 0;
         if ($email !== '') {
-            $chk = $db->prepare('SELECT COUNT(*) FROM users WHERE email = ? AND id != ?');
+            $chk = $db->prepare('SELECT COUNT(*) FROM users WHERE LOWER(email) = LOWER(?) AND id != ?');
             $chk->bindValue(1, $email, SQLITE3_TEXT);
             $chk->bindValue(2, $target_user_id, SQLITE3_INTEGER);
             $dup = (int)$chk->execute()->fetchArray(SQLITE3_NUM)[0];
@@ -151,7 +151,7 @@ $sig_count = $sig_result->fetchArray(SQLITE3_ASSOC)['count'];
         <div class="sidebar-footer">
         <?= langSwitcher() ?>
             <div class="user-profile">
-                <div class="avatar"><?php echo strtoupper(substr($_SESSION['username'], 0, 1)); ?></div>
+                <div class="avatar"><?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?></div>
                 <div class="user-info">
                     <div><?php echo e($_SESSION['username']); ?></div>
                     <span><?= eRoleLabel() ?></span>
@@ -234,7 +234,7 @@ $sig_count = $sig_result->fetchArray(SQLITE3_ASSOC)['count'];
 
             <div class="profile-card">
                 <div class="profile-header">
-                    <div class="profile-avatar"><?php echo strtoupper(substr($user['username'], 0, 1)); ?></div>
+                    <div class="profile-avatar"><?php echo e(strtoupper(substr((string)$user['username'], 0, 1))); ?></div>
                     <div class="profile-name"><?php echo e($user['full_name'] ?: $user['username']); ?></div>
                     <div class="profile-role"><?= eRoleLabel($user['role']) ?></div>
                 </div>

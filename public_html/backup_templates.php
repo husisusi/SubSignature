@@ -138,7 +138,7 @@ $count = count(listSignatureTemplates());
     <div class="sidebar-footer">
         <?= langSwitcher() ?>
         <div class="user-profile">
-            <div class="avatar"><?php echo strtoupper(substr($_SESSION['username'], 0, 1)); ?></div>
+            <div class="avatar"><?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?></div>
             <div class="user-info">
                 <div><?php echo e($_SESSION['username']); ?></div>
                 <span><?= eRoleLabel() ?></span>
@@ -146,7 +146,7 @@ $count = count(listSignatureTemplates());
         </div>
         <a href="logout.php" class="btn-logout"><i class="fas fa-sign-out-alt"></i> <span><?= et('Sign Out') ?></span></a>
         <div style="text-align: center; margin-top: 0.75rem; font-size: 0.7rem; color: var(--text-faint);">
-            SubSignature <a href="about.php" style="color: inherit; text-decoration: none; font-weight: 600;">v1.0.1</a>
+            SubSignature <a href="about.php" style="color: inherit; text-decoration: none; font-weight: 600;">v<?php echo e(APP_VERSION); ?></a>
         </div>
     </div>
 </aside>

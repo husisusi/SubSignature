@@ -173,12 +173,34 @@ DXL can describe executable Notes content (formulas, LotusScript in buttons and 
 
 * All scripts, styles and fonts are served from the application itself; the CSP (`script-src`/`style-src`/`font-src 'self'`, `connect-src 'self'`) enforces it. The template editor's optional CDN features (Ace from cdnjs, js-beautify, Google Fonts) are now configured off or to the bundled copy instead of relying on the CSP to block them. The only third-party requests a browser can make are images that a template deliberately references by URL.
 
+## Findings addressed in 1.9.0
+
+A full review of the PHP code (all pages, includes and the API) for vulnerabilities and logic errors. No critical finding; the following issues were fixed:
+
+| # | Severity | Finding | Resolution |
+|---|----------|---------|------------|
+| 1 | Medium | Self-registration was **on by default**: anyone who could reach the login page could create an account (role *user*). | Off by default (`registrationAllowed()`); the sign-up link is only shown while it is on; the System status panel warns when it is on. |
+| 2 | Medium | **Log flooding:** an anonymous client could create one audit row per request (invalid CSRF token on the login form, blocked login) and one API log row per pre-auth refusal (unknown endpoint, plain HTTP, wrong method) - filling the disk or pushing real entries out of the API log (bounded by `API_LOG_MAX_ROWS`). | `CSRF_FAILED`, `RATE_LIMIT_EXCEEDED` and `ACCOUNT_LOCKED` are stored at most once per minute per IP; API refusals without a checked token likewise (per IP and reason), as 429 answers already were. |
+| 3 | Medium | All Signatures *Delete All* deleted whatever the request's scope said; with the new default scope (all users) a stale page or a crafted request could delete more than the user had confirmed. | The form sends the confirmed count; the server recounts the same scope and deletes nothing on a mismatch. Explicit "ALL users" confirmation without user selection or filter. |
+| 4 | Low | Usernames and email addresses were unique only case-sensitively ("Admin" next to "admin": look-alike accounts). | Registration and profile changes compare case-insensitively. |
+| 5 | Low | *Manage Images* displayed `?message=` / `?error=` from the URL as page messages (text injection for phishing-style messages; arrays caused an error page). | Removed; messages only come from the session (flash). |
+| 6 | Low | Array parameters (`?user_id[]=`, `?edit[]=`) caused type errors (HTTP 500 and log noise). | Type checks before use. |
+| 7 | Low | Template Editor saved templates that were not valid UTF-8 (the import already refused them). | Refused with a message. |
+| 8 | Info | Renaming/setting the default template was not audited; renaming/deleting the LDAP default template left a dangling setting. | Audit events `TEMPLATE_RENAMED`, `TEMPLATE_DEFAULT_SET`; the LDAP template setting follows the rename and is reset on delete. |
+| 9 | Info | The *Compact* template loaded its icons from example.com (a third-party request from every preview and every received mail). | Uses the bundled icons; all URLs of the shipped templates are local. |
+
+New controls:
+
+* **LDAP -> Delete LDAP configuration** (staff, POST + CSRF + confirmation): deletes all `ldap_*` settings in one transaction, including the encrypted service-account password, and all LDAP preview files (they contain directory data). Audit event `LDAP_CONFIG_DELETED`.
+* **System status** shows `FORCE_HTTPS`, `API_ALLOW_HTTP` and self-registration, so insecure switches are visible to the administrator.
+* **Contrast:** colours of texts and buttons meet WCAG AA in both themes; the Template Editor's dialogs are readable in dark mode.
+
 ## Residual risks and recommendations
 
 * **Run behind HTTPS.** Without it, session cookies lose the `Secure` flag and the API refuses to work by design.
 * **Administrators and technicians are trusted with templates.** Both can edit template HTML and configure the LDAP filter. Sanitizing is defence in depth, not a substitute for trust. Restrict access to the tooling by network if possible and give the technician role sparingly.
 * **`secret.key` protects stored secrets.** Anyone who can read both the database and `secret.key` can decrypt the SMTP/LDAP passwords. Keep `private_data/` outside the web root with mode 0750 and back both up together.
-* **Directory users do not get accounts.** Users who should log in to SubSignature must be created locally (or register); the LDAP import only fills their signatures.
+* **Directory users do not get accounts.** Users who should log in to SubSignature must be created by an administrator (or register, if self-registration is switched on); the LDAP import only fills their signatures. There is deliberately no LDAP login: the login page never accepts directory passwords.
 * **Bundled JavaScript libraries** (Jodit, Ace, Font Awesome) are third-party code and need to be updated by the project maintainers; they were not audited here.
 * **`install.php` is reachable until the first administrator exists.** Create the admin right after deployment, or remove the file.
 * **No two-factor authentication** is implemented. Consider SSO/VPN in front of the application for sensitive environments.

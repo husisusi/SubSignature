@@ -26,8 +26,8 @@ $current_content = '<!DOCTYPE html>
 <div style="font-family: Arial, sans-serif; padding: 10px;">
     <strong>{{NAME}}</strong> | {{ROLE}}<br>
     📧 {{EMAIL}} | 📞 {{PHONE}}<br>
-    <hr style="border: 1px solid var(--border); margin: 10px 0;">
-    <small style="color: var(--text-muted);">Digital Signature</small>
+    <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 10px 0;">
+    <small style="color: #64748b;">Digital Signature</small>
 </div>
 </body>
 </html>';
@@ -66,6 +66,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = t('Template is too large (max 512 KB).');
     } elseif (strpos($template_content, '<?') !== false) {
         $error = t('PHP / XML processing instructions are not allowed in templates.');
+    } elseif (!mb_check_encoding($template_content, 'UTF-8')) {
+        $error = t('The template must be UTF-8 encoded.');
     } else {
         // Active content (scripts, event handlers, javascript: URLs) is removed on save.
         $template_content = sanitizeTemplateHtml($template_content);
@@ -113,7 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Check if user specifically requested a file via URL (?edit=...)
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['edit'])) {
-    $requested_file = basename($_GET['edit']);
+    $requested_file = basename(is_string($_GET['edit']) ? $_GET['edit'] : '');
     $target_path = $templates_dir . '/' . $requested_file;
 
     // SECURITY: Validate file existence and naming convention
@@ -208,7 +210,7 @@ foreach (array_merge(listSignatureTemplates(), is_file($templates_dir . '/email_
         <?= langSwitcher() ?>
             <div class="user-profile">
                 <div class="avatar">
-                    <?php echo strtoupper(substr($_SESSION['username'], 0, 1)); ?>
+                    <?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?>
                 </div>
                 <div class="user-info">
                     <div><?php echo e($_SESSION['username']); ?></div>

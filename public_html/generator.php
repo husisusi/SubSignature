@@ -225,7 +225,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
         <div class="sidebar-footer">
         <?= langSwitcher() ?>
             <div class="user-profile">
-                <div class="avatar"><?php echo strtoupper(substr($_SESSION['username'], 0, 1)); ?></div>
+                <div class="avatar"><?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?></div>
                 <div class="user-info">
                     <div><?php echo e($_SESSION['username']); ?></div>
                     <span><?= eRoleLabel() ?></span>
@@ -440,7 +440,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
             const selectedFile = inputs.template.value;
             const template = rawTemplates[selectedFile];
             if (!template) {
-                renderArea.innerHTML = '<p style="color:var(--border-strong); text-align:center; padding:20px;">Template not found</p>';
+                renderArea.textContent = <?= tj('Template not found!') ?>;
                 return;
             }
 

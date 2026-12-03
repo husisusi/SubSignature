@@ -1,5 +1,46 @@
 # Changelog
 
+## 1.9.0
+
+### Highlight: HCL Notes / Domino support
+- **SubSignature now brings signatures into HCL Notes.** The new **SubSignature agent for HCL Domino** (`subsignature-domino/`, LotusScript server agent 0.5.3) fetches the signatures with `notes=dxl` and writes them into the users' Notes mail files as **native Notes rich text** - tables, fonts, colours, links and embedded pictures stay exactly as designed. Together with the desktop agent (Outlook / Thunderbird), every common mail client of a company is now covered.
+- **Safe to introduce:** the default mode `SHOW` is a dry run, `test_address` tests a single mailbox, `limit` processes only the first N signatures; the previous signature is backed up and can be restored (`RESTORE`).
+- **Several mail servers:** one central server writes the mail files of the others ("Trusted servers"), or the agent runs on every mail server. Nightly schedule or manual start (`start-agent.lss`).
+- **Visible in SubSignature:** every mail server reports its result, shown as device *Domino <server>* in the sync-status badge and under *System Logs -> API Requests*.
+- Configurable handling of signatures deleted in SubSignature (keep / restore / remove); unchanged signatures are not written again. Large signature lists are read without the 64 KB limit of LotusScript strings.
+- Tested on Domino 14.0 FP5; setup and troubleshooting in `subsignature-domino/README.md`.
+
+### Added
+- **LDAP Import -> Delete LDAP configuration:** one button deletes all LDAP settings (server, service account and its encrypted password, filter, attribute mapping, import defaults) after a confirmation and returns the page to its defaults. Open previews are deleted too; imported signatures are kept; the action is written to the audit log.
+- **System status** (Admin -> Configuration) shows three more security switches: HTTPS enforced (`FORCE_HTTPS`), API over plain HTTP (`API_ALLOW_HTTP`) and self-registration.
+- The user filter on *All Signatures* marks your own account with *(me)*.
+
+### Changed
+- **All Signatures: administrators and technicians see the signatures of all users by default** (before: their own). One user can still be chosen in the filter; normal users only ever see their own signatures.
+- **Self-registration is off by default.** On new installations - and on existing ones where the configuration page was never saved - accounts are created by an administrator; it can be enabled under *Admin -> Configuration*. Installations that saved the configuration keep their setting: please check it under *Admin -> Configuration* (the System status panel now shows it). The login page only shows the sign-up link while registration is on.
+- **Better readability (contrast) in light and dark mode:** muted texts, hints, the green / amber / red buttons, primary buttons and the active menu entry in dark mode now meet the WCAG AA contrast minimum (4.5:1). Disabled buttons look disabled.
+- **Manage Templates:** the usage column counts *signatures* (it said "Users"); deleting a template that is in use says how many signatures will switch to the default template; all messages are translated.
+- The *Compact* template uses the bundled icons instead of pictures from example.com - all URLs stay local.
+
+### Fixed
+- **Template Editor in dark mode:** the input fields of the editor's dialogs (link, image, table, colours ...) showed almost white text on a white field. Dialogs, fields, labels and tabs now follow the theme.
+- Renaming or deleting the template that the LDAP import uses as its default left a dangling name; it is now updated (rename) or reset to the system default (delete).
+- The backup page showed a hard-coded version "v1.0.1".
+- The built-in fallback template of the Template Editor used CSS variables of the application, which do not work in mail clients.
+
+### Security
+- **Delete All** on *All Signatures* is checked on the server: the request carries the number of signatures the user confirmed, and nothing is deleted when the list no longer matches (changed meanwhile or a broader scope than shown). Without a user selection or filter the confirmation says explicitly that it means the signatures of **all users**.
+- **No more log flooding:** events an anonymous client can repeat at will (invalid CSRF token, rate limit reached, locked account) and API requests refused before the token check (unknown endpoint, plain HTTP, wrong method) are stored at most once per minute per address and reason - they can no longer fill the disk or push real entries out of the logs.
+- **Look-alike accounts:** new usernames and email addresses must be unique regardless of upper and lower case ("Admin" next to "admin" is refused); the same applies when a profile's email address is changed.
+- *Manage Images* no longer shows message texts taken from the URL (`?message=` / `?error=`), which could be used to display misleading text inside the application.
+- Robustness: array values in `?user_id[]=` (All Signatures), `?edit[]=` (Template Editor) and `?error[]=` no longer cause an error page; the Template Editor refuses templates that are not UTF-8; avatar initials are escaped.
+- Audit log: renaming a template and changing the default template are recorded.
+
+### Notes
+- No database changes. Update by replacing the files; `private_data/` stays as it is.
+- 42 new interface texts, translated into all 18 languages.
+- Desktop agent unchanged (1.0.0-rc2), Domino agent 0.5.3.
+
 ## 1.8.0
 
 ### Added (System Logs: API requests of the clients)

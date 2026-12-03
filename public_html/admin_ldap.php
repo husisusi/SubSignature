@@ -120,6 +120,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: admin_ldap.php');
             exit;
         }
+    } elseif ($action === 'reset_config') {
+        // Back to the defaults: settings and service-account password are
+        // deleted, and so are open previews (they hold directory data).
+        LdapConfig::reset($db);
+        foreach (glob(TMP_DIR . '/ldap_plan_*.json') ?: [] as $planFile) {
+            if (is_file($planFile)) {
+                @unlink($planFile);
+            }
+        }
+        logSecurityEventToDB($db, 'LDAP_CONFIG_DELETED', $admin_id, 'LDAP configuration reset to defaults');
+        setFlash('success', t('The LDAP configuration was deleted. All settings are back to their defaults.'));
+        header('Location: admin_ldap.php');
+        exit;
     } elseif (in_array($action, ['test', 'preview'], true)) {
         if (!$ldap_available) {
             $error = t('The PHP "ldap" extension is not installed on this server.');
@@ -270,7 +283,7 @@ $presetsJson = json_encode(LdapConfig::PRESETS, JSON_HEX_TAG | JSON_HEX_AMP | JS
         <div class="sidebar-footer">
         <?= langSwitcher() ?>
             <div class="user-profile">
-                <div class="avatar"><?php echo strtoupper(substr($_SESSION['username'], 0, 1)); ?></div>
+                <div class="avatar"><?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?></div>
                 <div class="user-info">
                     <div><?php echo e($_SESSION['username']); ?></div>
                     <span><?= eRoleLabel() ?></span>
@@ -556,6 +569,10 @@ $presetsJson = json_encode(LdapConfig::PRESETS, JSON_HEX_TAG | JSON_HEX_AMP | JS
                 <button type="submit" name="action" value="save" class="btn btn-primary"><i class="fas fa-save"></i> <?= et('Save settings') ?></button>
                 <button type="submit" name="action" value="test" class="btn btn-secondary" <?php echo $ldap_available ? '' : 'disabled'; ?>><i class="fas fa-plug"></i> <?= et('Test connection') ?></button>
                 <button type="submit" name="action" value="preview" class="btn btn-success" <?php echo $ldap_available ? '' : 'disabled'; ?>><i class="fas fa-search"></i> <?= et('Preview import') ?></button>
+                <button type="submit" name="action" value="reset_config" class="btn btn-danger" style="margin-inline-start:auto;" formnovalidate
+                        data-confirm="<?= et('Delete the whole LDAP configuration (connection, service account and password, filter, attributes)? Imported signatures are kept.') ?>">
+                    <i class="fas fa-trash-alt"></i> <?= et('Delete LDAP configuration') ?>
+                </button>
             </div>
             <span class="form-hint"><?= eth('Test and preview use the {saved} settings. Save first after making changes.', ['saved' => '<em>' . et('saved') . '</em>']) ?></span>
         </form>
