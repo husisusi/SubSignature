@@ -6,8 +6,14 @@
   SubSignature
 </h1>
 
-**Free, open-source and self-hosted email signature management for Outlook, Thunderbird and
-HCL Notes - with a desktop client for Windows and Linux and a server agent for HCL Domino.**
+**Free, open-source and self-hosted email signature management for Outlook, Thunderbird,
+HCL Notes and Gmail (Google Workspace) - with a desktop client for Windows and Linux, a server
+agent for HCL Domino and a Gmail connector.**
+
+> **Version 2.0 (beta):** Gmail / Google Workspace connector, optional fields *Mobile* and a
+> free field with optional template lines, active / inactive signatures, *Copy signature* for
+> Microsoft 365, and a browser policy that never loads anything from other sites.
+> See [CHANGELOG.md](CHANGELOG.md).
 
 ![PHP](https://img.shields.io/badge/PHP-8.0%2B%20%7C%208.5-777BB4?style=flat-square&logo=php&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?style=flat-square&logo=sqlite&logoColor=white)
@@ -17,13 +23,17 @@ SubSignature is a lightweight, self-hosted, central and free **email signature m
 **email signature generator** built with PHP and SQLite. Administrators design HTML signature
 templates once; every employee gets a consistent, up-to-date signature - created in the browser,
 imported from CSV or **LDAP / Active Directory**, sent by email, or installed automatically in
-**Outlook** and **Thunderbird** by the SubSignature desktop agent for **Windows and Linux**, and
-in **HCL Notes** mail files by the SubSignature agent for **HCL Domino**. No cloud service, no
-subscription, no database server.
+**Outlook** and **Thunderbird** by the SubSignature desktop agent for **Windows and Linux**,
+in **HCL Notes** mail files by the SubSignature agent for **HCL Domino**, and in **Gmail** by the
+optional Google Workspace connector. For **Microsoft 365** (Outlook on the web, new Outlook)
+SubSignature is the central template source today; direct support through an Outlook add-in is
+planned. No cloud service, no subscription, no database server.
 
 **Privacy and security first:** the application runs entirely on your own server. No CDNs, no
 external fonts, no tracking, no telemetry - every script, style sheet and icon font is hosted
-locally, and nothing is sent to third parties.
+locally, and nothing is sent to third parties. Since 2.0 the browser does not even load pictures
+from other sites unless the administrator allows that host; the only outside service SubSignature
+ever talks to is Google's Gmail API - and only when you switch the Gmail connector on.
 
 ## Contents
 
@@ -35,6 +45,7 @@ locally, and nothing is sent to third parties.
 * [All Signatures overview](#all-signatures-overview)
 * [API for the desktop agent](#api-for-the-desktop-agent)
 * [HCL Notes / Domino](#hcl-notes--domino)
+* [Gmail (Google Workspace)](#gmail-google-workspace) - [Microsoft 365](#microsoft-365-outlook-on-the-web-new-outlook)
 * [Languages](#languages) - [Roles](#roles) - [Security](#security)
 * [FAQ](#faq)
 
@@ -44,8 +55,8 @@ locally, and nothing is sent to third parties.
   company-wide details (company name, website, address, legal disclaimer) maintained in one place.
 * **Signatures arrive where people write email.** The desktop agent installs and updates them in
   Outlook (classic, Windows) and Thunderbird (Windows and Linux), the Domino agent writes them
-  into HCL Notes mail files as native Notes rich text - and both report back which device or
-  mail server is up to date.
+  into HCL Notes mail files as native Notes rich text, the Gmail connector into Google Workspace
+  mailboxes - and all of them report back which device, mail server or mailbox is up to date.
 * **Self-hosted and free.** MIT licensed, runs on any PHP web server with SQLite - a free
   alternative to paid cloud signature services.
 * **Secure by default.** CSRF protection, strict Content-Security-Policy, hardened sessions,
@@ -54,8 +65,8 @@ locally, and nothing is sent to third parties.
 ## Features
 
 * **Central email signature management:** all signatures of all users in one overview
-  (*All Signatures*, administrators and technicians see every user's signatures by default) with search, filters (user, template, tag, source), bulk actions (send,
-  delete, change template, tags), inline editing, **Show all signatures** (browse the
+  (*All Signatures*, administrators and technicians see every user's signatures by default) with search, filters (user, template, tag, source, active / inactive), bulk actions (send,
+  delete, change template, tags, activate / deactivate), inline editing, **Show all signatures** (browse the
   signatures one by one in a large preview with arrows, desktop and mobile width) and a
   **sync-status badge** per signature: up to date or out of date, counted per device
   ("2/3 up to date"). See [All Signatures](#all-signatures-overview).
@@ -63,14 +74,30 @@ locally, and nothing is sent to third parties.
   `subsignature-agent/`) fetches the signatures over the API, installs them in **Outlook** and
   **Thunderbird**, sets them as default for new mails and replies, keeps them up to date and
   reports the result back. See [API](#api-for-the-desktop-agent).
-* **HCL Notes / Domino support (new in 1.9.0):** the SubSignature agent for HCL Domino (a
+* **Active and inactive signatures (new in 2.0):** a signature can be switched *inactive* in
+  All Signatures (one by one or in bulk). It stays in SubSignature, but the agents and the Gmail
+  connector no longer receive it - the signature already installed is left as it is. Older agents
+  keep working (see [API](#api-for-the-desktop-agent)).
+* **Gmail / Google Workspace connector (new in 2.0, beta):** writes the signatures into the Gmail
+  settings of your Workspace users through the Gmail API - off by default, preview without
+  contacting Google, test with one address, backup and restore of the previous Gmail signature,
+  command-line tool for cron. See [Gmail](#gmail-google-workspace).
+* **Copy signature (new in 2.0):** one click copies a signature as formatted text, ready to paste
+  into the signature settings of Outlook, Outlook on the web or Gmail - the way to use
+  SubSignature as the template source for **Microsoft 365** today.
+* **HCL Notes / Domino support (since 1.9.0):** the SubSignature agent for HCL Domino (a
   LotusScript server agent, see `subsignature-domino/`) writes the signatures into the users'
   Notes mail files as **native Notes rich text** - with tables, fonts, colours, links and
   embedded pictures, exactly as designed. Dry run, test mailbox, limits, several mail servers
   (central or distributed), nightly or manual runs, backup and restore of the previous signature,
   status reports in SubSignature. See [HCL Notes / Domino](#hcl-notes--domino).
 * **Email signature generator** with live preview and multiple, editable HTML templates
-  (placeholders: `{{NAME}}`, `{{ROLE}}`, `{{EMAIL}}`, `{{PHONE}}`, `{{PHONE_CLEAN}}`).
+  (placeholders: `{{NAME}}`, `{{ROLE}}`, `{{EMAIL}}`, `{{PHONE}}`, `{{PHONE_CLEAN}}`, and since
+  2.0 the optional `{{MOBILE}}`, `{{MOBILE_CLEAN}}` and `{{CUSTOM}}` - a free field whose label
+  the administrator chooses, e.g. department or pronouns).
+* **Optional template lines (new in 2.0):** `{{#MOBILE}}Mobile: {{MOBILE}}<br>{{/MOBILE}}` is
+  only shown when the signature has a mobile number (works for every placeholder;
+  `{{^MOBILE}}...{{/MOBILE}}` is the opposite). No empty "Mobile:" lines any more.
 * **Template editor** (WYSIWYG + code editor), image manager, template backup (ZIP).
 * **Company-wide placeholders** `{{COMPANY}}`, `{{WEBSITE}}`, `{{ADDRESS}}`, `{{DISCLAIMER}}`:
   maintained once in Admin -> Configuration and filled into every signature.
@@ -219,15 +246,18 @@ If the PHP `ldap` extension is missing, the page shows a notice; the settings ca
 | Template | Lists the templates that are actually used, with a count. A click on the template badge of a signature filters by it. |
 | Tag | A tag, *All tags* or *Without tag*. |
 | Source | Manual, CSV import or LDAP import (the badge on each signature is clickable too). |
+| Status | Active and inactive, *Active only* or *Inactive only* (with counts). |
 | Sort | Newest / oldest first, name, email or template. |
 
 **Tags** are coloured labels (for example `Sales`, `Management`, `To review`) that administrators and technicians create under *Manage tags* (1-32 characters, 8 colours, max. 100 tags). Select signatures, choose a tag and click *Add tag* / *Remove tag*. Normal users see the tags of their own signatures read-only. Deleting a tag removes it from all signatures; the signatures stay.
 
-**Bulk actions** on the selected signatures: *Send*, *Delete*, *Change template* (administrators and technicians for any signature, users for their own), *Add tag* / *Remove tag* (administrators and technicians). *Delete All* removes exactly the signatures the current filter shows; the server checks that the number you confirmed still matches the list, and without a user selection or filter the confirmation says explicitly that it means the signatures of **all users**.
+**Active / inactive:** the switch on each signature (or *Activate* / *Deactivate* for the selected ones) marks a signature inactive. It keeps all its data and can be activated again at any time, but the API no longer hands it to the agents and the Gmail connector skips it; the badge shows *Inactive - not synced*. What is already installed on a computer, in a Notes mail file or in Gmail is left as it is. Activating it again makes every client install it on its next run. Users can switch their own signatures, administrators and technicians any signature.
 
-**Show all signatures:** the button above the list opens the signatures one at a time in a large preview - like browsing pictures: an arrow on each side (or the left / right arrow keys, Home / End, Esc to close) goes to the previous / next signature. It follows the list exactly: current user selection, search, filters and sort order, also for signatures not yet loaded by scrolling. Below the signature you see name, owner, sync status (click for details), tags, role, email, template and source, plus a *Download* button; the *Desktop / Mobile* switch shows it at the width of a phone screen. The preview button (eye) of a row opens the same view at that signature. The preview is sandboxed (no scripts), and users only ever browse their own signatures.
+**Bulk actions** on the selected signatures: *Send*, *Delete*, *Change template*, *Activate* / *Deactivate* (administrators and technicians for any signature, users for their own), *Add tag* / *Remove tag* (administrators and technicians). *Delete All* removes exactly the signatures the current filter shows; the server checks that the number you confirmed still matches the list, and without a user selection or filter the confirmation says explicitly that it means the signatures of **all users**.
 
-**Editing a single signature:** the pencil icon on a signature opens an edit dialog (name, role, email, phone, template; administrators and technicians can also change its tags there). Users may edit their own signatures, administrators and technicians any signature within their scope - the same ownership rule enforced everywhere else applies on the actual save, not only in the form that is shown. Editing an **LDAP-sourced** signature shows a warning that the next LDAP re-import will overwrite manual changes.
+**Show all signatures:** the button above the list opens the signatures one at a time in a large preview - like browsing pictures: an arrow on each side (or the left / right arrow keys, Home / End, Esc to close) goes to the previous / next signature. It follows the list exactly: current user selection, search, filters and sort order, also for signatures not yet loaded by scrolling. Below the signature you see name, owner, sync status (click for details), tags, role, email, template and source, plus *Copy signature* and *Download*; the *Desktop / Mobile* switch shows it at the width of a phone screen. The preview button (eye) of a row opens the same view at that signature. The preview is sandboxed (no scripts), and users only ever browse their own signatures.
+
+**Editing a single signature:** the pencil icon on a signature opens an edit dialog (name, role, email, phone, mobile, the free field, template; administrators and technicians can also change its tags there). Users may edit their own signatures, administrators and technicians any signature within their scope - the same ownership rule enforced everywhere else applies on the actual save, not only in the form that is shown. Editing an **LDAP-sourced** signature shows a warning that the next LDAP re-import will overwrite manual changes.
 
 **Sync status:** each signature carries a coloured badge showing whether the desktop agents have the current version. Every agent installation (device) that applied the signature is tracked on its own:
 
@@ -247,7 +277,8 @@ Hover over the badge for a summary, or click it for a list of all devices with t
 A **Go** agent for **Windows and Linux** (already built, see `subsignature-agent/` in the repository) fetches signatures from the server, installs them in Outlook and Thunderbird, and reports back whether each install succeeded. The server side:
 
 * Create a token under **Admin → API Tokens** with the scopes it needs: `signatures:read` to fetch signatures, `status:write` to push sync status (a token can have either, both, or be revoked independently of others). Optional expiry, revocable, only the hash is stored.
-* `GET /api/v1/signatures` returns rendered, sanitized HTML plus the raw fields, a plain-text variant and a hash for change detection; filters `username`, `email`, `updated_since`, paging.
+* `GET /api/v1/signatures` returns rendered, sanitized HTML plus the raw fields (since 2.0 also `mobile`, `custom` and `active`), a plain-text variant and a hash for change detection; filters `username`, `email`, `updated_since`, paging.
+* **Inactive signatures** (2.0) are left out of every answer by default, so every client - also agents written before 2.0 - stops installing them. A client that understands them asks with `include_inactive=1` and gets them marked `"active": false` (the Domino agent 0.6.0 does this and leaves those mail files untouched). Older clients see an inactive signature like a deleted one: the desktop agent keeps the installed signature; the Domino agent 0.5.3 applies its `on_deleted` setting (default `keep`).
 * `POST /api/v1/status` lets the agent report per signature `ok`/`warn`/`error` plus the version it applied (`html_sha256`), per device (feeding the sync-status badge above) - a narrow write that can only store status rows, never signature content, and needs its own scope so a read-only token cannot be used to fake a status report.
 * HTTPS only, rate limited (separate limits for reading and for status reports), no session or cookie involved.
 * `GET /api/v1/signatures?images=meta|inline` and `GET /api/v1/images/{sha256}` deliver the images of a signature Base64-encoded, for clients that cannot download images themselves (e.g. HCL Notes/Domino). Images from **Manage Images** are always available; images on other servers only from hosts that the administrator lists under **Admin -> Configuration -> Image hosts for embedding** (https only, private and reserved addresses are refused).
@@ -271,11 +302,51 @@ Notes uses for new mails, so tables, fonts, colours, links and pictures stay exa
   a run from the Notes client.
 * **Nothing is lost:** the previous signature is backed up and can be restored (`RESTORE`);
   what happens when a signature is deleted in SubSignature is configurable (keep / restore /
-  remove). Unchanged signatures are not written again.
+  remove). Unchanged signatures are not written again. Inactive signatures (SubSignature 2.0 with
+  agent 0.6.0) are not written and their mail files stay exactly as they are.
 * **Visible in SubSignature:** every mail server reports its result, shown as device
   *Domino <server>* in the sync-status badge.
 * Requirements: tested on Domino 14.0 FP5 (Domino 12 or later is expected to work), SubSignature 1.8.0 or newer with the PHP
   `dom` extension. Setup, configuration and troubleshooting: [subsignature-domino/README.md](subsignature-domino/README.md).
+
+## Gmail (Google Workspace)
+
+**Admin -> Gmail** (administrators only, beta) writes the SubSignature signatures into the
+Gmail "send as" settings of your Google Workspace users through the **Gmail API**. The connector
+is **off by default**; while it is off, SubSignature never contacts Google.
+
+* **Setup:** a Google Cloud service account with **domain-wide delegation** for exactly one scope,
+  `https://www.googleapis.com/auth/gmail.settings.basic`. Upload its JSON key (stored encrypted,
+  never shown again), enter the allowed Workspace domain(s) and the public https address of
+  SubSignature (Gmail loads pictures from there), switch it on. Step-by-step: [docs/GMAIL.md](docs/GMAIL.md).
+* **What is written:** per address the newest **active** signature of an **active** user, only
+  for the allowed domains, only when it changed since the last run.
+* **Safe to try:** *Preview* shows what would happen without contacting Google; *Test connection*
+  only reads the Gmail signature of one address; a run can be limited to one address.
+* **Nothing is lost:** before the first change of a mailbox the signature found in Gmail is saved
+  and can be put back (*Restore original*). Inactive or deleted signatures are left as they are.
+* **Visible in SubSignature:** each mailbox appears as device *Gmail* in the sync-status badge.
+* **Regular runs:** `php tools/gmail_sync.php --apply` (cron, as the web server user); without
+  `--apply` it only reports.
+* Only the two Google endpoints (token and Gmail API) are contacted, over HTTPS with certificate
+  verification and without redirects. Only Google Workspace accounts are supported (not private
+  gmail.com addresses). Pictures embedded in a template (`data:`) are left out - Gmail does not
+  keep them; use pictures from *Manage Images*.
+
+## Microsoft 365 (Outlook on the web, new Outlook)
+
+Outlook on the web and the new Outlook keep the signature in the Microsoft 365 mailbox.
+**Today** SubSignature serves as the central template source for them:
+
+* **Copy signature** (Generator, *My Signatures*, and the preview in All Signatures) copies the
+  finished signature as formatted text - paste it in *Settings -> Mail -> Compose and reply ->
+  Email signature*. Pictures stay linked to your SubSignature server.
+* The rollout by email sends each user their signature.
+* Classic Outlook for Windows is fully automatic with the desktop agent.
+
+**Planned:** direct support through an Outlook add-in that inserts the current SubSignature
+signature automatically when a new mail is written - in Outlook on the web, the new Outlook and
+classic Outlook.
 
 ## Languages
 
@@ -294,6 +365,7 @@ Each language is a single file `public_html/lang/<code>.json` (`en`, `de`, `es`,
 | Templates (editor, import, rename, default, delete), images, template backup | yes | yes | no |
 | LDAP import (settings, preview, import) | yes | yes | no |
 | API tokens | yes | yes | no |
+| **Gmail connector** (key, domains, synchronisation, restore) | yes | **no** | no |
 | **Users** (create, roles, passwords, activate, delete, other profiles) | yes | **no** | no |
 | **System Configuration** (SMTP, company details, security settings, status) | yes | **no** | no |
 | **System Logs** (audit log, mail log, login attempts, API requests) | yes | **no** | no |
@@ -320,7 +392,8 @@ An overview of the protections and the results of the security review is in [doc
 * SMTP and LDAP passwords are encrypted at rest (libsodium or AES-GCM).
 * CSV export neutralizes spreadsheet formulas; CSV import is size- and row-limited.
 * Audit log of security-relevant events and a log of all API requests, both with retention.
-* No external requests: no CDNs, external fonts, analytics or telemetry; all assets are hosted locally and the CSP only allows the application's own scripts, styles and fonts.
+* No external requests: no CDNs, external fonts, analytics or telemetry; all assets are hosted locally and the CSP only allows the application's own scripts, styles and fonts. Since 2.0 pictures too: the browser only loads them from the server itself and from the hosts listed under *Image hosts for embedding* - the same list the server uses.
+* Outbound connections of the server: SMTP and LDAP (as configured), pictures from the allowed image hosts, and - only when switched on - the Gmail API (two fixed Google endpoints). Nothing else.
 
 ### Hardening checklist
 
@@ -353,9 +426,15 @@ Yes. The same agent installs signatures in Thunderbird on **Windows and Linux** 
 matched by email address).
 
 **What about the new Outlook and Outlook on the web (Microsoft 365)?**
-The agent supports classic Outlook for Windows. The new Outlook and Outlook on the web keep
-signatures in the cloud, and Microsoft offers no supported API to write them yet; users can paste
-the generated signature there, or receive it by email from the rollout function.
+Use SubSignature as the central template source: *Copy signature* copies the finished signature,
+which is pasted in the signature settings of Outlook on the web or the new Outlook (or users get
+it by email from the rollout function). Classic Outlook for Windows is updated automatically by
+the agent. Direct support through an Outlook add-in is planned. See
+[Microsoft 365](#microsoft-365-outlook-on-the-web-new-outlook).
+
+**Does SubSignature work with Gmail?**
+Yes, with Google Workspace (beta in 2.0): the Gmail connector writes the signatures into the
+users' Gmail settings. See [Gmail](#gmail-google-workspace).
 
 **Is SubSignature free?**
 Yes. It is open source under the MIT license, with no paid tier and no usage limits.
@@ -373,14 +452,17 @@ native rich text, including pictures and tables. See [HCL Notes / Domino](#hcl-n
 
 **Does SubSignature send data to third parties?**
 No. There are no CDNs, external fonts, analytics or telemetry; all assets are served by your own
-server. The only third-party requests a browser makes are images that one of your templates
-deliberately references by URL.
+server. Since 2.0 the browser only shows pictures from your server and from hosts you allowed.
+The only outside service SubSignature can talk to is Google's Gmail API, and only when you switch
+the Gmail connector on.
 
 **Which languages are available?**
 18 interface languages, including right-to-left Arabic. See [Languages](#languages).
 
 ## Roadmap
 
+* Outlook add-in for Microsoft 365 (Outlook on the web, new Outlook, classic Outlook): inserts
+  the current signature automatically.
 * macOS support for the desktop agent (currently Windows and Linux; see `subsignature-agent/`).
 * Optional LDAP import scheduling (cron/CLI).
 

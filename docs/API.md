@@ -66,6 +66,7 @@ Service information. Useful as a health and credentials check.
 | `offset` | Default 0. Page until `count < limit`. |
 | `images` | Optional: `meta` adds the list of the signature's images to every item, `inline` additionally returns the image data (Base64) - see [Embedded images](#embedded-images). |
 | `notes` | Optional: `dxl` adds the signature as HCL Notes rich text (Domino XML) with the pictures embedded - see [HCL Notes rich text](#hcl-notes-rich-text). With `notes=dxl`, `limit` is at most 20. |
+| `include_inactive` | Optional (2.0): `1` also returns **inactive** signatures, marked `"active": false`. Default `0`: inactive signatures are left out. See [Inactive signatures](#inactive-signatures). |
 
 ```json
 {
@@ -78,13 +79,16 @@ Service information. Useful as a health and credentials check.
       "role": "CTO",
       "email": "anna@example.com",
       "phone": "+49 111 222",
+      "mobile": "+49 170 333",
+      "custom": "Sales",
+      "active": true,
       "template": "signature_pro.html",
       "source": "manual",
       "created_at": "2026-11-07 20:42:11",
       "updated_at": "2026-11-07 20:42:11",
       "html": "<table ...>...</table>",
       "html_sha256": "9f2c...",
-      "text": "Anna Example\nCTO\nanna@example.com\n+49 111 222"
+      "text": "Anna Example\nCTO\nanna@example.com\n+49 111 222\n+49 170 333\nSales"
     }
   ]
 }
@@ -96,12 +100,38 @@ Service information. Useful as a health and credentials check.
 * `html_sha256` changes whenever the rendered signature changes: store it in the agent
   and skip installation when it is unchanged.
 * `text` is a plain-text fallback.
+* `mobile` and `custom` (2.0) are optional fields; an empty string when not set. Clients that
+  do not know them simply ignore them.
+* `active` (2.0) is always `true` unless `include_inactive=1` was sent.
 * Timestamps are UTC.
 
 ### `GET /api/v1/signatures/{id}`
 
-One signature in the same format. `404` if it does not exist or its owner is inactive. Accepts
-the same `images` and `notes` parameters.
+One signature in the same format. `404` if it does not exist, its owner is inactive or the
+signature is inactive (unless `include_inactive=1`). Accepts the same `images`, `notes` and
+`include_inactive` parameters.
+
+### Inactive signatures
+
+Since 2.0 a signature can be switched **inactive** in *All Signatures*. It keeps all its data,
+but it must not be installed by any client any more. The API therefore leaves inactive
+signatures out of every answer by default - every client, including clients written before 2.0,
+stops installing them without any change.
+
+A client that wants to tell "inactive" from "deleted" asks with `include_inactive=1`. Inactive
+signatures then appear with `"active": false` and their normal `html` / `html_sha256`. Such a
+client should **leave the installed signature exactly as it is** (do not install, do not remove,
+do not restore an older one). When the signature is activated again, `updated_at` changes and it
+is listed as active again.
+
+| Client | Inactive signature |
+|---|---|
+| Desktop agent (Outlook / Thunderbird) | not listed - the installed signature stays as it is |
+| HCL Domino agent 0.6.0 | `include_inactive=1` - mail file left unchanged, not handled as deleted |
+| HCL Domino agent 0.5.3 and older | not listed - treated like a deleted signature, `on_deleted` applies (default `keep`) |
+| Gmail connector (server side) | skipped - the Gmail signature stays as it is |
+
+`POST /status` keeps accepting reports for inactive signatures.
 
 ### Embedded images
 
@@ -283,7 +313,7 @@ Since 1.8.0 the server logs API requests under **System Logs -> API Requests** (
 only), so you can see which clients use the API, with which token and with what result:
 
 * Logged per request: time, HTTP status and result, method and path (plus the known query
-  parameters `username`, `email`, `updated_since`, `limit`, `offset`, `images`, `notes`, shortened), token ID and
+  parameters `username`, `email`, `updated_since`, `limit`, `offset`, `images`, `notes`, `include_inactive`, shortened), token ID and
   label, the device name (`device_id` of a status report, otherwise the `X-SubSignature-Device`
   header), the client's `User-Agent`, IP address, number of
   signatures returned or status rows stored, and the duration. **The token itself is never

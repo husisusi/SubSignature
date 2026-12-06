@@ -8,6 +8,8 @@
  * Endpoints:
  *   GET  /api/v1/                   service info (needs a valid token)
  *   GET  /api/v1/signatures         list, filters: username, email, updated_since, limit, offset;
+ *                                   inactive signatures are left out unless include_inactive=1
+ *                                   (then every item carries "active": true|false);
  *                                   images=meta|inline adds the signature's images (Base64 for inline);
  *                                   notes=dxl adds the signature as HCL Notes rich text (DXL)
  *   GET  /api/v1/signatures/{id}    one signature (same images and notes options)
@@ -83,7 +85,7 @@ function apiLogEndpoint(): string
     $p = isset($path) ? (string)$path : trim((string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/');
     $p = '/' . substr((string)preg_replace('#[^A-Za-z0-9/_.\-]#', '', $p), 0, 100);
     $query = [];
-    foreach (['username', 'email', 'updated_since', 'limit', 'offset', 'images', 'notes'] as $key) {
+    foreach (['username', 'email', 'updated_since', 'limit', 'offset', 'images', 'notes', 'include_inactive'] as $key) {
         if (isset($_GET[$key]) && is_string($_GET[$key]) && $_GET[$key] !== '') {
             $query[] = $key . '=' . cleanText($_GET[$key], 64);
         }
@@ -234,7 +236,7 @@ try {
 function apiSignature(array $row): array
 {
     $html = renderStoredSignature($row);
-    $textLines = array_filter([$row['name'], $row['role'], $row['email'], $row['phone']], function ($v) {
+    $textLines = array_filter([$row['name'], $row['role'], $row['email'], $row['phone'], $row['mobile'] ?? '', $row['custom'] ?? ''], function ($v) {
         return $v !== null && $v !== '';
     });
     return [
@@ -244,6 +246,12 @@ function apiSignature(array $row): array
         'role'       => $row['role'],
         'email'      => $row['email'],
         'phone'      => $row['phone'],
+        // Optional fields (2.0): empty string when not set.
+        'mobile'     => (string)($row['mobile'] ?? ''),
+        'custom'     => (string)($row['custom'] ?? ''),
+        // false only appears with ?include_inactive=1: the signature is kept in
+        // SubSignature but must not be (re)installed - leave the client as it is.
+        'active'     => (int)($row['is_active'] ?? 1) !== 0,
         'template'   => resolveTemplateName($row['template'] ?? ''),
         'source'     => $row['source'] ?: 'manual',
         'created_at' => $row['created_at'],
@@ -364,9 +372,26 @@ function apiAttachImages(SQLite3 $db, array &$item, bool $inline, array &$imageD
     $item['images'] = $list;
 }
 
-const API_SELECT = 'SELECT s.id, s.name, s.role, s.email, s.phone, s.template, s.source, s.created_at, s.updated_at, u.username
+const API_SELECT = 'SELECT s.id, s.name, s.role, s.email, s.phone, s.mobile, s.custom, s.is_active, s.template, s.source,
+                           s.created_at, s.updated_at, u.username
                     FROM user_signatures s JOIN users u ON u.id = s.user_id
                     WHERE u.is_active = 1';
+
+/**
+ * Inactive signatures (All Signatures -> deactivate) are left out by default,
+ * so every client - including agents written before 2.0 - stops installing
+ * them. A client that understands the "active" field asks for them with
+ * ?include_inactive=1 and then leaves the mailbox untouched instead of
+ * treating the signature as deleted.
+ */
+function apiActiveFilter(): string
+{
+    $raw = $_GET['include_inactive'] ?? '';
+    if (!is_string($raw) || !in_array($raw, ['', '0', '1', 'true', 'false'], true)) {
+        apiError(400, 'bad_request', 'include_inactive must be 1 or 0.');
+    }
+    return ($raw === '1' || $raw === 'true') ? '' : ' AND COALESCE(s.is_active, 1) <> 0';
+}
 
 if ($method === 'GET' && $path === '') {
     apiRespond(200, [
@@ -379,7 +404,7 @@ if ($method === 'GET' && $path === '') {
 }
 
 if ($method === 'GET' && $path === 'signatures') {
-    $sql = API_SELECT;
+    $sql = API_SELECT . apiActiveFilter();
     $binds = [];
 
     $username = cleanText($_GET['username'] ?? '', 64);
@@ -441,7 +466,7 @@ if ($method === 'GET' && $path === 'signatures') {
 if ($method === 'GET' && preg_match('#^signatures/(\d{1,10})$#', $path, $m)) {
     $imagesMode = apiImagesMode();
     $notesMode = apiNotesMode();
-    $stmt = $db->prepare(API_SELECT . ' AND s.id = ?');
+    $stmt = $db->prepare(API_SELECT . apiActiveFilter() . ' AND s.id = ?');
     $stmt->bindValue(1, (int)$m[1], SQLITE3_INTEGER);
     $row = $stmt->execute()->fetchArray(SQLITE3_ASSOC);
     if (!$row) {

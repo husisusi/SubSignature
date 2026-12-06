@@ -13,7 +13,7 @@ function sigQuery(array $f, array $override = []): string
 {
     $f = array_merge($f, $override);
     $q = ['user_id' => (string)$f['user_id']];
-    foreach (['search', 'template', 'source', 'tag'] as $k) {
+    foreach (['search', 'template', 'source', 'tag', 'status'] as $k) {
         if ((string)$f[$k] !== '') $q[$k] = (string)$f[$k];
     }
     if ($f['sort'] !== 'newest') $q['sort'] = $f['sort'];
@@ -59,6 +59,13 @@ function renderSignatureItem($sig, array $f, array $tags, $show_owner_name = fal
     // function), computed from the HTML that is rendered here anyway.
     $currentSha = hash('sha256', $html);
     $sync = summarizeSyncStatus($deviceRows, $currentSha, $sig['updated_at'] ?? null, (int)$freshnessHours);
+    $active = (int)($sig['is_active'] ?? 1) !== 0;
+    if (!$active) {
+        // Not handed to the clients any more: the badge says so instead of
+        // "out of date"; the device reports stay visible in the details dialog.
+        $sync['level'] = 'grey';
+        $sync['label'] = t('Inactive - not synced');
+    }
 
     // Tooltip: one line per device, most recent report first.
     $syncTooltipLines = [$sync['label']];
@@ -91,6 +98,8 @@ function renderSignatureItem($sig, array $f, array $tags, $show_owner_name = fal
         'role'     => (string)$sig['role'],
         'email'    => (string)$sig['email'],
         'phone'    => (string)$sig['phone'],
+        'mobile'   => (string)($sig['mobile'] ?? ''),
+        'custom'   => (string)($sig['custom'] ?? ''),
         'template' => resolveTemplateName((string)($sig['template'] ?? '')),
         'source'   => $source,
         'tagIds'   => array_map(function ($t) { return (int)$t['id']; }, $tags),
@@ -98,7 +107,7 @@ function renderSignatureItem($sig, array $f, array $tags, $show_owner_name = fal
     ?>
     <script type="application/json" class="edit-data" id="edit-data-<?php echo (int)$sig['id']; ?>"><?php echo json_encode($editData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE); ?></script>
     <script type="application/json" class="sync-data" id="sync-data-<?php echo (int)$sig['id']; ?>"><?php echo json_encode($syncData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE); ?></script>
-    <div class="signature-item" style="flex-wrap: nowrap; gap: 15px;">
+    <div class="signature-item<?php echo $active ? '' : ' sig-inactive'; ?>" style="flex-wrap: nowrap; gap: 15px;">
         <div style="display:flex; align-items:center; padding-left:5px;">
             <input type="checkbox" class="sig-checkbox" value="<?php echo (int)$sig['id']; ?>" onchange="updateBulkButtons()">
         </div>
@@ -108,6 +117,9 @@ function renderSignatureItem($sig, array $f, array $tags, $show_owner_name = fal
                 <div class="sig-details">
                     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                         <h4><?php echo e($sig['name']); ?></h4>
+                        <?php if (!$active): ?>
+                        <span class="inactive-badge" title="<?= et('Inactive signatures are kept but not handed to the agents or to Gmail.') ?>"><i class="fas fa-circle-pause"></i> <?= et('Inactive') ?></span>
+                        <?php endif; ?>
                         <?php if ($show_owner_name && !empty($sig['username'])): ?>
                         <span style="background:var(--info-bg); color:var(--info-text); font-size:0.7rem; padding:2px 6px; border-radius:4px; border:1px solid var(--info-border);">
                             <i class="fas fa-user"></i> <?php echo e($sig['username']); ?>
@@ -134,6 +146,14 @@ function renderSignatureItem($sig, array $f, array $tags, $show_owner_name = fal
                     <?php endif; ?>
                     <a href="download.php?id=<?php echo (int)$sig['id']; ?>" class="btn btn-sm btn-primary" title="<?= et('Download') ?>"><i class="fas fa-download"></i></a>
                     <button type="button" onclick="openEditModal(<?php echo (int)$sig['id']; ?>)" class="btn btn-sm btn-secondary" style="background:var(--bg-white); border:1px solid var(--border-strong);" title="<?= et('Edit') ?>"><i class="fas fa-pen"></i></button>
+                    <?php if ($active): ?>
+                    <button type="button" data-post="<?php echo e($deleteUrl); ?>" data-params='{"action":"set_active","id":"<?php echo (int)$sig['id']; ?>","active":"0"}'
+                       data-confirm="<?= et('Deactivate this signature? The agents and Gmail no longer receive it; the signature already installed is normally left unchanged.') ?>"
+                       class="btn btn-sm btn-secondary btn-active-toggle" title="<?= et('Active - click to deactivate') ?>" aria-label="<?= et('Deactivate') ?>"><i class="fas fa-toggle-on"></i></button>
+                    <?php else: ?>
+                    <button type="button" data-post="<?php echo e($deleteUrl); ?>" data-params='{"action":"set_active","id":"<?php echo (int)$sig['id']; ?>","active":"1"}'
+                       class="btn btn-sm btn-secondary btn-active-toggle is-off" title="<?= et('Inactive - click to activate') ?>" aria-label="<?= et('Activate') ?>"><i class="fas fa-toggle-off"></i></button>
+                    <?php endif; ?>
                     <button type="button" data-post="<?php echo e($deleteUrl); ?>" data-params='{"action":"delete_one","id":"<?php echo (int)$sig['id']; ?>"}'
                        data-confirm="<?= et('Delete?') ?>" class="btn btn-sm btn-danger" title="<?= et('Delete') ?>"><i class="fas fa-trash"></i></button>
                 </div>
@@ -211,17 +231,19 @@ $sortOptions = [
 $rawSort = (string)($_GET['sort'] ?? 'newest');
 $rawTag  = (string)($_GET['tag'] ?? '');
 $rawSrc  = (string)($_GET['source'] ?? '');
+$rawStatus = (string)($_GET['status'] ?? '');
 $f = [
     'user_id'  => $target_user_id,
     'search'   => cleanText($_GET['search'] ?? '', 100),
     'template' => cleanText($_GET['template'] ?? '', 120),
     'source'   => in_array($rawSrc, ['manual', 'csv', 'ldap'], true) ? $rawSrc : '',
     'tag'      => ($rawTag === 'none' || preg_match('/^[1-9]\d{0,9}$/', $rawTag)) ? $rawTag : '',
+    'status'   => in_array($rawStatus, ['active', 'inactive'], true) ? $rawStatus : '',
     'sort'     => isset($sortOptions[$rawSort]) ? $rawSort : 'newest',
 ];
 $search = $f['search'];
 $filterQS = sigQuery($f);
-$filtersActive = ($f['search'] !== '' || $f['template'] !== '' || $f['source'] !== '' || $f['tag'] !== '');
+$filtersActive = ($f['search'] !== '' || $f['template'] !== '' || $f['source'] !== '' || $f['tag'] !== '' || $f['status'] !== '');
 
 $page = max(1, min(100000, (int)($_GET['page'] ?? 1)));
 $limit = 10;
@@ -236,6 +258,8 @@ if ($f['source'] === 'manual') { $whereClauses[] = "(s.source IS NULL OR s.sourc
 elseif ($f['source'] !== '') { $whereClauses[] = "s.source = :src"; $params[':src'] = $f['source']; }
 if ($f['tag'] === 'none') { $whereClauses[] = "NOT EXISTS (SELECT 1 FROM signature_tag_map m WHERE m.signature_id = s.id)"; }
 elseif ($f['tag'] !== '') { $whereClauses[] = "EXISTS (SELECT 1 FROM signature_tag_map m WHERE m.signature_id = s.id AND m.tag_id = :tag)"; $params[':tag'] = (int)$f['tag']; }
+if ($f['status'] === 'active') { $whereClauses[] = "COALESCE(s.is_active, 1) <> 0"; }
+elseif ($f['status'] === 'inactive') { $whereClauses[] = "COALESCE(s.is_active, 1) = 0"; }
 $whereSQL = !empty($whereClauses) ? "WHERE " . implode(' AND ', $whereClauses) : "";
 
 function bindParams(SQLite3Stmt $st, array $params): void
@@ -327,6 +351,7 @@ if (isset($_GET['viewer'])) {
         'name'     => (string)$vSig['name'],
         'role'     => (string)$vSig['role'],
         'email'    => (string)$vSig['email'],
+        'active'   => (int)($vSig['is_active'] ?? 1) !== 0,
         'owner'    => ($target_user_id === 'all') ? (string)($vSig['username'] ?? '') : '',
         'template' => templateDisplayName((string)$vSig['template']),
         'source'   => sourceLabel($vSource),
@@ -379,6 +404,13 @@ $st = $db->prepare("SELECT t.id, t.name, t.color, COUNT(s.id) AS c FROM signatur
 if ($target_user_id !== 'all') $st->bindValue(':uid', $target_user_id, SQLITE3_INTEGER);
 $res = $st->execute();
 while ($r = $res->fetchArray(SQLITE3_ASSOC)) $facetTags[] = $r;
+
+$facetStatus = ['active' => 0, 'inactive' => 0];
+$st = $db->prepare("SELECT SUM(CASE WHEN COALESCE(s.is_active, 1) <> 0 THEN 1 ELSE 0 END) AS a,
+                           SUM(CASE WHEN COALESCE(s.is_active, 1) = 0 THEN 1 ELSE 0 END) AS i FROM user_signatures s $scopeSQL");
+if ($target_user_id !== 'all') $st->bindValue(':uid', $target_user_id, SQLITE3_INTEGER);
+$r = $st->execute()->fetchArray(SQLITE3_ASSOC);
+if ($r) $facetStatus = ['active' => (int)$r['a'], 'inactive' => (int)$r['i']];
 
 $allTemplates = listSignatureTemplates();
 
@@ -442,13 +474,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // repeated directly on this UPDATE too, so the actual write is never
         // broader than what was verified - the same belt-and-suspenders pattern
         // delete_one uses, not only a check-then-act without a second gate.
-        $updSql = "UPDATE user_signatures SET name = :name, role = :role, email = :email, phone = :phone, template = :tpl, updated_at = datetime('now') WHERE id = :id";
+        $updSql = "UPDATE user_signatures SET name = :name, role = :role, email = :email, phone = :phone, mobile = :mobile, custom = :custom, template = :tpl, updated_at = datetime('now') WHERE id = :id";
         if ($target_user_id !== 'all') $updSql .= ' AND user_id = :uid';
         $upd = $db->prepare($updSql);
         $upd->bindValue(':name', $fields['name'], SQLITE3_TEXT);
         $upd->bindValue(':role', $fields['role'], SQLITE3_TEXT);
         $upd->bindValue(':email', $fields['email'], SQLITE3_TEXT);
         $upd->bindValue(':phone', $fields['phone'], SQLITE3_TEXT);
+        $upd->bindValue(':mobile', $fields['mobile'], SQLITE3_TEXT);
+        $upd->bindValue(':custom', $fields['custom'], SQLITE3_TEXT);
         $upd->bindValue(':tpl', $tpl, SQLITE3_TEXT);
         $upd->bindValue(':id', $id, SQLITE3_INTEGER);
         if ($target_user_id !== 'all') $upd->bindValue(':uid', $target_user_id, SQLITE3_INTEGER);
@@ -485,6 +519,57 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             logSecurityEventToDB($db, 'SIGNATURE_EDITED', $current_user_id, 'id ' . $id . ' (user ' . (int)$owner['user_id'] . ')');
         }
         setFlash('success', t('Signature updated.'));
+        header('Location: ' . $redirect);
+        exit;
+    }
+
+    // ACTIVATE / DEACTIVATE ONE (admins: any signature of the selected scope, users: their own).
+    // An inactive signature stays in SubSignature but the API no longer hands it
+    // to the agents (and Gmail no longer receives it). updated_at changes so that
+    // clients asking for "updated_since" see a reactivated signature again.
+    if ($action === 'set_active') {
+        $id = (int)($_POST['id'] ?? 0);
+        $newActive = ((string)($_POST['active'] ?? '') === '1') ? 1 : 0;
+        $sql = "UPDATE user_signatures SET is_active = :a, updated_at = datetime('now') WHERE id = :id AND COALESCE(is_active, 1) <> :a";
+        if ($target_user_id !== 'all') $sql .= ' AND user_id = :uid';
+        $st = $db->prepare($sql);
+        $st->bindValue(':a', $newActive, SQLITE3_INTEGER);
+        $st->bindValue(':id', $id, SQLITE3_INTEGER);
+        if ($target_user_id !== 'all') $st->bindValue(':uid', $target_user_id, SQLITE3_INTEGER);
+        $st->execute();
+        if ($db->changes() > 0) {
+            logSecurityEventToDB($db, $newActive ? 'SIGNATURE_ACTIVATED' : 'SIGNATURE_DEACTIVATED', $current_user_id, 'id ' . $id);
+            setFlash('success', $newActive ? t('Signature activated.') : t('Signature deactivated.'));
+        }
+        header('Location: ' . $redirect);
+        exit;
+    }
+
+    // ACTIVATE / DEACTIVATE SELECTED (bulk, capped; staff: any, users: their own)
+    if ($action === 'bulk_active') {
+        $ids = $postedIds();
+        $newActive = ((string)($_POST['active'] ?? '') === '1') ? 1 : 0;
+        if (!$ids) {
+            setFlash('error', t('No signatures selected.'));
+        } else {
+            $count = 0;
+            $db->exec('BEGIN');
+            foreach ($ids as $id) {
+                $sql = "UPDATE user_signatures SET is_active = :a, updated_at = datetime('now') WHERE id = :id AND COALESCE(is_active, 1) <> :a";
+                if (!$is_admin) $sql .= ' AND user_id = :uid';
+                $st = $db->prepare($sql);
+                $st->bindValue(':a', $newActive, SQLITE3_INTEGER);
+                $st->bindValue(':id', $id, SQLITE3_INTEGER);
+                if (!$is_admin) $st->bindValue(':uid', $current_user_id, SQLITE3_INTEGER);
+                $st->execute();
+                $count += $db->changes();
+            }
+            $db->exec('COMMIT');
+            logSecurityEventToDB($db, $newActive ? 'SIGNATURES_ACTIVATED' : 'SIGNATURES_DEACTIVATED', $current_user_id, $count . ' signatures');
+            setFlash('success', $newActive
+                ? t('{count} signatures activated.', ['count' => $count])
+                : t('{count} signatures deactivated.', ['count' => $count]));
+        }
         header('Location: ' . $redirect);
         exit;
     }
@@ -832,6 +917,10 @@ $errorMessage = popFlash('error');
     :root[data-theme="dark"] .sync-yellow { --sc: #fbbf24; }
     :root[data-theme="dark"] .sync-red    { --sc: #f87171; }
 
+    /* ACTIVE / INACTIVE toggle of a row */
+    .btn-active-toggle { background: var(--bg-white) !important; border: 1px solid var(--border-strong) !important; color: var(--success-text, #047857) !important; }
+    .btn-active-toggle.is-off { color: var(--text-faint) !important; }
+
     /* BULK BAR + TAG MANAGER */
     .bulk-bar { display: none; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 15px; background: var(--info-bg); border-bottom: 1px solid var(--info-border); }
     .bulk-bar.visible { display: flex; }
@@ -972,6 +1061,12 @@ $errorMessage = popFlash('error');
                         <option value="ldap" <?php echo $f['source'] === 'ldap' ? 'selected' : ''; ?>><?= et('LDAP import') ?></option>
                     </select>
 
+                    <select name="status" class="user-select" aria-label="<?= et('Status') ?>" onchange="this.form.submit()">
+                        <option value=""><?= et('Active and inactive') ?></option>
+                        <option value="active" <?php echo $f['status'] === 'active' ? 'selected' : ''; ?>><?= et('Active only') ?> (<?php echo (int)$facetStatus['active']; ?>)</option>
+                        <option value="inactive" <?php echo $f['status'] === 'inactive' ? 'selected' : ''; ?>><?= et('Inactive only') ?> (<?php echo (int)$facetStatus['inactive']; ?>)</option>
+                    </select>
+
                     <select name="sort" class="user-select" aria-label="<?= et('Sort by') ?>" onchange="this.form.submit()">
                         <?php foreach ($sortOptions as $key => $opt): ?>
                         <option value="<?php echo e($key); ?>" <?php echo $f['sort'] === $key ? 'selected' : ''; ?>><?php echo e($opt['label']); ?></option>
@@ -996,6 +1091,10 @@ $errorMessage = popFlash('error');
                 <?php endforeach; ?>
             </select>
             <button type="button" class="btn btn-sm btn-secondary" data-bulk="bulk_template" data-confirm="<?= et('Change the template of the selected signatures?') ?>"><i class="fas fa-file-code"></i> <?= et('Change template') ?></button>
+            <span style="width:1px; height:20px; background:var(--border-strong);"></span>
+            <input type="hidden" name="active" id="bulkActive" value="">
+            <button type="button" class="btn btn-sm btn-secondary" data-bulk="bulk_active" data-active="1"><i class="fas fa-toggle-on"></i> <?= et('Activate') ?></button>
+            <button type="button" class="btn btn-sm btn-secondary" data-bulk="bulk_active" data-active="0" data-confirm="<?= et('Deactivate the selected signatures? The agents and Gmail no longer receive them; the signatures already installed are normally left unchanged.') ?>"><i class="fas fa-toggle-off"></i> <?= et('Deactivate') ?></button>
             <?php if ($is_admin): ?>
             <span style="width:1px; height:20px; background:var(--border-strong);"></span>
             <select name="tag_id" id="bulkTag" aria-label="<?= et('Tag') ?>">
@@ -1046,6 +1145,7 @@ $errorMessage = popFlash('error');
         <div class="sv-info">
             <div class="sv-info-main">
                 <strong id="svName"></strong>
+                <span id="svInactive" class="inactive-badge" style="display:none;"><i class="fas fa-circle-pause"></i> <?= et('Inactive') ?></span>
                 <span id="svOwner" class="sv-owner"><i class="fas fa-user"></i> <span></span></span>
                 <button type="button" id="svSync" class="sync-badge sync-grey" data-sv="sync" title="<?= et('Sync status') ?>"><span class="sync-dot"></span><span></span></button>
                 <span id="svTags" class="sv-tags"></span>
@@ -1059,6 +1159,7 @@ $errorMessage = popFlash('error');
             </div>
             <span class="sv-hint"><i class="far fa-keyboard"></i> <?= et('Use the arrow keys to browse.') ?></span>
             <span class="sv-actions">
+                <button type="button" class="btn btn-sm btn-secondary" data-sv="copy" title="<?= et('Copies the signature as formatted text, ready to paste into the signature settings of Outlook, Outlook on the web or Gmail.') ?>"><i class="fas fa-copy"></i> <?= et('Copy signature') ?></button>
                 <a id="svDownload" class="btn btn-sm btn-primary" href="#"><i class="fas fa-download"></i> <?= et('Download') ?></a>
                 <button type="button" class="btn btn-sm btn-secondary" data-sv="close"><?= et('Close') ?></button>
             </span>
@@ -1080,6 +1181,8 @@ $viewerConfig = [
         'gone'     => t('This signature is no longer in the list.'),
         'session'  => t('Your session has expired. Please sign in again.'),
         'empty'    => t('No signatures found.'),
+        'copied'   => t('Signature copied - paste it into the signature settings of your mail program.'),
+        'copyFailed' => t('The signature could not be copied. Please use the HTML code instead.'),
     ],
 ];
 ?>
@@ -1127,6 +1230,14 @@ $viewerConfig = [
                     <label>
                         <span style="font-weight:600; font-size:0.85rem;"><?= et('Phone') ?></span>
                         <input type="text" name="phone" id="edit_phone" maxlength="30" class="edit-input" style="width:100%; margin-top:0.25rem;">
+                    </label>
+                    <label>
+                        <span style="font-weight:600; font-size:0.85rem;"><?= et('Mobile Number') ?> <span style="font-weight:400; color:var(--text-faint);">(<?= et('optional') ?>)</span></span>
+                        <input type="text" name="mobile" id="edit_mobile" maxlength="30" class="edit-input" style="width:100%; margin-top:0.25rem;">
+                    </label>
+                    <label>
+                        <span style="font-weight:600; font-size:0.85rem;"><?php echo e(customFieldLabel()); ?> <span style="font-weight:400; color:var(--text-faint);">(<?= et('optional') ?>)</span></span>
+                        <input type="text" name="custom" id="edit_custom" maxlength="<?= (int)SIGNATURE_CUSTOM_MAX ?>" class="edit-input" style="width:100%; margin-top:0.25rem;">
                     </label>
                     <label>
                         <span style="font-weight:600; font-size:0.85rem;"><?= et('Template') ?></span>
@@ -1201,6 +1312,7 @@ $viewerConfig = [
 
 <script src="<?= assetUrl('js/post-action.js') ?>"></script>
 <script src="<?= assetUrl('js/safe-html.js') ?>"></script>
+<script src="<?= assetUrl('js/copy-signature.js') ?>"></script>
 <script src="<?= assetUrl('js/signature-viewer.js') ?>"></script>
 <script>
 const CSRF_TOKEN = <?php echo json_encode(generateCSRFToken()); ?>;
@@ -1262,6 +1374,7 @@ document.addEventListener('click', function (ev) {
     document.getElementById('bulkAction').value = btn.getAttribute('data-bulk');
     const mode = document.getElementById('bulkMode');
     if (mode) mode.value = btn.getAttribute('data-mode') || 'add';
+    document.getElementById('bulkActive').value = btn.getAttribute('data-active') || '';
     form.submit();
 });
 
@@ -1461,6 +1574,8 @@ function openEditModal(id) {
     document.getElementById('edit_role').value = data.role || '';
     document.getElementById('edit_email').value = data.email || '';
     document.getElementById('edit_phone').value = data.phone || '';
+    document.getElementById('edit_mobile').value = data.mobile || '';
+    document.getElementById('edit_custom').value = data.custom || '';
     const tplSelect = document.getElementById('edit_template');
     if (tplSelect) tplSelect.value = data.template || tplSelect.value;
 

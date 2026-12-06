@@ -235,20 +235,28 @@ function companyFields(): array
     return $fields;
 }
 
+/** Maximum length of the optional custom field ({{CUSTOM}}). */
+const SIGNATURE_CUSTOM_MAX = 150;
+
 /**
- * Validates and normalises the four signature fields.
+ * Validates and normalises the signature fields.
  *
- * @param array $input             Raw input with keys name, role, email, phone
+ * name, role, email and phone as before; mobile and custom are optional in
+ * every case (an empty value simply leaves the placeholder empty).
+ *
+ * @param array $input             Raw input with keys name, role, email, phone, mobile, custom
  * @param bool  $requireRoleAndPhone Whether role and phone are mandatory
  * @return array [cleanFields, errors]
  */
 function validateSignatureFields(array $input, bool $requireRoleAndPhone = true): array
 {
     $clean = [
-        'name'  => cleanText($input['name'] ?? '', 100),
-        'role'  => cleanText($input['role'] ?? '', 100),
-        'email' => cleanText($input['email'] ?? '', 254),
-        'phone' => cleanText($input['phone'] ?? '', 30),
+        'name'   => cleanText($input['name'] ?? '', 100),
+        'role'   => cleanText($input['role'] ?? '', 100),
+        'email'  => cleanText($input['email'] ?? '', 254),
+        'phone'  => cleanText($input['phone'] ?? '', 30),
+        'mobile' => cleanText(is_string($input['mobile'] ?? '') ? ($input['mobile'] ?? '') : '', 30),
+        'custom' => cleanText(is_string($input['custom'] ?? '') ? ($input['custom'] ?? '') : '', SIGNATURE_CUSTOM_MAX),
     ];
     $errors = [];
 
@@ -264,13 +272,40 @@ function validateSignatureFields(array $input, bool $requireRoleAndPhone = true)
     if ($requireRoleAndPhone && $clean['phone'] === '') {
         $errors[] = t('Phone number is required.');
     }
-    if ($clean['phone'] !== '') {
-        $digits = preg_replace('/\D/', '', $clean['phone']);
-        if (!preg_match('/^[\+\d\s\-\(\)\/\.]{5,30}$/', $clean['phone']) || strlen($digits) < 3) {
-            $errors[] = t('Invalid phone number format.');
-        }
+    if ($clean['phone'] !== '' && !isValidPhoneNumber($clean['phone'])) {
+        $errors[] = t('Invalid phone number format.');
+    }
+    if ($clean['mobile'] !== '' && !isValidPhoneNumber($clean['mobile'])) {
+        $errors[] = t('Invalid mobile number format.');
     }
     return [$clean, $errors];
+}
+
+/**
+ * Phone and mobile numbers: digits, spaces and + - ( ) / . only, 5-30
+ * characters, at least three digits.
+ */
+function isValidPhoneNumber(string $value): bool
+{
+    return preg_match('/^[\+\d\s\-\(\)\/\.]{5,30}$/', $value) === 1
+        && strlen((string)preg_replace('/\D/', '', $value)) >= 3;
+}
+
+/**
+ * Label of the optional custom field ({{CUSTOM}}) in the forms. Set by the
+ * administrator (System Configuration); a neutral default otherwise.
+ */
+function customFieldLabel(): string
+{
+    static $label = null;
+    if ($label === null) {
+        global $db;
+        $label = (isset($db) && $db instanceof SQLite3) ? getSetting($db, 'custom_field_label', '') : '';
+        if ($label === '') {
+            $label = t('Additional information');
+        }
+    }
+    return $label;
 }
 
 /**
@@ -425,26 +460,71 @@ function loadSignatureTemplate($name): string
  * name is not expanded a second time.
  *
  * Per-signature placeholders: {{NAME}} {{ROLE}} {{EMAIL}} {{PHONE}} {{PHONE_CLEAN}}
+ *                              {{MOBILE}} {{MOBILE_CLEAN}} {{CUSTOM}} (the last three optional)
  * Company-wide placeholders:   {{COMPANY}} {{WEBSITE}} {{ADDRESS}} {{DISCLAIMER}}
  * (ADDRESS and DISCLAIMER keep their line breaks as <br>.)
+ * Optional parts: {{#MOBILE}}...{{/MOBILE}} (see applyTemplateSections()).
  */
 function renderSignatureHtml(string $template, array $fields): string
 {
-    $phone = (string)($fields['phone'] ?? '');
+    $phone  = (string)($fields['phone'] ?? '');
+    $mobile = (string)($fields['mobile'] ?? '');
     $company = companyFields();
+    $values = [
+        'NAME'         => (string)($fields['name'] ?? ''),
+        'ROLE'         => (string)($fields['role'] ?? ''),
+        'EMAIL'        => (string)($fields['email'] ?? ''),
+        'PHONE'        => $phone,
+        'PHONE_CLEAN'  => (string)preg_replace('/[^0-9+]/', '', $phone),
+        'MOBILE'       => $mobile,
+        'MOBILE_CLEAN' => (string)preg_replace('/[^0-9+]/', '', $mobile),
+        'CUSTOM'       => (string)($fields['custom'] ?? ''),
+        'COMPANY'      => (string)$company['company'],
+        'WEBSITE'      => (string)$company['website'],
+        'ADDRESS'      => (string)$company['address'],
+        'DISCLAIMER'   => (string)$company['disclaimer'],
+    ];
+    $template = applyTemplateSections($template, $values);
+    $map = [];
+    foreach ($values as $key => $value) {
+        // ADDRESS and DISCLAIMER keep their line breaks as <br>.
+        $map['{{' . $key . '}}'] = ($key === 'ADDRESS' || $key === 'DISCLAIMER') ? nl2br(e($value), false) : e($value);
+    }
     // The result is sanitised once more: a placeholder used as a whole URL (href="{{ROLE}}")
     // must not be able to smuggle in a "javascript:" value from the data.
-    return sanitizeTemplateHtml(strtr($template, [
-        '{{NAME}}'        => e($fields['name'] ?? ''),
-        '{{ROLE}}'        => e($fields['role'] ?? ''),
-        '{{EMAIL}}'       => e($fields['email'] ?? ''),
-        '{{PHONE}}'       => e($phone),
-        '{{PHONE_CLEAN}}' => e(preg_replace('/[^0-9+]/', '', $phone)),
-        '{{COMPANY}}'     => e($company['company']),
-        '{{WEBSITE}}'     => e($company['website']),
-        '{{ADDRESS}}'     => nl2br(e($company['address']), false),
-        '{{DISCLAIMER}}'  => nl2br(e($company['disclaimer']), false),
-    ]));
+    return sanitizeTemplateHtml(strtr($template, $map));
+}
+
+/**
+ * Optional template sections: {{#MOBILE}}...{{/MOBILE}} keeps its content only
+ * when the field has a value, {{^MOBILE}}...{{/MOBILE}} only when it is empty.
+ * Works for every placeholder name. The markers are plain text, so they are
+ * untouched by the template sanitiser; sections of different fields may be
+ * nested. Only the markers and the content of empty sections are removed -
+ * nothing is inserted, and the result is sanitised again afterwards anyway.
+ * Unbalanced or unknown markers are removed so they never show up in a mail.
+ */
+function applyTemplateSections(string $template, array $values): string
+{
+    if (strpos($template, '{{#') === false && strpos($template, '{{^') === false) {
+        return $template;
+    }
+    $re = '/\{\{([#^])([A-Z_]{1,20})\}\}((?:(?!\{\{[#^]\2\}\}).)*?)\{\{\/\2\}\}/s';
+    for ($i = 0; $i < 10; $i++) {
+        $next = preg_replace_callback($re, function (array $m) use ($values): string {
+            $filled = trim((string)($values[$m[2]] ?? '')) !== '';
+            return ($m[1] === '#') === $filled ? $m[3] : '';
+        }, $template);
+        if ($next === null) {
+            break;            // regex engine gave up: fall through to the clean-up below
+        }
+        if ($next === $template) {
+            break;
+        }
+        $template = $next;
+    }
+    // Left-over markers (unbalanced, misspelt) are dropped.
+    return (string)preg_replace('/\{\{[#^\/][A-Z_]{1,20}\}\}/', '', $template);
 }
 
 /**
@@ -901,6 +981,11 @@ function systemHealthChecks(): array
     if ($db instanceof SQLite3) {
         $add(t('Self-registration'), registrationAllowed($db) ? 'warn' : 'ok',
             registrationAllowed($db) ? t('on - anyone who can open the login page can create an account') : t('off'));
+        // Gmail connector: the only outside service SubSignature may contact, and only when on.
+        $gmailOn = getSetting($db, 'gmail_enabled', '0') === '1';
+        $add(t('Gmail'), 'ok', $gmailOn
+            ? t('On') . ' (' . implode(', ', preg_split('/\s+/', trim(getSetting($db, 'gmail_domains', ''))) ?: []) . ')'
+            : t('off'));
     }
     $add(t('Installer removed'), is_file(APP_ROOT . '/install.php') ? 'warn' : 'ok',
         is_file(APP_ROOT . '/install.php') ? t('install.php is still present. It locks itself, but you can delete it.') : t('yes'));

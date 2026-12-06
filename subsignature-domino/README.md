@@ -1,4 +1,4 @@
-# SubSignature for HCL Domino - server agent 0.5.3
+# SubSignature for HCL Domino - server agent 0.6.0
 
 A LotusScript agent that writes the signatures maintained in **SubSignature** into the mail
 files of your Domino servers - at night by schedule, or by hand.
@@ -13,6 +13,8 @@ files of your Domino servers - at night by schedule, or by hand.
   **distributed** (every mail server handles its own mail files) - see below.
 * A mail file is written **only when its signature changed** (data, template or company
   details). Before the first change the old signature is saved (backup).
+* Signatures marked **inactive** in SubSignature (2.0 or newer) are not written, and the mail
+  file is **left exactly as it is** - not handled as deleted, `on_deleted` does not apply.
 * All settings are in a text file, **`subsignature-domino.ini`**, in the Domino data directory -
   no settings in the code.
 
@@ -187,7 +189,9 @@ schedule uses the same file: what you set there also applies to the next night.
    * if SubSignature could not load a picture yet, the mail file is left unchanged and tried
      again in the next run.
 5. **Deleted signatures** (`on_deleted`) - only in a run over all mail files that was not cut
-   short by `limit` or `max_minutes`.
+   short by `limit` or `max_minutes`. Inactive signatures are not deleted ones: their mail files
+   are left unchanged (log line `the signature is inactive in SubSignature - the mail file is left
+   unchanged`); when the signature is activated again it is written in the next run.
 6. Sends the **status report** to SubSignature and writes a summary to the log.
 
 ## Documents in the control database
@@ -204,6 +208,23 @@ documents use the mail file's server in their key, so switching between central 
 mode keeps them valid. When you switch
 to central mode, copy existing `SubSigBackup` / `SubSigState` documents to the control database
 on `agent_server` (they are already there if it is a replica).
+
+## Inactive signatures (SubSignature 2.0)
+
+In **All Signatures** a signature can be switched **inactive**. The SubSignature API then no
+longer hands it to the clients. This agent (0.6.0) asks for inactive signatures too
+(`include_inactive=1`) and leaves their mail files exactly as they are - state and backup are
+kept, nothing is written, `on_deleted` is **not** applied.
+
+| Agent | What happens with an inactive signature |
+|---|---|
+| **0.6.0** | mail file left unchanged; written again as soon as the signature is active again |
+| 0.5.3 and older | the signature is missing from the list, so it counts as **deleted**: `on_deleted` applies (`keep` = the Notes signature stays and the mail file is no longer managed; `restore` / `remove` change the mail file) |
+
+With `on_deleted = keep` (the default) the result is the same for both versions: the signature in
+Notes stays as it is. If you use `restore` or `remove`, update the agent to 0.6.0 before you
+deactivate signatures. 0.6.0 also works with older SubSignature servers (every signature counts
+as active there).
 
 ## All Signatures in SubSignature
 

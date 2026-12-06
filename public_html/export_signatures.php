@@ -63,7 +63,7 @@ if ($export_requested) {
     $export_user_info = $export_user_result->fetchArray(SQLITE3_ASSOC);
     
     // Load signatures for export
-    $export_stmt = $db->prepare("SELECT name, role, email, phone, template, created_at 
+    $export_stmt = $db->prepare("SELECT name, role, email, phone, mobile, custom, is_active, template, created_at 
                                FROM user_signatures WHERE user_id = ? ORDER BY created_at DESC");
     $export_stmt->bindValue(1, $export_user_id, SQLITE3_INTEGER);
     $export_result = $export_stmt->execute();
@@ -85,7 +85,8 @@ if ($export_requested) {
     fwrite($output, "\xEF\xBB\xBF");
     
     // CSV header row
-    fputcsv($output, ['Name', 'Role', 'Email', 'Phone', 'Template', 'Created Date']);
+    // New columns are appended at the end, so tools that read the older layout keep working.
+    fputcsv($output, ['Name', 'Role', 'Email', 'Phone', 'Template', 'Created Date', 'Mobile', 'Custom', 'Active']);
     
     // Data rows
     while ($sig = $export_result->fetchArray(SQLITE3_ASSOC)) {
@@ -96,7 +97,10 @@ if ($export_requested) {
             csvSafeCell($sig['email']),
             csvSafeCell($sig['phone']),
             csvSafeCell($sig['template']),
-            date('Y-m-d H:i:s', strtotime($sig['created_at']) ?: time())
+            date('Y-m-d H:i:s', strtotime($sig['created_at']) ?: time()),
+            csvSafeCell((string)($sig['mobile'] ?? '')),
+            csvSafeCell((string)($sig['custom'] ?? '')),
+            ((int)($sig['is_active'] ?? 1) !== 0) ? 'yes' : 'no',
         ]);
     }
     

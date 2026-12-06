@@ -6,7 +6,9 @@
  *
  *   SafeHtml.escape(text)            -> HTML-escaped text
  *   SafeHtml.fill(template, values)  -> template with {{PLACEHOLDERS}} replaced by escaped values
- *   (NAME ROLE EMAIL PHONE PHONE_CLEAN and the company-wide COMPANY WEBSITE ADDRESS DISCLAIMER)
+ *   (NAME ROLE EMAIL PHONE PHONE_CLEAN MOBILE MOBILE_CLEAN CUSTOM and the company-wide
+ *   COMPANY WEBSITE ADDRESS DISCLAIMER); optional sections {{#KEY}}...{{/KEY}} and
+ *   {{^KEY}}...{{/KEY}} work as in applyTemplateSections() on the server
  *   SafeHtml.sanitize(html)          -> HTML without scripts, event handlers or script URLs
  */
 (function (global) {
@@ -81,10 +83,29 @@
         return styles + doc.body.innerHTML;
     }
 
+    // Optional sections, same rules as applyTemplateSections() on the server:
+    // {{#KEY}}..{{/KEY}} stays when the value is not empty, {{^KEY}}..{{/KEY}} when it is.
+    var SECTION_RE = /\{\{([#^])([A-Z_]{1,20})\}\}((?:(?!\{\{[#^]\2\}\})[\s\S])*?)\{\{\/\2\}\}/g;
+
+    function applySections(template, values) {
+        var out = String(template);
+        for (var i = 0; i < 10; i++) {
+            var next = out.replace(SECTION_RE, function (match, kind, key, body) {
+                var filled = String(values[key] === undefined || values[key] === null ? '' : values[key]).trim() !== '';
+                return ((kind === '#') === filled) ? body : '';
+            });
+            if (next === out) break;
+            out = next;
+        }
+        return out.replace(/\{\{[#^\/][A-Z_]{1,20}\}\}/g, '');
+    }
+
     function fill(template, values) {
-        // One pass with a replacer function: values containing "$&" or
-        // "{{EMAIL}}" are inserted literally and never expanded again.
-        return String(template).replace(/\{\{(NAME|ROLE|EMAIL|PHONE_CLEAN|PHONE|COMPANY|WEBSITE|ADDRESS|DISCLAIMER)\}\}/g, function (match, key) {
+        values = values || {};
+        // Sections first (on the template only), then one pass with a replacer
+        // function: values containing "$&" or "{{EMAIL}}" are inserted literally
+        // and never expanded again.
+        return applySections(template, values).replace(/\{\{(NAME|ROLE|EMAIL|PHONE_CLEAN|PHONE|MOBILE_CLEAN|MOBILE|CUSTOM|COMPANY|WEBSITE|ADDRESS|DISCLAIMER)\}\}/g, function (match, key) {
             var v = escapeHtml(values[key] === undefined ? '' : values[key]);
             // Multi-line company texts keep their line breaks.
             return (key === 'ADDRESS' || key === 'DISCLAIMER') ? v.replace(/\r?\n/g, '<br>') : v;

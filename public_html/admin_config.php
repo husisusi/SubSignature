@@ -119,6 +119,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_config'])) {
     setSetting($db, 'company_website', $company_website);
     setSetting($db, 'company_address', cleanMultilineText($_POST['company_address'] ?? '', 300));
     setSetting($db, 'company_disclaimer', cleanMultilineText($_POST['company_disclaimer'] ?? '', 1000));
+    // Label of the optional per-signature field {{CUSTOM}} in the forms (plain text, escaped on output).
+    setSetting($db, 'custom_field_label', cleanText($_POST['custom_field_label'] ?? '', 40));
 
     // SMTP settings with validation
     $smtp_host = cleanText($_POST['smtp_host'] ?? '', 255);
@@ -344,6 +346,7 @@ $health = systemHealthChecks();
                         <div>
                             <h4 style="margin:0; font-size:0.95rem;"><i class="fas fa-images"></i> <?= et('Image hosts for embedding') ?></h4>
                             <p style="margin:0; color:var(--text-muted); font-size:0.8rem;"><?= et('Clients that cannot load images themselves (e.g. HCL Notes/Domino) can receive the images of a signature embedded through the API. Images from Manage Images are always allowed; images on other servers only from the hosts listed here (one host name per line, https only). Empty = none.') ?></p>
+                            <p style="margin:0.3rem 0 0; color:var(--text-muted); font-size:0.8rem;"><i class="fas fa-shield-halved"></i> <?= et('The same list applies to the browser: previews only show pictures from this server and from these hosts - SubSignature never loads anything from other sites.') ?></p>
                         </div>
                         <textarea name="image_embed_hosts" class="form-input" rows="3" spellcheck="false" placeholder="www.example.com" style="font-family:monospace; font-size:0.85rem;"><?php echo e(implode("\n", $image_embed_hosts)); ?></textarea>
                     </div>
@@ -373,6 +376,11 @@ $health = systemHealthChecks();
                     <div>
                         <label class="form-label"><?= et('Legal notice / disclaimer') ?></label>
                         <textarea name="company_disclaimer" class="form-input" rows="4" maxlength="1000"><?php echo e($company['disclaimer']); ?></textarea>
+                    </div>
+                    <div style="margin-top:1rem;">
+                        <label class="form-label" for="custom_field_label"><?= et('Label of the optional field') ?> <code>{{CUSTOM}}</code></label>
+                        <input type="text" name="custom_field_label" id="custom_field_label" class="form-input" maxlength="40" placeholder="<?= et('Additional information') ?>" value="<?php echo e(getSetting($db, 'custom_field_label', '')); ?>">
+                        <span style="display:block; color:var(--text-muted); font-size:0.78rem; margin-top:0.25rem;"><?= et('Every signature can have its own value for this field (e.g. department, pronouns, a second address). Empty field = the line is left out where the template uses {{#CUSTOM}}...{{/CUSTOM}}.') ?></span>
                     </div>
                 </section>
 

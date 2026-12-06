@@ -402,7 +402,7 @@ $presetsJson = json_encode(LdapConfig::PRESETS, JSON_HEX_TAG | JSON_HEX_AMP | JS
                                     <td><?php echo e($r['name']); ?></td>
                                     <td dir="ltr" style="text-align:start;"><?php echo e($r['email']); ?></td>
                                     <td><?php echo e($r['role']); ?></td>
-                                    <td dir="ltr" style="text-align:start;"><?php echo e($r['phone']); ?></td>
+                                    <td dir="ltr" style="text-align:start;"><?php echo e($r['phone']); ?><?php if (!empty($r['mobile'])): ?><br><small style="color:var(--text-muted);"><?= et('Mobile') ?>: <?php echo e($r['mobile']); ?></small><?php endif; ?></td>
                                     <td><?php echo e($r['user']); ?></td>
                                     <td style="color:var(--danger-text);"><?php echo e($r['reason']); ?></td>
                                 </tr>
@@ -527,8 +527,17 @@ $presetsJson = json_encode(LdapConfig::PRESETS, JSON_HEX_TAG | JSON_HEX_AMP | JS
                             <label class="form-label" for="attr_phone"><?= et('Phone attribute') ?></label>
                             <input type="text" name="attr_phone" id="attr_phone" class="form-input" maxlength="70" placeholder="<?= et('telephoneNumber') ?>" value="<?php echo e($cfg['attr_phone']); ?>">
                         </div>
+                        <div>
+                            <label class="form-label" for="attr_mobile"><?= et('Mobile attribute') ?></label>
+                            <input type="text" name="attr_mobile" id="attr_mobile" class="form-input" maxlength="70" placeholder="mobile" value="<?php echo e($cfg['attr_mobile'] ?? ''); ?>">
+                        </div>
+                        <div>
+                            <label class="form-label" for="attr_custom"><?= et('Attribute for {label}', ['label' => customFieldLabel()]) ?></label>
+                            <input type="text" name="attr_custom" id="attr_custom" class="form-input" maxlength="70" placeholder="department" value="<?php echo e($cfg['attr_custom'] ?? ''); ?>">
+                        </div>
                     </div>
                     <span class="form-hint"><?= eth('Any directory attribute can be mapped (e.g. {examples}). The unique ID keeps imported signatures linked to their directory entry (the DN is used if it is empty).', ['examples' => '<code>mobile</code>, <code>department</code>, <code>co</code>']) ?></span>
+                    <span class="form-hint"><?= et('Mobile and the optional field: leave the attribute empty to keep the values entered in SubSignature.') ?></span>
                 </section>
 
                 <section class="config-card">
@@ -583,7 +592,8 @@ $presetsJson = json_encode(LdapConfig::PRESETS, JSON_HEX_TAG | JSON_HEX_AMP | JS
             var presets = <?php echo $presetsJson; ?>;
             var map = {
                 user_filter: 'user_filter', attr_username: 'attr_username', attr_email: 'attr_email',
-                attr_name: 'attr_name', attr_role: 'attr_role', attr_phone: 'attr_phone', attr_id: 'attr_id'
+                attr_name: 'attr_name', attr_role: 'attr_role', attr_phone: 'attr_phone', attr_id: 'attr_id',
+                attr_mobile: 'attr_mobile'
             };
 
             // Selecting a directory type fills filter and attribute names.

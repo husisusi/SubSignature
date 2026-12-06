@@ -316,3 +316,12 @@ body {
     .form-grid { grid-template-columns: 1fr; }
     .brand span { display: block; font-size: 1rem; }
 }
+
+/* Inactive signatures (kept, but not handed to the agents or to Gmail) */
+.inactive-badge {
+    display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;
+    font-size: 0.7rem; font-weight: 600; line-height: 1.4; padding: 2px 8px; border-radius: 999px;
+    background: var(--warning-bg); color: var(--warning-text); border: 1px solid var(--warning-border);
+}
+.signature-item.sig-inactive .sig-details h4,
+.signature-item.sig-inactive .sig-details > p { opacity: 0.72; }

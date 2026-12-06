@@ -21,7 +21,7 @@ define('SUBSIG_BOOTSTRAPPED', true);
 // ---------------------------------------------------------------------
 // 1. CONSTANTS & PATHS
 // ---------------------------------------------------------------------
-define('APP_VERSION', '1.9.0');
+define('APP_VERSION', '2.0.0-beta.1');
 define('APP_ROOT', dirname(__DIR__));                      // public_html/
 define('TEMPLATES_DIR', APP_ROOT . '/templates');
 define('IMAGES_DIR', APP_ROOT . '/img');
@@ -36,7 +36,7 @@ define('TMP_DIR', BASE_DIR . '/tmp');
 define('SECRET_KEY_FILE', BASE_DIR . '/secret.key');
 
 // Current database schema version (see runMigrations()).
-define('SCHEMA_VERSION', 9);
+define('SCHEMA_VERSION', 10);
 
 // ---------------------------------------------------------------------
 // 2. DIRECTORY CHECKS
@@ -379,6 +379,29 @@ function runMigrations(SQLite3 $db): void
         )");
         $db->exec('CREATE INDEX IF NOT EXISTS idx_imgcache_sha ON image_cache(sha256)');
         $db->exec("INSERT OR IGNORE INTO system_settings (setting_key, setting_value) VALUES ('image_embed_hosts', '')");
+
+        // ---- Version 10: optional fields, active flag, Google Workspace ----
+        // mobile / custom: optional per-signature fields ({{MOBILE}}, {{CUSTOM}}).
+        // is_active: 0 = the signature is kept but not handed to the clients
+        // (agents, Gmail); existing signatures stay active.
+        addColumnIfMissing($db, 'user_signatures', 'mobile', "TEXT DEFAULT ''");
+        addColumnIfMissing($db, 'user_signatures', 'custom', "TEXT DEFAULT ''");
+        addColumnIfMissing($db, 'user_signatures', 'is_active', 'INTEGER NOT NULL DEFAULT 1');
+        $db->exec('CREATE INDEX IF NOT EXISTS idx_sig_active ON user_signatures(is_active)');
+        $db->exec("INSERT OR IGNORE INTO system_settings (setting_key, setting_value) VALUES ('custom_field_label', '')");
+        // One row per Gmail mailbox SubSignature manages: what was written last
+        // (hash of the HTML sent to Google) and the signature found there before
+        // the first change, so it can be put back.
+        $db->exec("CREATE TABLE IF NOT EXISTS gmail_mailboxes (
+            email TEXT PRIMARY KEY,
+            signature_id INTEGER,
+            sent_sha256 TEXT,
+            backup_html TEXT,
+            backup_saved_at DATETIME,
+            last_status TEXT,
+            last_message TEXT,
+            synced_at DATETIME
+        )");
 
         $db->exec('PRAGMA user_version = ' . (int)SCHEMA_VERSION);
         $db->exec('COMMIT');

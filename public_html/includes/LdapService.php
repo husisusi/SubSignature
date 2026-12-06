@@ -184,6 +184,7 @@ class LdapConfig
             'attr_name'     => 'displayName',
             'attr_role'     => 'title',
             'attr_phone'    => 'telephoneNumber',
+            'attr_mobile'   => 'mobile',
             'attr_id'       => 'objectGUID',
         ],
         'openldap' => [
@@ -194,6 +195,7 @@ class LdapConfig
             'attr_name'     => 'cn',
             'attr_role'     => 'title',
             'attr_phone'    => 'telephoneNumber',
+            'attr_mobile'   => 'mobile',
             'attr_id'       => 'entryUUID',
         ],
     ];
@@ -202,7 +204,7 @@ class LdapConfig
     private const KEYS = [
         'host', 'port', 'encryption', 'verify_cert', 'ca_file', 'bind_dn', 'bind_pass', 'base_dn',
         'preset', 'user_filter', 'attr_username', 'attr_email', 'attr_name', 'attr_role', 'attr_phone', 'attr_id',
-        'template', 'target',
+        'attr_mobile', 'attr_custom', 'template', 'target',
     ];
 
     public static function defaults(): array
@@ -211,6 +213,9 @@ class LdapConfig
             'host' => '', 'port' => 636, 'encryption' => 'ldaps', 'verify_cert' => true, 'ca_file' => '',
             'bind_dn' => '', 'bind_pass' => '', 'base_dn' => '', 'preset' => 'ad',
             'template' => '', 'target' => '',
+            // Optional fields (2.0). Empty = not imported: the value stored in
+            // SubSignature is then left as it is.
+            'attr_mobile' => '', 'attr_custom' => '',
         ], array_diff_key(self::PRESETS['ad'], ['label' => 1]));
     }
 
@@ -323,9 +328,9 @@ class LdapConfig
             $errors[] = 'The user filter must be a valid LDAP filter, e.g. (objectClass=person).';
             $cfg['user_filter'] = self::PRESETS['ad']['user_filter'];
         }
-        foreach (['attr_username' => 'Username', 'attr_email' => 'Email', 'attr_name' => 'Full name', 'attr_role' => 'Role', 'attr_phone' => 'Phone', 'attr_id' => 'Unique ID'] as $key => $label) {
+        foreach (['attr_username' => 'Username', 'attr_email' => 'Email', 'attr_name' => 'Full name', 'attr_role' => 'Role', 'attr_phone' => 'Phone', 'attr_mobile' => 'Mobile', 'attr_custom' => 'Custom field', 'attr_id' => 'Unique ID'] as $key => $label) {
             $v = trim((string)($in[$key] ?? $cfg[$key]));
-            if ($v === '' && in_array($key, ['attr_role', 'attr_phone'], true)) {
+            if ($v === '' && in_array($key, ['attr_role', 'attr_phone', 'attr_mobile', 'attr_custom'], true)) {
                 $cfg[$key] = '';
             } elseif (!self::isValidAttributeName($v)) {
                 $errors[] = $label . ' attribute name is invalid.';

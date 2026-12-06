@@ -50,7 +50,7 @@ $db->exec('BEGIN IMMEDIATE');
 try {
     // Optional tag (administrators only; a new tag is created here, inside the transaction).
     $tag_id = applyImportTagChoice($db, $tagChoice);
-    $insert = $db->prepare("INSERT INTO user_signatures (user_id, name, role, email, phone, template, source) VALUES (?, ?, ?, ?, ?, ?, 'csv')");
+    $insert = $db->prepare("INSERT INTO user_signatures (user_id, name, role, email, phone, mobile, custom, template, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'csv')");
     foreach ($rows as $index => $row) {
         $row_num = (int)($row['row'] ?? ($index + 1));
         [$clean, $rowErrors] = validateSignatureFields((array)$row, true);
@@ -65,7 +65,9 @@ try {
         $insert->bindValue(3, $clean['role'], SQLITE3_TEXT);
         $insert->bindValue(4, $clean['email'], SQLITE3_TEXT);
         $insert->bindValue(5, $clean['phone'], SQLITE3_TEXT);
-        $insert->bindValue(6, $template, SQLITE3_TEXT);
+        $insert->bindValue(6, $clean['mobile'], SQLITE3_TEXT);
+        $insert->bindValue(7, $clean['custom'], SQLITE3_TEXT);
+        $insert->bindValue(8, $template, SQLITE3_TEXT);
         $insert->execute();
         tagSignature($db, (int)$db->lastInsertRowID(), $tag_id);
         $success_count++;

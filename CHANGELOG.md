@@ -1,5 +1,34 @@
 # Changelog
 
+## 2.0.0-beta.1
+
+Beta of version 2. Please test before you use it in production; feedback is welcome.
+
+### Highlights
+- **Gmail / Google Workspace connector (beta).** *Admin -> Gmail* (administrators only) writes the signatures into the Gmail settings of your Workspace users through the Gmail API, with a service account and domain-wide delegation for exactly one scope (`gmail.settings.basic`). Off by default - while it is off, SubSignature never contacts Google. Allowed domains, *Preview* (computed locally), *Test connection* (read only), synchronisation for all or one address, backup and *Restore original* of the previous Gmail signature, command-line tool `tools/gmail_sync.php` for cron. Each mailbox appears as device *Gmail* in the sync-status badge. Setup: `docs/GMAIL.md`.
+- **Active / inactive signatures.** All Signatures: a switch on every signature plus *Activate* / *Deactivate* for the selected ones, an *Inactive* badge and a status filter with counts. An inactive signature keeps all its data, but no client receives it any more - what is already installed stays as it is. **Compatible with existing clients:** the API leaves inactive signatures out by default (pre-2.0 clients simply stop installing them); new clients ask with `include_inactive=1` and get `"active": false`.
+- **HCL Domino agent 0.6.0:** asks for inactive signatures and leaves their mail files exactly as they are (not handled as deleted, `on_deleted` does not apply). Works with older SubSignature servers too. Agent 0.5.3 keeps working with 2.0: for it an inactive signature looks deleted, so its `on_deleted` setting applies (default `keep` = the Notes signature stays).
+- **Optional fields *Mobile* and a free field.** `{{MOBILE}}`, `{{MOBILE_CLEAN}}` (for `tel:` links) and `{{CUSTOM}}` - the administrator names the free field (e.g. department, pronouns) under *Admin -> Configuration -> Company details*. In the generator, the edit dialog, CSV import/export, LDAP import (`mobile` mapped by default, the free field optional) and the API. In the generator they sit in a folded *More fields* section, so the form stays short: it opens by itself when one of the fields has a value, shows what is filled in while closed, and hints when the selected template uses the fields.
+- **Optional template lines:** `{{#MOBILE}}Mobile: {{MOBILE}}<br>{{/MOBILE}}` is only shown when the value is set, `{{^MOBILE}}...{{/MOBILE}}` only when it is empty - for every placeholder. Same result on the server and in the live preview. New buttons in the Template Editor.
+- **Copy signature** (Generator, *My Signatures*, preview in All Signatures): copies the finished signature as formatted text for the signature settings of Outlook, Outlook on the web or Gmail - the way to use SubSignature as the template source for **Microsoft 365** today. Direct support through an Outlook add-in is planned.
+
+### Changed
+- **No pictures from other sites in the browser:** the Content-Security-Policy only allows pictures from the server itself, `data:`/`blob:` and the hosts listed under *Image hosts for embedding* (before: any https/http address). The same applies to the sandboxed template preview.
+- The demo template (*Default*) no longer contains a hard-coded mobile number and web address: it shows the mobile line only when the signature has one and the company website from the configuration. Signatures with this template get a new HTML once (clients update them on their next run). The *Pro*, *Modern* and *Compact* templates got an optional mobile line - their output is unchanged while no mobile number is set.
+- CSV export: new columns *Mobile*, *Custom*, *Active* at the end (the existing columns keep their position). CSV import accepts the optional columns `mobile` and `custom`.
+- API: every signature carries `mobile`, `custom` and `active`; the `text` variant includes mobile and the free field.
+- Documentation: Microsoft 365 (template source today, add-in planned), Gmail, inactive signatures, new placeholders.
+
+### Security
+- Review of all new code; see `docs/SECURITY_REVIEW.md` (section 2.0.0-beta.1). Gmail connector: only the two fixed Google endpoints, HTTPS with certificate verification, no redirects, size limits, key stored encrypted and never shown, the key file's own URLs ignored, administrators only, POST + CSRF, audit events `GMAIL_*`, lock against parallel runs.
+- Activating / deactivating is limited to the user's own signatures (staff: all), checked in the `UPDATE` itself; audit events `SIGNATURE_ACTIVATED` / `SIGNATURE_DEACTIVATED`.
+
+### Notes
+- **Database:** schema version 10 is applied automatically on the first request (new columns `mobile`, `custom`, `is_active` - all existing signatures stay active - and the table `gmail_mailboxes`). Back up `private_data/` before updating.
+- New PHP requirement only for Gmail: the `curl` and `openssl` extensions.
+- Desktop agent unchanged (1.0.0-rc2). HCL Domino agent 0.6.0 (recommended, especially with `on_deleted = restore` or `remove`).
+- All new interface texts translated into the 18 languages.
+
 ## 1.9.0
 
 ### Highlight: HCL Notes / Domino support

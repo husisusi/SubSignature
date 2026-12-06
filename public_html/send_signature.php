@@ -233,7 +233,7 @@ foreach ($ids as $sig_id) {
 
     $processed++;
 
-    $stmt = $db->prepare('SELECT name, role, email, phone, template FROM user_signatures WHERE id = ?');
+    $stmt = $db->prepare('SELECT name, role, email, phone, mobile, custom, template FROM user_signatures WHERE id = ?');
     $stmt->bindValue(1, $sig_id, SQLITE3_INTEGER);
     $data = $stmt->execute()->fetchArray(SQLITE3_ASSOC);
 

@@ -1,5 +1,5 @@
 '==============================================================================
-' SubSignature for HCL Domino - server agent - version 0.5.3
+' SubSignature for HCL Domino - server agent - version 0.6.0
 '
 ' Writes the signatures maintained in SubSignature into the mail files of the
 ' Domino server the agent runs on. The SubSignature server (1.8.0 or newer)
@@ -18,6 +18,10 @@
 '     network (those servers must trust agent_server).
 ' Only mail files whose owner has a signature in SubSignature are touched; a
 ' mail file is written only when its signature changed (or force_update).
+' Signatures marked inactive in SubSignature (server 2.0 or newer) are not
+' written, and the mail file is left exactly as it is - it is NOT handled as
+' deleted (on_deleted does not apply). With an older server every signature
+' counts as active, as before.
 '
 ' This file has three blocks. In Domino Designer, paste each block into the
 ' agent section named in its header:
@@ -37,7 +41,7 @@ Option Declare
 '========================== BLOCK 2: (Declarations) ===========================
 
 ' ---- Constants: no need to change them; the settings are in CONFIG_FILE ----
-Const AGENT_VERSION = "0.5.3"
+Const AGENT_VERSION = "0.6.0"
 ' Configuration file in the Domino data directory of the server.
 Const CONFIG_FILE = "subsignature-domino.ini"
 Const HTTP_TIMEOUT_SEC = 30
@@ -104,8 +108,10 @@ Dim candId() As String
 Dim candUpdated() As String
 Dim candHtmlSha() As String
 Dim candIndex List As Long
-' Mail file keys that have a signature in SubSignature
+' Mail file keys that have a signature in SubSignature (active or inactive)
 Dim presentKey List As Boolean
+' Addresses whose signature is inactive in SubSignature (left unchanged)
+Dim inactiveAddr List As Boolean
 ' True when the whole signature list was read
 Dim listComplete As Boolean
 ' True when every signature of the list was processed (no limit / time stop)
@@ -126,6 +132,7 @@ Dim nUnchanged As Long
 Dim nSkipped As Long
 Dim nErrors As Long
 Dim nDeleted As Long
+Dim nInactive As Long
 
 ' Temporary import document in this database
 Dim tmpDoc As NotesDocument
@@ -228,14 +235,15 @@ Function RunAgent() As Boolean
 	If Not CheckApi() Then Exit Function
 	If Not FetchSignatureList() Then Exit Function
 	Call LoadStates()
+	Call ReportInactive()
 	Call ProcessCandidates()
 	Call HandleDeleted()
 	If cfgMode = "APPLY" And cfgReportStatus Then Call SendStatusReports()
 
 	If cfgMode = "SHOW" Then
-		LogLine "Summary (SHOW, nothing was changed): " & nWouldUpdate & " would be written, " & nUnchanged & " unchanged, " & nSkipped & " skipped, " & nErrors & " error(s)."
+		LogLine "Summary (SHOW, nothing was changed): " & nWouldUpdate & " would be written, " & nUnchanged & " unchanged, " & nInactive & " inactive (left unchanged), " & nSkipped & " skipped, " & nErrors & " error(s)."
 	Else
-		LogLine "Summary: " & nUpdated & " written, " & nUnchanged & " unchanged, " & nSkipped & " skipped, " & nDeleted & " deleted signature(s) handled, " & nErrors & " error(s)."
+		LogLine "Summary: " & nUpdated & " written, " & nUnchanged & " unchanged, " & nInactive & " inactive (left unchanged), " & nSkipped & " skipped, " & nDeleted & " deleted signature(s) handled, " & nErrors & " error(s)."
 		If nUpdated > 0 Then LogLine "Users see a new signature after they close and reopen their mail file (Notes caches the profile)."
 	End If
 	RunAgent = (nErrors = 0)
@@ -705,6 +713,7 @@ Function FetchSignatureList() As Boolean
 	Dim id As String
 	Dim upd As String
 	Dim sha As String
+	Dim active As String
 	Dim srv As String
 	Dim mf As String
 
@@ -717,7 +726,10 @@ Function FetchSignatureList() As Boolean
 	ReDim candUpdated(0)
 	ReDim candHtmlSha(0)
 	Do
-		url = baseUrl & "/api/v1/signatures?limit=" & PAGE_SIZE & "&offset=" & offset
+		' include_inactive=1: SubSignature 2.0+ also lists inactive signatures (marked
+		' "active": false) so that they are not mistaken for deleted ones. Older
+		' servers ignore the parameter and send no "active" field.
+		url = baseUrl & "/api/v1/signatures?limit=" & PAGE_SIZE & "&offset=" & offset & "&include_inactive=1"
 		If cfgTestAddress <> "" Then url = url & "&email=" & UrlEncode(cfgTestAddress)
 		Set nav = ApiGetNav(url, status, errText)
 		If status <> 200 Then
@@ -736,10 +748,20 @@ Function FetchSignatureList() As Boolean
 			id = CStr(CLng(Val(JsonText(nav, p & "id"))))
 			upd = JsonText(nav, p & "updated_at")
 			sha = LCase$(JsonText(nav, p & "html_sha256"))
+			active = LCase$(JsonText(nav, p & "active"))
 			total = total + 1
+			If addr <> "" And id <> "0" And (active = "false" Or active = "0") Then
+				' Inactive in SubSignature: not written, but the mail file is still
+				' known, so it is not handled as deleted - it stays exactly as it is.
+				If IsElement(dirMailFile(addr)) Then
+					srv = dirMailServer(addr)
+					mf = dirMailFile(addr)
+					presentKey(MailKey(srv, mf)) = True
+					inactiveAddr(addr) = True
+				End If
 			' Only signatures with HTML (the hash of an empty text means none), for an
 			' address with a mail file on this server. The HTML itself is not read here.
-			If addr <> "" And id <> "0" And Len(sha) = 64 And sha <> EMPTY_SHA256 Then
+			ElseIf addr <> "" And id <> "0" And Len(sha) = 64 And sha <> EMPTY_SHA256 Then
 				If IsElement(dirMailFile(addr)) Then
 					If IsElement(candIndex(addr)) Then
 						' Several signatures for one address: the newest wins (then the higher ID).
@@ -792,6 +814,37 @@ Failed:
 	LogLine "ERROR while reading the signature list (" & Err & ", line " & Erl & "): " & Error$
 	Exit Function
 End Function
+
+' Addresses whose only signatures are inactive in SubSignature: nothing is
+' written and the mail file is left as it is (state and backup are kept, so a
+' signature that is activated again is simply written on the next run).
+Sub ReportInactive()
+	Dim addr As String
+	Dim key As String
+	Dim srv As String
+	Dim mf As String
+
+	On Error GoTo Failed
+	ForAll inactiveEntry In inactiveAddr
+		addr = ListTag(inactiveEntry)
+		If Not IsElement(candIndex(addr)) Then
+			nInactive = nInactive + 1
+			srv = dirMailServer(addr)
+			mf = dirMailFile(addr)
+			key = MailKey(srv, mf)
+			If IsElement(stateUnid(key)) Then
+				LogLine "--- " & addr & " (" & mf & OnServer(srv) & "): the signature is inactive in SubSignature - the mail file is left unchanged."
+			End If
+		End If
+	End ForAll
+	If nInactive > 0 Then LogLine "Inactive in SubSignature: " & nInactive & " address(es), left unchanged."
+	Exit Sub
+
+Failed:
+	LogLine "ERROR while checking inactive signatures (" & Err & ", line " & Erl & "): " & Error$
+	nErrors = nErrors + 1
+	Exit Sub
+End Sub
 
 ' The signature as Notes rich text (GET /api/v1/signatures/{id}?notes=dxl).
 Function FetchNotesDxl(sigId As String, dxl As String, complete As Boolean) As Boolean
@@ -1061,7 +1114,8 @@ Failed:
 End Sub
 
 ' Signatures deleted in SubSignature (also: owner deactivated or address
-' changed). Only checked after a complete run over all mail files.
+' changed). Only checked after a complete run over all mail files. Inactive
+' signatures (SubSignature 2.0+) are not deleted ones: see ReportInactive.
 Sub HandleDeleted()
 	Dim state As NotesDocument
 	Dim mdb As NotesDatabase

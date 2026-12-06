@@ -132,10 +132,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $error = t('Empty or invalid CSV file.');
                 } else {
                     $expected_columns = ['name', 'role', 'email', 'phone'];
+                    $optional_columns = ['mobile', 'custom'];
                     $column_map = [];
                     foreach ($headers as $index => $header) {
                         $h = mb_strtolower(trim((string)$header), 'UTF-8');
-                        if (in_array($h, $expected_columns, true)) $column_map[$h] = $index;
+                        if (in_array($h, $expected_columns, true) || in_array($h, $optional_columns, true)) $column_map[$h] = $index;
                     }
                     $missing = array_diff($expected_columns, array_keys($column_map));
                     if ($missing) {
@@ -156,6 +157,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'role'  => $data[$column_map['role']]  ?? '',
                                 'email' => $data[$column_map['email']] ?? '',
                                 'phone' => $data[$column_map['phone']] ?? '',
+                                'mobile' => isset($column_map['mobile']) ? ($data[$column_map['mobile']] ?? '') : '',
+                                'custom' => isset($column_map['custom']) ? ($data[$column_map['custom']] ?? '') : '',
                             ], true);
 
                             $is_valid = empty($row_errors);
@@ -165,6 +168,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'row' => $row_num - 1,
                                 'name' => $clean['name'], 'role' => $clean['role'],
                                 'email' => $clean['email'], 'phone' => $clean['phone'],
+                                'mobile' => $clean['mobile'], 'custom' => $clean['custom'],
                                 'errors' => $row_errors, 'is_valid' => $is_valid,
                             ];
                         }
@@ -412,6 +416,8 @@ $csrf_token = generateCSRFToken();
                             <th><?= et('Role') ?></th>
                             <th><?= et('Email') ?></th>
                             <th><?= et('Phone') ?></th>
+                            <th><?= et('Mobile Number') ?></th>
+                            <th><?php echo e(customFieldLabel()); ?></th>
                             <th><?= et('Status') ?></th>
                             <th><?= et('Issues') ?></th>
                         </tr>
@@ -424,6 +430,8 @@ $csrf_token = generateCSRFToken();
                             <td><?php echo e($row['role']); ?></td>
                             <td><?php echo e($row['email']); ?></td>
                             <td><?php echo e($row['phone']); ?></td>
+                            <td><?php echo e($row['mobile'] ?? ''); ?></td>
+                            <td><?php echo e($row['custom'] ?? ''); ?></td>
                             <td>
                                 <?php echo $row['is_valid'] ? 
                                     '<span style="color:var(--success-text); font-weight:700; font-size:0.8rem;">VALID</span>' : 
@@ -529,13 +537,13 @@ $csrf_token = generateCSRFToken();
 
 Example:
 name,role,email,phone
-John Doe,Manager,john@test.com,+123456789') ?>);
+John Doe,Manager,john@test.com,+123456789') ?> + '\n\n' + <?= tj('Optional headers: mobile, custom') ?>);
     }
     
     function downloadSample() {
-        const csvContent = 'name,role,email,phone\n' +
-                         'John Doe,Senior Developer,john@example.com,+49 89 123456\n' +
-                         'Jane Smith,Marketing Manager,jane@example.com,+49 89 654321';
+        const csvContent = 'name,role,email,phone,mobile,custom\n' +
+                         'John Doe,Senior Developer,john@example.com,+49 89 123456,+49 170 1234567,\n' +
+                         'Jane Smith,Marketing Manager,jane@example.com,+49 89 654321,,';
         const blob = new Blob([csvContent], { type: 'text/csv' });
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');

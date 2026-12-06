@@ -55,6 +55,7 @@
     var syncEl = document.getElementById('svSync');
     var tagsEl = document.getElementById('svTags');
     var metaEl = document.getElementById('svMeta');
+    var inactiveEl = document.getElementById('svInactive');
     var downloadEl = document.getElementById('svDownload');
     var prevBtn = overlay.querySelector('[data-sv="prev"]');
     var nextBtn = overlay.querySelector('[data-sv="next"]');
@@ -116,6 +117,7 @@
         return {
             id: id, pos: pos, total: total,
             name: text(d.name), role: text(d.role), email: text(d.email), owner: text(d.owner),
+            active: d.active !== false,
             template: text(d.template), source: text(d.source), created: text(d.created),
             tags: tags,
             sync: sync,
@@ -222,6 +224,7 @@
         syncEl.style.display = 'none';
         tagsEl.textContent = '';
         metaEl.textContent = '';
+        if (inactiveEl) inactiveEl.style.display = 'none';
         downloadEl.style.display = 'none';
         downloadEl.removeAttribute('href');
     }
@@ -237,6 +240,7 @@
         frame.srcdoc = STYLE_RESET + window.SafeHtml.sanitize(d.html);
 
         nameEl.textContent = d.name;
+        if (inactiveEl) inactiveEl.style.display = d.active ? 'none' : '';
         ownerEl.style.display = d.owner ? '' : 'none';
         ownerEl.lastElementChild.textContent = d.owner;
 
@@ -414,6 +418,8 @@
             storeWidth(action);
         } else if (action === 'sync' && state.current && typeof window.showSyncDetails === 'function') {
             window.showSyncDetails(state.current.sync);
+        } else if (action === 'copy' && state.current && window.SubSigCopy) {
+            window.SubSigCopy.copySignature(state.current.html, btn, { ok: text(i18n.copied), failed: text(i18n.copyFailed) });
         }
     });
 

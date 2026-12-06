@@ -48,6 +48,28 @@ function imageEmbedHosts(SQLite3 $db): array
 }
 
 /**
+ * The img-src part of the Content-Security-Policy: this server, data:/blob:
+ * URIs and HTTPS on the hosts allowed for embedding - the same trusted list
+ * the server uses. The browser therefore never loads a picture from any
+ * other site, not even for a template that refers to one.
+ */
+function cspImageSources($db): string
+{
+    $sources = "'self' data: blob:";
+    if ($db instanceof SQLite3) {
+        try {
+            foreach (imageEmbedHosts($db) as $host) {
+                // parseImageEmbedHosts() only lets plain DNS names through.
+                $sources .= ' https://' . $host;
+            }
+        } catch (Throwable $e) {
+            error_log('CSP image hosts unavailable: ' . $e->getMessage());
+        }
+    }
+    return $sources;
+}
+
+/**
  * Parses the host list as entered by the administrator: one host per line
  * (commas and spaces are accepted as separators too). Invalid entries are
  * dropped; at most 50 hosts.

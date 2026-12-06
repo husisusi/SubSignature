@@ -283,6 +283,11 @@ foreach (array_merge(listSignatureTemplates(), is_file($templates_dir . '/email_
                                 <button type="button" onclick="insertPlaceholder('{{EMAIL}}')" class="placeholder-btn">{{EMAIL}}</button>
                                 <button type="button" onclick="insertPlaceholder('{{PHONE}}')" class="placeholder-btn">{{PHONE}}</button>
                                 <button type="button" onclick="insertPlaceholder('{{PHONE_CLEAN}}')" class="placeholder-btn" title="<?= et('Digits only, for tel: links') ?>">{{PHONE_CLEAN}}</button>
+                                <button type="button" onclick="insertPlaceholder('{{MOBILE}}')" class="placeholder-btn" title="<?= et('Optional field') ?>">{{MOBILE}}</button>
+                                <button type="button" onclick="insertPlaceholder('{{MOBILE_CLEAN}}')" class="placeholder-btn" title="<?= et('Digits only, for tel: links') ?>">{{MOBILE_CLEAN}}</button>
+                                <button type="button" onclick="insertPlaceholder('{{CUSTOM}}')" class="placeholder-btn" title="<?php echo e(t('Optional field') . ': ' . customFieldLabel()); ?>">{{CUSTOM}}</button>
+                                <button type="button" onclick="insertPlaceholder('{{#MOBILE}}Mobile: {{MOBILE}}<br>{{/MOBILE}}')" class="placeholder-btn" title="<?= et('Optional line: only shown when the signature has a mobile number') ?>">{{#MOBILE}}&hellip;{{/MOBILE}}</button>
+                                <button type="button" onclick="insertPlaceholder('{{#CUSTOM}}{{CUSTOM}}<br>{{/CUSTOM}}')" class="placeholder-btn" title="<?= et('Optional line: only shown when the field is filled in') ?>">{{#CUSTOM}}&hellip;{{/CUSTOM}}</button>
                                 <button type="button" onclick="insertPlaceholder('{{COMPANY}}')" class="placeholder-btn" title="<?= et('Company-wide value (System Configuration)') ?>">{{COMPANY}}</button>
                                 <button type="button" onclick="insertPlaceholder('{{WEBSITE}}')" class="placeholder-btn" title="<?= et('Company-wide value (System Configuration)') ?>">{{WEBSITE}}</button>
                                 <button type="button" onclick="insertPlaceholder('{{ADDRESS}}')" class="placeholder-btn" title="<?= et('Company-wide value (System Configuration)') ?>">{{ADDRESS}}</button>
@@ -470,6 +475,9 @@ foreach (array_merge(listSignatureTemplates(), is_file($templates_dir . '/email_
             EMAIL: 'john.doe@company.com',
             PHONE: '+49 89 12345678',
             PHONE_CLEAN: '+498912345678',
+            MOBILE: '+49 170 1234567',
+            MOBILE_CLEAN: '+491701234567',
+            CUSTOM: <?= json_encode(customFieldLabel(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>,
             // Company values as configured; sample text while still empty
             COMPANY: COMPANY_VALUES.company || 'Example Company Ltd.',
             WEBSITE: COMPANY_VALUES.website || 'https://example.com',

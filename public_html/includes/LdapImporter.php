@@ -49,6 +49,7 @@ class LdapImporter
         $c = $this->config;
         return array_values(array_filter(array_unique([
             $c['attr_username'], $c['attr_email'], $c['attr_name'], $c['attr_role'], $c['attr_phone'], $c['attr_id'],
+            $c['attr_mobile'] ?? '', $c['attr_custom'] ?? '',
         ])));
     }
 
@@ -113,6 +114,10 @@ class LdapImporter
             'name'     => cleanText($get($c['attr_name']), 100),
             'role'     => cleanText($get($c['attr_role']), 100),
             'phone'    => cleanText($get($c['attr_phone']), 30),
+            // Optional fields: null when the attribute is not mapped - the value
+            // already stored in SubSignature is then kept as it is.
+            'mobile'   => ($c['attr_mobile'] ?? '') !== '' ? cleanText($get($c['attr_mobile']), 30) : null,
+            'custom'   => ($c['attr_custom'] ?? '') !== '' ? cleanText($get($c['attr_custom']), SIGNATURE_CUSTOM_MAX) : null,
             'key'      => cleanText($get($c['attr_id']), 128),
             'user_id'  => 0,
             'user'     => '',
@@ -135,6 +140,9 @@ class LdapImporter
         // A phone number the signature validation would reject is dropped.
         if ($row['phone'] !== '' && !preg_match('/^[\+\d\s\-\(\)\/\.]{5,30}$/', $row['phone'])) {
             $row['phone'] = '';
+        }
+        if ($row['mobile'] !== null && $row['mobile'] !== '' && !isValidPhoneNumber($row['mobile'])) {
+            $row['mobile'] = '';
         }
         return $row;
     }
@@ -200,7 +208,7 @@ class LdapImporter
             $fixedUser = $this->activeUser((int)$target);
         }
 
-        $find = $this->db->prepare("SELECT id, name, role, email, phone, template, ldap_key FROM user_signatures
+        $find = $this->db->prepare("SELECT id, name, role, email, phone, mobile, custom, template, ldap_key FROM user_signatures
             WHERE user_id = ? AND source = 'ldap' AND (ldap_key = ? OR (ldap_key IS NULL AND LOWER(email) = LOWER(?)))
             ORDER BY (ldap_key = ?) DESC LIMIT 1");
 
@@ -239,6 +247,8 @@ class LdapImporter
                             || (string)$existing['role'] !== $row['role']
                             || (string)$existing['email'] !== $row['email']
                             || (string)$existing['phone'] !== $row['phone']
+                            || (($row['mobile'] ?? null) !== null && (string)($existing['mobile'] ?? '') !== $row['mobile'])
+                            || (($row['custom'] ?? null) !== null && (string)($existing['custom'] ?? '') !== $row['custom'])
                             || (string)($existing['ldap_key'] ?? '') !== $row['key']
                             || ($applyTemplate && (string)$existing['template'] !== $effectiveTemplate);
                         $row['action'] = $changed ? self::ACTION_UPDATE : self::ACTION_UNCHANGED;
@@ -297,8 +307,8 @@ class LdapImporter
                 }
                 switch ($row['action']) {
                     case self::ACTION_CREATE:
-                        $in = $db->prepare("INSERT INTO user_signatures (user_id, name, role, email, phone, template, source, ldap_key, updated_at)
-                                            VALUES (?, ?, ?, ?, ?, ?, 'ldap', ?, datetime('now'))");
+                        $in = $db->prepare("INSERT INTO user_signatures (user_id, name, role, email, phone, template, source, ldap_key, mobile, custom, updated_at)
+                                            VALUES (?, ?, ?, ?, ?, ?, 'ldap', ?, ?, ?, datetime('now'))");
                         $in->bindValue(1, $row['user_id'], SQLITE3_INTEGER);
                         $in->bindValue(2, $row['name'], SQLITE3_TEXT);
                         $in->bindValue(3, $row['role'], SQLITE3_TEXT);
@@ -306,13 +316,19 @@ class LdapImporter
                         $in->bindValue(5, $row['phone'], SQLITE3_TEXT);
                         $in->bindValue(6, $effectiveTemplate, SQLITE3_TEXT);
                         $in->bindValue(7, $row['key'], SQLITE3_TEXT);
+                        $in->bindValue(8, (string)($row['mobile'] ?? ''), SQLITE3_TEXT);
+                        $in->bindValue(9, (string)($row['custom'] ?? ''), SQLITE3_TEXT);
                         $in->execute();
                         $result['created']++;
                         $this->tagRow((int)$db->lastInsertRowID(), $tagId, $result);
                         break;
 
                     case self::ACTION_UPDATE:
+                        $setMobile = ($row['mobile'] ?? null) !== null;
+                        $setCustom = ($row['custom'] ?? null) !== null;
                         $sql = "UPDATE user_signatures SET name = ?, role = ?, email = ?, phone = ?, ldap_key = ?"
+                             . ($setMobile ? ', mobile = ?' : '')
+                             . ($setCustom ? ', custom = ?' : '')
                              . ($applyTemplate ? ', template = ?' : '')
                              . ", updated_at = datetime('now') WHERE id = ? AND user_id = ? AND source = 'ldap'";
                         $up = $db->prepare($sql);
@@ -322,6 +338,12 @@ class LdapImporter
                         $up->bindValue($n++, $row['email'], SQLITE3_TEXT);
                         $up->bindValue($n++, $row['phone'], SQLITE3_TEXT);
                         $up->bindValue($n++, $row['key'], SQLITE3_TEXT);
+                        if ($setMobile) {
+                            $up->bindValue($n++, $row['mobile'], SQLITE3_TEXT);
+                        }
+                        if ($setCustom) {
+                            $up->bindValue($n++, $row['custom'], SQLITE3_TEXT);
+                        }
                         if ($applyTemplate) {
                             $up->bindValue($n++, $effectiveTemplate, SQLITE3_TEXT);
                         }

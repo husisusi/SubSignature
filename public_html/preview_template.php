@@ -20,11 +20,15 @@ if (isEditableTemplateName($filename) && is_file(TEMPLATES_DIR . '/' . $filename
         'role'  => 'Senior Developer',
         'email' => 'john.doe@company.com',
         'phone' => '+49 89 12345678',
+        'mobile' => '+49 170 1234567',
+        'custom' => customFieldLabel(),
     ]);
     $preview = strtr($preview, ['{{ATTACHMENT_NAME}}' => 'signature.html', '{{PREVIEW}}' => '']);
 
     header('Content-Type: text/html; charset=utf-8');
-    header("Content-Security-Policy: sandbox; default-src 'none'; img-src 'self' data: https: http:; style-src 'unsafe-inline'; font-src data:");
+    // Pictures only from this server, data: URIs and the hosts allowed for embedding
+    // (Admin -> System Configuration): the preview never contacts any other site.
+    header("Content-Security-Policy: sandbox; default-src 'none'; img-src " . cspImageSources($db) . "; style-src 'unsafe-inline'; font-src data:");
     header('X-Content-Type-Options: nosniff');
     echo $preview;
     exit;

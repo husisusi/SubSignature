@@ -104,11 +104,12 @@ function sendSecurityHeaders(): void
         return;
     }
     header_remove('X-Powered-By');
+    global $db;
     $scriptExtra = (defined('CSP_ALLOW_EVAL') && CSP_ALLOW_EVAL) ? " 'unsafe-eval'" : '';
     $csp = "default-src 'self'; "
          . "script-src 'self' 'unsafe-inline'" . $scriptExtra . "; "
          . "style-src 'self' 'unsafe-inline'; "
-         . "img-src 'self' data: blob: https: http:; "
+         . "img-src " . cspImageSources($db ?? null) . "; "
          . "font-src 'self' data:; "
          . "connect-src 'self'; "
          . "worker-src 'self' blob:; "

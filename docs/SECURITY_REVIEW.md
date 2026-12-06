@@ -1,4 +1,4 @@
-# SubSignature - Security Review (release 1.5.0, updated for 1.6.0 and 1.7.0)
+# SubSignature - Security Review (release 1.5.0, updated up to 2.0.0-beta.1)
 
 The findings and role analysis below cover the code base as of 1.5.0. The 1.6.0 additions
 (single-signature editing, the sync-status badge and its `POST /api/v1/status` endpoint,
@@ -171,7 +171,7 @@ DXL can describe executable Notes content (formulas, LotusScript in buttons and 
 
 **No external requests**
 
-* All scripts, styles and fonts are served from the application itself; the CSP (`script-src`/`style-src`/`font-src 'self'`, `connect-src 'self'`) enforces it. The template editor's optional CDN features (Ace from cdnjs, js-beautify, Google Fonts) are now configured off or to the bundled copy instead of relying on the CSP to block them. The only third-party requests a browser can make are images that a template deliberately references by URL.
+* All scripts, styles and fonts are served from the application itself; the CSP (`script-src`/`style-src`/`font-src 'self'`, `connect-src 'self'`) enforces it. The template editor's optional CDN features (Ace from cdnjs, js-beautify, Google Fonts) are now configured off or to the bundled copy instead of relying on the CSP to block them. Since 2.0 images are restricted too (see below).
 
 ## Findings addressed in 1.9.0
 
@@ -195,7 +195,48 @@ New controls:
 * **System status** shows `FORCE_HTTPS`, `API_ALLOW_HTTP` and self-registration, so insecure switches are visible to the administrator.
 * **Contrast:** colours of texts and buttons meet WCAG AA in both themes; the Template Editor's dialogs are readable in dark mode.
 
+## 2.0.0-beta.1: review and controls
+
+The new code (optional fields and template sections, active / inactive signatures, Gmail
+connector, *Copy signature*, CSP change) and every place that renders, imports or exports
+signature fields were reviewed; the 2.0 test suite covers each control below against a running
+instance, the Gmail connector against a local mock of the two Google endpoints (real HTTPS,
+JWT signature and claims verified).
+
+| # | Severity | Finding | Resolution |
+|---|----------|---------|------------|
+| 1 | Medium | **Pictures from any site:** the CSP allowed `img-src https: http:`, so a template (or a value pasted into it) could make every browser that opens a preview contact an outside server (IP address, time, tracking). | `img-src 'self' data: blob:` plus only the hosts listed under *Image hosts for embedding* - the same allow-list the server uses for embedding. Also for the sandboxed template preview. |
+| 2 | Low | The demo template contained a hard-coded (fake) mobile number and web address, which ended up in real signatures. | Replaced by `{{#MOBILE}}...{{/MOBILE}}` and `{{#WEBSITE}}...{{/WEBSITE}}`. |
+
+**Optional fields and template sections**
+
+* `mobile` (same rules as `phone`) and `custom` (plain text, max. 150 characters, control characters removed) are validated on every path that writes them: generator, edit dialog, CSV import (preview and import), LDAP import (invalid mobile numbers are dropped). Values are HTML-escaped when rendered.
+* Sections (`{{#KEY}}...{{/KEY}}`, `{{^KEY}}...{{/KEY}}`) are evaluated on the **template only**, before the values are inserted; field values can never open or close a section. Evaluating a section only removes text, and the result is sanitised again as before. Server (`applyTemplateSections()`) and browser (`SafeHtml.fill()`) give the same result (tested).
+* The label of the custom field is administrator text, escaped on output.
+
+**Active / inactive signatures**
+
+* `set_active` / `bulk_active`: POST + CSRF; users can only change their own signatures, administrators and technicians any signature in their scope - the condition is part of the `UPDATE` itself. Audit events `SIGNATURE_ACTIVATED` / `SIGNATURE_DEACTIVATED` (bulk: `SIGNATURES_...`).
+* The API leaves inactive signatures out by default (list, single signature, `email` filter), so no client - including pre-2.0 clients - can install them by mistake. `include_inactive` only accepts `0`/`1` (`true`/`false`). The Gmail connector selects active signatures of active users only.
+
+**Gmail connector**
+
+* Administrators only (`requireAdmin`), every action POST + CSRF; off by default. While it is off (or without key or domain) no request is sent - also a crafted POST is refused (tested).
+* **Only two endpoints** are reachable: the transport refuses any URL other than `https://oauth2.googleapis.com/token` and `https://gmail.googleapis.com/gmail/v1/users/me/settings/sendAs/...`; HTTPS only (also for redirects, which are not followed), certificate and host name verified, timeouts, answers larger than 1 MB are aborted. The `token_uri` and the other URLs inside an uploaded key file are ignored.
+* **Key handling:** the uploaded JSON (max. 16 KB) is checked (`type`, `client_email` of a Google service account, RSA key of at least 2048 bits that OpenSSL can read); only `client_email`, `private_key`, `private_key_id` are stored, encrypted with the application key (`encryptSecret`). The private key is never shown, logged or sent back to the browser. Upload and deletion are audited (`GMAIL_KEY_UPLOADED`, `GMAIL_KEY_DELETED`).
+* **Least privilege:** the JWT asks for exactly one scope, `gmail.settings.basic`, for one mailbox at a time (`sub`), valid for at most one hour; tokens are kept in memory for the run only.
+* **Scope of changes:** only addresses of the allowed domains, only active signatures of active users, only when the prepared HTML changed (or *force*). Before the first change the existing Gmail signature is saved; *Restore original* writes it back. Addresses are validated and URL-encoded before they become part of a URL.
+* **Robustness:** a file lock prevents parallel runs (browser and cron); runs from the browser are limited (50 mailboxes, 4 minutes); after three connection errors in a row the run stops. Error texts from Google are shortened and escaped.
+* *Preview* is computed locally and never contacts Google; *Test connection* only reads one signature.
+* Audit events `GMAIL_SETTINGS_CHANGED`, `GMAIL_TEST`, `GMAIL_SYNC_RUN`, `GMAIL_SIGNATURE_RESTORED`, `GMAIL_MAILBOX_FORGOTTEN`.
+
+**Copy signature**
+
+* Runs only in the browser: the already rendered HTML is sanitised again, relative addresses are made absolute against the page itself, and the result goes to the local clipboard - nothing is sent anywhere.
+
 ## Residual risks and recommendations
+
+* **The Gmail service-account key is powerful.** With domain-wide delegation it can change the signature of every mailbox in the domain (and nothing else, with the single scope). Create a dedicated service account for SubSignature, delegate only `gmail.settings.basic`, keep `secret.key` and the database protected, and delete or rotate the key in Google if the server is compromised. Signatures written to Gmail contain links to the public address of SubSignature for pictures; only publish the image directory, not the application, if possible.
 
 * **Run behind HTTPS.** Without it, session cookies lose the `Secure` flag and the API refuses to work by design.
 * **Administrators and technicians are trusted with templates.** Both can edit template HTML and configure the LDAP filter. Sanitizing is defence in depth, not a substitute for trust. Restrict access to the tooling by network if possible and give the technician role sparingly.

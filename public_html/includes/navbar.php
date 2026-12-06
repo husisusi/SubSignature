@@ -79,6 +79,10 @@ $current_page = basename($_SERVER['PHP_SELF']);
         <i class="fas fa-cog"></i> <span><?= et('System Configuration') ?></span>
     </a>
 
+    <a href="admin_gmail.php" class="nav-link <?php echo ($current_page == 'admin_gmail.php') ? 'active' : ''; ?>">
+        <i class="fab fa-google"></i> <span><?= et('Gmail') ?></span>
+    </a>
+
     <a href="admin_logs.php" class="nav-link <?php echo ($current_page == 'admin_logs.php') ? 'active' : ''; ?>">
         <i class="fas fa-history"></i> <span><?= et('System Logs') ?></span>
     </a>

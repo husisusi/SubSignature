@@ -41,13 +41,15 @@ if ($errors) {
 $_SESSION['preview'] = renderSignatureHtml(sanitizeTemplateHtml(loadSignatureTemplate($template)), $fields);
 
 if ($action === 'save') {
-    $stmt = $db->prepare('INSERT INTO user_signatures (user_id, name, role, email, phone, template) VALUES (?, ?, ?, ?, ?, ?)');
+    $stmt = $db->prepare('INSERT INTO user_signatures (user_id, name, role, email, phone, mobile, custom, template) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
     $stmt->bindValue(1, $user_id, SQLITE3_INTEGER);
     $stmt->bindValue(2, $fields['name'], SQLITE3_TEXT);
     $stmt->bindValue(3, $fields['role'], SQLITE3_TEXT);
     $stmt->bindValue(4, $fields['email'], SQLITE3_TEXT);
     $stmt->bindValue(5, $fields['phone'], SQLITE3_TEXT);
-    $stmt->bindValue(6, $template, SQLITE3_TEXT);
+    $stmt->bindValue(6, $fields['mobile'], SQLITE3_TEXT);
+    $stmt->bindValue(7, $fields['custom'], SQLITE3_TEXT);
+    $stmt->bindValue(8, $template, SQLITE3_TEXT);
     $stmt->execute();
     $_SESSION['last_generated_id'] = $db->lastInsertRowID();
     $_SESSION['success'] = t('Signature saved successfully!');
