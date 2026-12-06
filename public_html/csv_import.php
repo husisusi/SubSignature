@@ -131,8 +131,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!$headers) {
                     $error = t('Empty or invalid CSV file.');
                 } else {
-                    $expected_columns = ['name', 'role', 'email', 'phone'];
+                    // Job title and phone are required columns unless they were made optional.
+                    $expected_columns = ['name', 'email'];
                     $optional_columns = ['mobile', 'custom'];
+                    foreach (['role', 'phone'] as $col) {
+                        if (signatureFieldRequired($col)) {
+                            $expected_columns[] = $col;
+                        } else {
+                            $optional_columns[] = $col;
+                        }
+                    }
                     $column_map = [];
                     foreach ($headers as $index => $header) {
                         $h = mb_strtolower(trim((string)$header), 'UTF-8');
@@ -154,9 +162,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             // Values are stored raw (output is escaped when rendered).
                             [$clean, $row_errors] = validateSignatureFields([
                                 'name'  => $data[$column_map['name']]  ?? '',
-                                'role'  => $data[$column_map['role']]  ?? '',
+                                'role'  => isset($column_map['role']) ? ($data[$column_map['role']] ?? '') : '',
                                 'email' => $data[$column_map['email']] ?? '',
-                                'phone' => $data[$column_map['phone']] ?? '',
+                                'phone' => isset($column_map['phone']) ? ($data[$column_map['phone']] ?? '') : '',
                                 'mobile' => isset($column_map['mobile']) ? ($data[$column_map['mobile']] ?? '') : '',
                                 'custom' => isset($column_map['custom']) ? ($data[$column_map['custom']] ?? '') : '',
                             ], true);
@@ -537,7 +545,7 @@ $csrf_token = generateCSRFToken();
 
 Example:
 name,role,email,phone
-John Doe,Manager,john@test.com,+123456789') ?> + '\n\n' + <?= tj('Optional headers: mobile, custom') ?>);
+John Doe,Manager,john@test.com,+123456789') ?> + '\n\n' + <?= tj('Optional headers: mobile, custom') ?><?php if (!signatureFieldRequired('role') || !signatureFieldRequired('phone')): ?> + '\n' + <?= tj('In this installation these columns are optional too: {columns}', ['columns' => implode(', ', array_filter(['role', 'phone'], function ($c) { return !signatureFieldRequired($c); }))]) ?><?php endif; ?>);
     }
     
     function downloadSample() {

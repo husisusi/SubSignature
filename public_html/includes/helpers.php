@@ -239,16 +239,41 @@ function companyFields(): array
 const SIGNATURE_CUSTOM_MAX = 150;
 
 /**
+ * Whether a signature field must be filled in on the forms (generator, edit
+ * dialog, CSV import). Name and email are always required; job title and phone
+ * are required unless the administrator made them optional (Admin ->
+ * Configuration -> Signature fields). Mobile and the custom field are always
+ * optional. Default: as before 2.0 (job title and phone required).
+ */
+function signatureFieldRequired(string $field): bool
+{
+    static $cache = [];
+    if ($field === 'name' || $field === 'email') {
+        return true;
+    }
+    if ($field !== 'role' && $field !== 'phone') {
+        return false;
+    }
+    if (!isset($cache[$field])) {
+        global $db;
+        $cache[$field] = !(isset($db) && $db instanceof SQLite3) || getSetting($db, 'required_' . $field, '1') !== '0';
+    }
+    return $cache[$field];
+}
+
+/**
  * Validates and normalises the signature fields.
  *
- * name, role, email and phone as before; mobile and custom are optional in
- * every case (an empty value simply leaves the placeholder empty).
+ * name and email are always required; role and phone as configured
+ * (signatureFieldRequired()); mobile and custom are always optional (an empty
+ * value simply leaves the placeholder empty).
  *
- * @param array $input             Raw input with keys name, role, email, phone, mobile, custom
- * @param bool  $requireRoleAndPhone Whether role and phone are mandatory
+ * @param array $input           Raw input with keys name, role, email, phone, mobile, custom
+ * @param bool  $applyRequired   true: role/phone required as configured (forms, CSV);
+ *                               false: never required (LDAP import)
  * @return array [cleanFields, errors]
  */
-function validateSignatureFields(array $input, bool $requireRoleAndPhone = true): array
+function validateSignatureFields(array $input, bool $applyRequired = true): array
 {
     $clean = [
         'name'   => cleanText($input['name'] ?? '', 100),
@@ -263,13 +288,13 @@ function validateSignatureFields(array $input, bool $requireRoleAndPhone = true)
     if ($clean['name'] === '') {
         $errors[] = t('Name is required.');
     }
-    if ($requireRoleAndPhone && $clean['role'] === '') {
+    if ($applyRequired && $clean['role'] === '' && signatureFieldRequired('role')) {
         $errors[] = t('Role is required.');
     }
     if ($clean['email'] === '' || !filter_var($clean['email'], FILTER_VALIDATE_EMAIL)) {
         $errors[] = t('A valid email address is required.');
     }
-    if ($requireRoleAndPhone && $clean['phone'] === '') {
+    if ($applyRequired && $clean['phone'] === '' && signatureFieldRequired('phone')) {
         $errors[] = t('Phone number is required.');
     }
     if ($clean['phone'] !== '' && !isValidPhoneNumber($clean['phone'])) {
@@ -496,15 +521,39 @@ function renderSignatureHtml(string $template, array $fields): string
 }
 
 /**
- * Optional template sections: {{#MOBILE}}...{{/MOBILE}} keeps its content only
- * when the field has a value, {{^MOBILE}}...{{/MOBILE}} only when it is empty.
- * Works for every placeholder name. The markers are plain text, so they are
- * untouched by the template sanitiser; sections of different fields may be
- * nested. Only the markers and the content of empty sections are removed -
+ * Optional parts of a template ("hide when empty"). Two forms, usable for every
+ * placeholder name:
+ *
+ *  1. Text sections: {{#MOBILE}}...{{/MOBILE}} keeps its content only when the
+ *     field has a value, {{^MOBILE}}...{{/MOBILE}} only when it is empty. The
+ *     markers are plain text (untouched by the template sanitiser); sections of
+ *     different fields may be nested.
+ *  2. Whole elements: <tr data-if-filled="PHONE"> (or on p, div, li, span, img,
+ *     table, ...) keeps the element only when the field has a value,
+ *     data-if-empty only when it is empty. Several names ("PHONE MOBILE"):
+ *     data-if-filled = at least one has a value, data-if-empty = all are empty.
+ *     An attribute survives the WYSIWYG editor, unlike text markers between
+ *     table rows (which a browser moves out of the table).
+ *
+ * Only markers, attributes and the content of hidden parts are removed -
  * nothing is inserted, and the result is sanitised again afterwards anyway.
  * Unbalanced or unknown markers are removed so they never show up in a mail.
+ * js/safe-html.js does exactly the same for the live previews.
  */
 function applyTemplateSections(string $template, array $values): string
+{
+    $template = applyTemplateTextSections($template, $values);
+    return applyTemplateConditionalElements($template, $values);
+}
+
+/** True when the field has a value (whitespace only counts as empty). */
+function templateFieldFilled(array $values, string $key): bool
+{
+    return trim((string)($values[$key] ?? '')) !== '';
+}
+
+/** Form 1 of applyTemplateSections(): {{#KEY}}...{{/KEY}} and {{^KEY}}...{{/KEY}}. */
+function applyTemplateTextSections(string $template, array $values): string
 {
     if (strpos($template, '{{#') === false && strpos($template, '{{^') === false) {
         return $template;
@@ -512,8 +561,7 @@ function applyTemplateSections(string $template, array $values): string
     $re = '/\{\{([#^])([A-Z_]{1,20})\}\}((?:(?!\{\{[#^]\2\}\}).)*?)\{\{\/\2\}\}/s';
     for ($i = 0; $i < 10; $i++) {
         $next = preg_replace_callback($re, function (array $m) use ($values): string {
-            $filled = trim((string)($values[$m[2]] ?? '')) !== '';
-            return ($m[1] === '#') === $filled ? $m[3] : '';
+            return ($m[1] === '#') === templateFieldFilled($values, $m[2]) ? $m[3] : '';
         }, $template);
         if ($next === null) {
             break;            // regex engine gave up: fall through to the clean-up below
@@ -525,6 +573,78 @@ function applyTemplateSections(string $template, array $values): string
     }
     // Left-over markers (unbalanced, misspelt) are dropped.
     return (string)preg_replace('/\{\{[#^\/][A-Z_]{1,20}\}\}/', '', $template);
+}
+
+/** Elements without an end tag. */
+const TEMPLATE_VOID_TAGS = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'];
+
+/**
+ * Form 2 of applyTemplateSections(): elements with data-if-filled / data-if-empty.
+ * String based (no DOM) and therefore identical in PHP and JavaScript.
+ */
+function applyTemplateConditionalElements(string $html, array $values): string
+{
+    if (stripos($html, 'data-if-') === false) {
+        return $html;
+    }
+    $startRe = '#<([a-zA-Z][a-zA-Z0-9]*)\b[^>]*?(\s+data-if-(filled|empty)\s*=\s*"([A-Z_]{1,20}(?: [A-Z_]{1,20}){0,5})")[^>]*>#';
+    $pos = 0;
+    for ($guard = 0; $guard < 1000; $guard++) {
+        if (!preg_match($startRe, $html, $m, PREG_OFFSET_CAPTURE, $pos)) {
+            break;
+        }
+        $tagStart = $m[0][1];
+        $tagText = $m[0][0];
+        $tagName = strtolower($m[1][0]);
+        $keys = explode(' ', $m[4][0]);
+        $anyFilled = false;
+        foreach ($keys as $k) {
+            if (templateFieldFilled($values, $k)) {
+                $anyFilled = true;
+                break;
+            }
+        }
+        $keep = ($m[3][0] === 'filled') ? $anyFilled : !$anyFilled;
+        if ($keep) {
+            // Keep the element, drop only the attribute: the tag is then exactly what it was without it.
+            $clean = substr($tagText, 0, $m[2][1] - $tagStart) . substr($tagText, $m[2][1] - $tagStart + strlen($m[2][0]));
+            $html = substr($html, 0, $tagStart) . $clean . substr($html, $tagStart + strlen($tagText));
+            $pos = $tagStart + strlen($clean);
+            continue;
+        }
+        $end = $tagStart + strlen($tagText);
+        if (!in_array($tagName, TEMPLATE_VOID_TAGS, true) && !preg_match('#/\s*>$#', $tagText)) {
+            $close = templateMatchingEndTag($html, $tagName, $end);
+            // Without a matching end tag only the start tag goes (fail-safe, never more).
+            if ($close !== -1) {
+                $end = $close;
+            }
+        }
+        $html = substr($html, 0, $tagStart) . substr($html, $end);
+        $pos = $tagStart;
+    }
+    return $html;
+}
+
+/**
+ * Position right after the end tag that closes the element opened before
+ * $from (same tag name, nesting counted), or -1.
+ */
+function templateMatchingEndTag(string $html, string $tagName, int $from): int
+{
+    $depth = 1;
+    $re = '#<(/?)' . preg_quote($tagName, '#') . '\b[^>]*>#i';
+    while (preg_match($re, $html, $m, PREG_OFFSET_CAPTURE, $from)) {
+        $from = $m[0][1] + strlen($m[0][0]);
+        if ($m[1][0] === '/') {
+            if (--$depth === 0) {
+                return $from;
+            }
+        } elseif (!preg_match('#/\s*>$#', $m[0][0])) {
+            $depth++;
+        }
+    }
+    return -1;
 }
 
 /**

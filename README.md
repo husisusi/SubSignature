@@ -95,9 +95,13 @@ ever talks to is Google's Gmail API - and only when you switch the Gmail connect
   (placeholders: `{{NAME}}`, `{{ROLE}}`, `{{EMAIL}}`, `{{PHONE}}`, `{{PHONE_CLEAN}}`, and since
   2.0 the optional `{{MOBILE}}`, `{{MOBILE_CLEAN}}` and `{{CUSTOM}}` - a free field whose label
   the administrator chooses, e.g. department or pronouns).
-* **Optional template lines (new in 2.0):** `{{#MOBILE}}Mobile: {{MOBILE}}<br>{{/MOBILE}}` is
-  only shown when the signature has a mobile number (works for every placeholder;
-  `{{^MOBILE}}...{{/MOBILE}}` is the opposite). No empty "Mobile:" lines any more.
+* **Hide when empty (new in 2.0):** a line whose field is empty disappears completely - label,
+  icon, separator and line break included. In the Template Editor: select the line and click
+  *Hide when empty*, or let the *Template check* add the rules. By hand:
+  `{{#PHONE}}Tel: {{PHONE}}<br>{{/PHONE}}` or `<tr data-if-filled="PHONE">`. All placeholders,
+  fallbacks and examples: [docs/TEMPLATES.md](docs/TEMPLATES.md).
+* **Optional job title and phone (new in 2.0):** *Admin -> Configuration* decides whether job
+  title and phone number must be filled in; the shipped templates leave out empty lines.
 * **Template editor** (WYSIWYG + code editor), image manager, template backup (ZIP).
 * **Company-wide placeholders** `{{COMPANY}}`, `{{WEBSITE}}`, `{{ADDRESS}}`, `{{DISCLAIMER}}`:
   maintained once in Admin -> Configuration and filled into every signature.

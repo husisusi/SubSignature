@@ -83,21 +83,76 @@
         return styles + doc.body.innerHTML;
     }
 
-    // Optional sections, same rules as applyTemplateSections() on the server:
-    // {{#KEY}}..{{/KEY}} stays when the value is not empty, {{^KEY}}..{{/KEY}} when it is.
+    // Optional parts, same rules as applyTemplateSections() on the server:
+    // 1. {{#KEY}}..{{/KEY}} stays when the value is not empty, {{^KEY}}..{{/KEY}} when it is.
+    // 2. Elements with data-if-filled="KEY [KEY2 ...]" stay when at least one value is set,
+    //    data-if-empty when all are empty; the attribute itself is removed.
     var SECTION_RE = /\{\{([#^])([A-Z_]{1,20})\}\}((?:(?!\{\{[#^]\2\}\})[\s\S])*?)\{\{\/\2\}\}/g;
+    var VOID_TAGS = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'];
 
-    function applySections(template, values) {
+    function isFilled(values, key) {
+        return String(values[key] === undefined || values[key] === null ? '' : values[key]).trim() !== '';
+    }
+
+    function applyTextSections(template, values) {
         var out = String(template);
+        if (out.indexOf('{{#') === -1 && out.indexOf('{{^') === -1) return out;
         for (var i = 0; i < 10; i++) {
             var next = out.replace(SECTION_RE, function (match, kind, key, body) {
-                var filled = String(values[key] === undefined || values[key] === null ? '' : values[key]).trim() !== '';
-                return ((kind === '#') === filled) ? body : '';
+                return ((kind === '#') === isFilled(values, key)) ? body : '';
             });
             if (next === out) break;
             out = next;
         }
         return out.replace(/\{\{[#^\/][A-Z_]{1,20}\}\}/g, '');
+    }
+
+    function matchingEndTag(html, tagName, from) {
+        var depth = 1;
+        var re = new RegExp('<(/?)' + tagName + '\\b[^>]*>', 'gi');
+        re.lastIndex = from;
+        var m;
+        while ((m = re.exec(html)) !== null) {
+            if (m[1] === '/') {
+                if (--depth === 0) return re.lastIndex;
+            } else if (!/\/\s*>$/.test(m[0])) {
+                depth++;
+            }
+        }
+        return -1;
+    }
+
+    function applyConditionalElements(html, values) {
+        if (!/data-if-/i.test(html)) return html;
+        var startRe = /<([a-zA-Z][a-zA-Z0-9]*)\b[^>]*?(\s+data-if-(filled|empty)\s*=\s*"([A-Z_]{1,20}(?: [A-Z_]{1,20}){0,5})")[^>]*>/g;
+        var pos = 0;
+        for (var guard = 0; guard < 1000; guard++) {
+            startRe.lastIndex = pos;
+            var m = startRe.exec(html);
+            if (!m) break;
+            var tagStart = m.index, tagText = m[0], tagName = m[1].toLowerCase();
+            var anyFilled = m[4].split(' ').some(function (k) { return isFilled(values, k); });
+            var keep = (m[3] === 'filled') ? anyFilled : !anyFilled;
+            if (keep) {
+                var attrAt = tagText.indexOf(m[2]);
+                var clean = tagText.slice(0, attrAt) + tagText.slice(attrAt + m[2].length);
+                html = html.slice(0, tagStart) + clean + html.slice(tagStart + tagText.length);
+                pos = tagStart + clean.length;
+                continue;
+            }
+            var end = tagStart + tagText.length;
+            if (VOID_TAGS.indexOf(tagName) === -1 && !/\/\s*>$/.test(tagText)) {
+                var close = matchingEndTag(html, tagName, end);
+                if (close !== -1) end = close;
+            }
+            html = html.slice(0, tagStart) + html.slice(end);
+            pos = tagStart;
+        }
+        return html;
+    }
+
+    function applySections(template, values) {
+        return applyConditionalElements(applyTextSections(template, values), values);
     }
 
     function fill(template, values) {
@@ -112,5 +167,5 @@
         });
     }
 
-    global.SafeHtml = { escape: escapeHtml, fill: fill, sanitize: sanitize };
+    global.SafeHtml = { escape: escapeHtml, fill: fill, sanitize: sanitize, sections: applySections, matchingEndTag: matchingEndTag };
 })(window);

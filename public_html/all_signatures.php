@@ -1220,7 +1220,7 @@ $viewerConfig = [
                         <input type="text" name="name" id="edit_name" maxlength="100" required class="edit-input" style="width:100%; margin-top:0.25rem;">
                     </label>
                     <label>
-                        <span style="font-weight:600; font-size:0.85rem;"><?= et('Role') ?></span>
+                        <span style="font-weight:600; font-size:0.85rem;"><?= et('Role') ?><?php if (!signatureFieldRequired('role')): ?> <span style="font-weight:400; color:var(--text-faint);">(<?= et('optional') ?>)</span><?php endif; ?></span>
                         <input type="text" name="role" id="edit_role" maxlength="100" class="edit-input" style="width:100%; margin-top:0.25rem;">
                     </label>
                     <label>
@@ -1228,7 +1228,7 @@ $viewerConfig = [
                         <input type="email" name="email" id="edit_email" maxlength="254" required class="edit-input" style="width:100%; margin-top:0.25rem;">
                     </label>
                     <label>
-                        <span style="font-weight:600; font-size:0.85rem;"><?= et('Phone') ?></span>
+                        <span style="font-weight:600; font-size:0.85rem;"><?= et('Phone') ?><?php if (!signatureFieldRequired('phone')): ?> <span style="font-weight:400; color:var(--text-faint);">(<?= et('optional') ?>)</span><?php endif; ?></span>
                         <input type="text" name="phone" id="edit_phone" maxlength="30" class="edit-input" style="width:100%; margin-top:0.25rem;">
                     </label>
                     <label>

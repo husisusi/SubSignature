@@ -121,6 +121,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_config'])) {
     setSetting($db, 'company_disclaimer', cleanMultilineText($_POST['company_disclaimer'] ?? '', 1000));
     // Label of the optional per-signature field {{CUSTOM}} in the forms (plain text, escaped on output).
     setSetting($db, 'custom_field_label', cleanText($_POST['custom_field_label'] ?? '', 40));
+    // Whether job title and phone must be filled in (generator, edit dialog, CSV import).
+    setSetting($db, 'required_role', ($_POST['required_role'] ?? '') === '1' ? '1' : '0');
+    setSetting($db, 'required_phone', ($_POST['required_phone'] ?? '') === '1' ? '1' : '0');
 
     // SMTP settings with validation
     $smtp_host = cleanText($_POST['smtp_host'] ?? '', 255);
@@ -376,6 +379,18 @@ $health = systemHealthChecks();
                     <div>
                         <label class="form-label"><?= et('Legal notice / disclaimer') ?></label>
                         <textarea name="company_disclaimer" class="form-input" rows="4" maxlength="1000"><?php echo e($company['disclaimer']); ?></textarea>
+                    </div>
+                    <div style="margin-top:1rem;">
+                        <span class="form-label"><?= et('Required fields') ?></span>
+                        <label style="display:flex; align-items:center; gap:0.5rem; margin:0.3rem 0;">
+                            <input type="checkbox" name="required_role" value="1" <?php echo getSetting($db, 'required_role', '1') !== '0' ? 'checked' : ''; ?>>
+                            <?= et('Job title must be filled in') ?>
+                        </label>
+                        <label style="display:flex; align-items:center; gap:0.5rem; margin:0.3rem 0;">
+                            <input type="checkbox" name="required_phone" value="1" <?php echo getSetting($db, 'required_phone', '1') !== '0' ? 'checked' : ''; ?>>
+                            <?= et('Phone number must be filled in') ?>
+                        </label>
+                        <span style="display:block; color:var(--text-muted); font-size:0.78rem; margin-top:0.25rem;"><?= et('Name and email are always required. An optional field may stay empty: the templates then leave out its line, including the label (see "Hide when empty" in the Template Editor).') ?></span>
                     </div>
                     <div style="margin-top:1rem;">
                         <label class="form-label" for="custom_field_label"><?= et('Label of the optional field') ?> <code>{{CUSTOM}}</code></label>

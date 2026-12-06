@@ -211,7 +211,8 @@ JWT signature and claims verified).
 **Optional fields and template sections**
 
 * `mobile` (same rules as `phone`) and `custom` (plain text, max. 150 characters, control characters removed) are validated on every path that writes them: generator, edit dialog, CSV import (preview and import), LDAP import (invalid mobile numbers are dropped). Values are HTML-escaped when rendered.
-* Sections (`{{#KEY}}...{{/KEY}}`, `{{^KEY}}...{{/KEY}}`) are evaluated on the **template only**, before the values are inserted; field values can never open or close a section. Evaluating a section only removes text, and the result is sanitised again as before. Server (`applyTemplateSections()`) and browser (`SafeHtml.fill()`) give the same result (tested).
+* Sections (`{{#KEY}}...{{/KEY}}`, `{{^KEY}}...{{/KEY}}`) and the element rules (`data-if-filled` / `data-if-empty`, beta.2) are evaluated on the **template only**, before the values are inserted; field values can never open or close a section or create a rule. Evaluating a rule only removes text, tags or the attribute itself - an element without a matching end tag loses only its start tag - and the result is sanitised again as before. Both are plain string operations (no DOM, no eval), identical on the server (`applyTemplateSections()`) and in the browser (`SafeHtml.fill()`); this is tested with the same inputs on both sides.
+* Optional job title / phone (beta.2): the setting only changes whether an empty value is accepted; format checks for entered values stay as they are.
 * The label of the custom field is administrator text, escaped on output.
 
 **Active / inactive signatures**

@@ -4,10 +4,10 @@
             <img src="/img/subsig.png" alt="Company Logo" width="80" style="">
         </td>
         <td>
-            <strong style="font-size:14px;">{{NAME}}</strong><br>{{ROLE}}<br>
+            <strong style="font-size:14px;">{{NAME}}</strong><br>{{#ROLE}}{{ROLE}}<br>{{/ROLE}}
             <span style="color:#666;">Company</span><br><br>
 
-            📞&nbsp;{{PHONE}}<br>{{#MOBILE}}📱&nbsp;{{MOBILE}}<br>{{/MOBILE}}
+            {{#PHONE}}📞&nbsp;{{PHONE}}<br>{{/PHONE}}{{#MOBILE}}📱&nbsp;{{MOBILE}}<br>{{/MOBILE}}
             ✉️ {{EMAIL}}<br>
             🌐 <a href="https://firma.de" style="color:#1a73e8; text-decoration:none;">www.firma.de</a>
         </td>

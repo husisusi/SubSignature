@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0.0-beta.2
+
+### New
+- **Hide when empty.** A line whose field is empty now disappears completely - label ("Tel:"), icon, separator and line break included. Two forms for every placeholder: text sections `{{#PHONE}}Tel: {{PHONE}}<br>{{/PHONE}}` (plus `{{^PHONE}}...{{/PHONE}}` as fallback) and the attribute `data-if-filled="PHONE"` / `data-if-empty` on whole elements such as table rows (several fields: `data-if-filled="PHONE MOBILE"`). Same result on the server and in every preview.
+- **Template Editor:** *Hide when empty* tool (choose the field, then *Selected text* or *Whole line / table row*, or *Remove line rule*), a **Template check** that lists fields without a rule and adds the right rule with one click, and the preview switch *Optional fields empty*. Lines with a rule are outlined in the editor.
+- **Optional job title and phone:** *Admin -> Configuration -> Company details -> Required fields*. Default unchanged (both required). Generator, edit dialog and CSV import (the columns `role` / `phone` become optional) follow the setting; required fields show sample text in the live preview, optional ones stay empty.
+- **docs/TEMPLATES.md:** all placeholders, the rules with examples to copy (fallback, separators, table rows) and the things to know.
+
+### Changed
+- The shipped templates (Default, Pro, Modern, Compact, Minimal) hide empty job title, phone and mobile lines. With all fields filled their output is byte for byte the same as before - clients reinstall only signatures with empty fields.
+
 ## 2.0.0-beta.1
 
 Beta of version 2. Please test before you use it in production; feedback is welcome.

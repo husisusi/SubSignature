@@ -171,6 +171,7 @@ foreach (array_merge(listSignatureTemplates(), is_file($templates_dir . '/email_
     <script src="<?= assetUrl('js/jodit/jodit.min.js') ?>"></script>
     <script src="<?= assetUrl('js/ace/ace.js') ?>"></script>
     <script src="<?= assetUrl('js/safe-html.js') ?>"></script>
+    <script src="<?= assetUrl('js/template-rules.js') ?>"></script>
     
     <style>
         .jodit-container { border-radius: 8px !important; border: 1px solid var(--border) !important; }
@@ -181,6 +182,22 @@ foreach (array_merge(listSignatureTemplates(), is_file($templates_dir . '/email_
         .placeholder-btn { background: var(--bg-white); border: 1px solid var(--border); border-radius: 6px; padding: 0.3rem 0.6rem; font-size: 0.85rem; font-family: monospace; color: var(--primary); cursor: pointer; transition: all 0.2s; }
         .placeholder-btn:hover { background: var(--primary); color: white; border-color: var(--primary); }
         
+        /* "Hide when empty" tool and template check */
+        .hide-tool { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.5rem; padding: 0.75rem 1rem; background: var(--bg-subtle); border-radius: 8px; border: 1px dashed var(--border); }
+        .hide-tool select { width: auto; min-width: 170px; flex: 0 0 auto; padding: 0.3rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-white); color: var(--text-main); font-size: 0.85rem; }
+        .hide-tool .placeholder-btn { font-family: inherit; }
+        .hide-tool .hint { flex-basis: 100%; font-size: 0.75rem; color: var(--text-faint); }
+        .template-check { margin-top: 0.75rem; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid var(--warning-border); background: var(--warning-bg); color: var(--warning-text); font-size: 0.85rem; }
+        .template-check ul { margin: 0.4rem 0 0; padding: 0; list-style: none; }
+        .template-check li { display: flex; align-items: center; gap: 0.6rem; justify-content: space-between; padding: 0.3rem 0; border-top: 1px solid var(--warning-border); }
+        .template-check li:first-child { border-top: none; }
+        .template-check code { font-weight: 700; }
+        .template-check .btn-fix { flex-shrink: 0; background: var(--bg-white); color: var(--text-main); border: 1px solid var(--border-strong); border-radius: 6px; padding: 0.2rem 0.6rem; font-size: 0.8rem; cursor: pointer; }
+        .template-check .btn-fix:hover { border-color: var(--primary); color: var(--primary); }
+        /* Elements with a rule are outlined in the editor (only there, never in the template). */
+        .jodit-wysiwyg [data-if-filled], .jodit-wysiwyg [data-if-empty] { outline: 1px dashed #2563eb; outline-offset: 1px; }
+        .preview-toggle { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: var(--text-muted); font-weight: 500; cursor: pointer; }
+
         .preview-wrapper { background: var(--bg-white); border: 1px solid var(--border); border-radius: 8px; padding: 2rem; margin-top: 1rem; box-shadow: inset 0 0 10px rgba(0,0,0,0.02); overflow-x: auto; }
         
 
@@ -299,6 +316,30 @@ foreach (array_merge(listSignatureTemplates(), is_file($templates_dir . '/email_
                         </div>
 
                         <div class="form-group">
+                            <label for="hideField" style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);"><i class="fas fa-eye-slash"></i> <?= et('Hide when empty:') ?></label>
+                            <div class="hide-tool">
+                                <select id="hideField">
+                                    <option value="ROLE">{{ROLE}}</option>
+                                    <option value="PHONE" selected>{{PHONE}}</option>
+                                    <option value="MOBILE">{{MOBILE}}</option>
+                                    <option value="CUSTOM">{{CUSTOM}}</option>
+                                    <option value="WEBSITE">{{WEBSITE}}</option>
+                                    <option value="ADDRESS">{{ADDRESS}}</option>
+                                    <option value="DISCLAIMER">{{DISCLAIMER}}</option>
+                                    <option value="COMPANY">{{COMPANY}}</option>
+                                </select>
+                                <button type="button" class="placeholder-btn" onclick="applyHideRule('selection')" title="<?= et('Select the label and the placeholder first, e.g. "Tel: {{PHONE}}".') ?>"><i class="fas fa-i-cursor"></i> <?= et('Selected text') ?></button>
+                                <button type="button" class="placeholder-btn" onclick="applyHideRule('block')" title="<?= et('Click into the line first. The whole table row, paragraph or list item is hidden.') ?>"><i class="fas fa-grip-lines"></i> <?= et('Whole line / table row') ?></button>
+                                <button type="button" class="placeholder-btn" onclick="applyHideRule('remove')"><i class="fas fa-eraser"></i> <?= et('Remove line rule') ?></button>
+                                <span class="hint"><?= et('Choose the field, then select its label and placeholder (or click into its line) and press a button. Without a value, the marked part disappears from the signature - label and line break included.') ?></span>
+                            </div>
+                            <div id="templateCheck" class="template-check" hidden>
+                                <strong><i class="fas fa-triangle-exclamation"></i> <?= et('Template check') ?></strong>
+                                <ul id="templateCheckList"></ul>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
                             <textarea id="template_content" name="template_content" class="fallback-editor"><?php echo e($current_content); ?></textarea>
                             <div id="editor_warning" style="display:none; color:red; margin-top:0.5rem;"><?= et('Jodit Editor could not load.') ?></div>
                         </div>
@@ -316,7 +357,10 @@ foreach (array_merge(listSignatureTemplates(), is_file($templates_dir . '/email_
                 <section class="card">
                     <div class="card-header">
                         <h3><i class="fas fa-eye"></i> <?= et('Live Preview') ?></h3>
-                        <button onclick="updatePreview()" class="btn btn-sm btn-secondary"><i class="fas fa-sync-alt"></i> <?= et('Refresh') ?></button>
+                        <div style="display:flex; align-items:center; gap:0.75rem;">
+                            <label class="preview-toggle"><input type="checkbox" id="previewEmpty" onchange="updatePreview()"> <?= et('Optional fields empty') ?></label>
+                            <button onclick="updatePreview()" class="btn btn-sm btn-secondary"><i class="fas fa-sync-alt"></i> <?= et('Refresh') ?></button>
+                        </div>
                     </div>
                     <div class="preview-wrapper"><div id="live_preview"></div></div>
                 </section>
@@ -468,16 +512,19 @@ foreach (array_merge(listSignatureTemplates(), is_file($templates_dir . '/email_
     
     function updatePreview() {
         var content = editorInstance ? editorInstance.value : document.getElementById('template_content').value;
+        // "Optional fields empty": job title, phone, mobile and the custom field without
+        // value - shows what the "hide when empty" rules leave out.
+        var empty = document.getElementById('previewEmpty').checked;
         // Sample data is escaped; the resulting HTML is sanitised before it is inserted.
         var preview = SafeHtml.fill(content, {
             NAME: 'John Doe',
-            ROLE: 'Senior Developer',
+            ROLE: empty ? '' : 'Senior Developer',
             EMAIL: 'john.doe@company.com',
-            PHONE: '+49 89 12345678',
-            PHONE_CLEAN: '+498912345678',
-            MOBILE: '+49 170 1234567',
-            MOBILE_CLEAN: '+491701234567',
-            CUSTOM: <?= json_encode(customFieldLabel(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>,
+            PHONE: empty ? '' : '+49 89 12345678',
+            PHONE_CLEAN: empty ? '' : '+498912345678',
+            MOBILE: empty ? '' : '+49 170 1234567',
+            MOBILE_CLEAN: empty ? '' : '+491701234567',
+            CUSTOM: empty ? '' : <?= json_encode(customFieldLabel(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>,
             // Company values as configured; sample text while still empty
             COMPANY: COMPANY_VALUES.company || 'Example Company Ltd.',
             WEBSITE: COMPANY_VALUES.website || 'https://example.com',
@@ -486,6 +533,106 @@ foreach (array_merge(listSignatureTemplates(), is_file($templates_dir . '/email_
         });
 
         document.getElementById('live_preview').innerHTML = SafeHtml.sanitize(preview);
+        runTemplateCheck(content);
+    }
+
+    // ---------------------------------------------------------------
+    // "Hide when empty" rules and the template check
+    // ---------------------------------------------------------------
+    var RULE_TEXTS = {
+        no_selection: <?= tj('Select the label and the placeholder in the editor first (or click into the line).') ?>,
+        crosses_formatting: <?= tj('The selection starts or ends inside formatted text. Select the whole line, or use "Whole line / table row".') ?>,
+        no_block: <?= tj('No line, paragraph or table row found at the cursor.') ?>,
+        other_fields: <?= tj('This line also contains other fields - they would disappear too. Select only the part to hide and use "Selected text".') ?>,
+        no_rule: <?= tj('There is no line rule at the cursor. Text markers like {{#PHONE}} can be deleted like normal text.') ?>,
+        done: <?= tj('Rule added. Check the preview with "Optional fields empty".') ?>,
+        removed: <?= tj('Rule removed.') ?>,
+        warn: <?= tj('{field} is shown without a "hide when empty" rule - if a signature has no value here, the text next to it stays.') ?>,
+        fix: <?= tj('Add rule') ?>
+    };
+    // Fields that can be empty. Company values only while they are not set.
+    var CHECK_KEYS = ['ROLE', 'PHONE', 'MOBILE', 'CUSTOM'].concat(
+        ['COMPANY', 'WEBSITE', 'ADDRESS', 'DISCLAIMER'].filter(function (k) { return !COMPANY_VALUES[k.toLowerCase()]; })
+    );
+
+    function editorChanged() {
+        if (editorInstance) {
+            editorInstance.synchronizeValues();
+        }
+        updatePreview();
+    }
+
+    // Choosing the field in the drop-down moves the focus out of the editor and
+    // can drop the text selection there: remember the last one made in the editor.
+    var lastEditorRange = null;
+    document.addEventListener('selectionchange', function () {
+        var sel = window.getSelection();
+        if (editorInstance && sel && sel.rangeCount && editorInstance.editor.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+            lastEditorRange = sel.getRangeAt(0).cloneRange();
+        }
+    });
+
+    function applyHideRule(kind) {
+        if (!editorInstance) return;
+        var key = document.getElementById('hideField').value;
+        // Jodit keeps the selection as hidden marker elements while the editor has
+        // no focus; restore it (this also removes the markers).
+        try {
+            if (editorInstance.s && editorInstance.s.restore) editorInstance.s.restore();
+        } catch (e) { /* no saved selection */ }
+        var sel = window.getSelection();
+        var inEditor = sel && sel.rangeCount && editorInstance.editor.contains(sel.getRangeAt(0).commonAncestorContainer);
+        if (!inEditor && lastEditorRange && editorInstance.editor.contains(lastEditorRange.commonAncestorContainer)) {
+            sel.removeAllRanges();
+            sel.addRange(lastEditorRange);
+        }
+        var err = kind === 'selection' ? TemplateRules.wrapSelection(editorInstance, key)
+                : kind === 'block' ? TemplateRules.ruleOnBlock(editorInstance, key)
+                : TemplateRules.removeRule(editorInstance);
+        if (err) {
+            SubSigAlert.show('error', RULE_TEXTS[err] || err);
+            return;
+        }
+        editorChanged();
+        SubSigAlert.show('success', kind === 'remove' ? RULE_TEXTS.removed : RULE_TEXTS.done);
+    }
+
+    function runTemplateCheck(content) {
+        var box = document.getElementById('templateCheck');
+        var list = document.getElementById('templateCheckList');
+        var issues = TemplateRules.check(content, CHECK_KEYS);
+        list.textContent = '';
+        issues.forEach(function (issue) {
+            var li = document.createElement('li');
+            var text = document.createElement('span');
+            var parts = RULE_TEXTS.warn.split('{field}');
+            text.appendChild(document.createTextNode(parts[0]));
+            var code = document.createElement('code');
+            code.textContent = '{{' + issue.key + '}}' + (issue.count > 1 ? ' (' + issue.count + 'x)' : '');
+            text.appendChild(code);
+            text.appendChild(document.createTextNode(parts.slice(1).join('{field}')));
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn-fix';
+            btn.setAttribute('data-fix', issue.key);
+            btn.innerHTML = '<i class="fas fa-wand-magic-sparkles"></i> ';
+            btn.appendChild(document.createTextNode(RULE_TEXTS.fix));
+            btn.addEventListener('click', function () { fixTemplateIssue(issue.key); });
+            li.appendChild(text);
+            li.appendChild(btn);
+            list.appendChild(li);
+        });
+        box.hidden = issues.length === 0;
+    }
+
+    function fixTemplateIssue(key) {
+        var content = editorInstance ? editorInstance.value : document.getElementById('template_content').value;
+        var result = TemplateRules.fix(content, key);
+        if (result.mode === 'none') return;
+        if (editorInstance) editorInstance.value = result.html;
+        else document.getElementById('template_content').value = result.html;
+        updatePreview();
+        SubSigAlert.show('success', RULE_TEXTS.done);
     }
     
     function clearEditor() {

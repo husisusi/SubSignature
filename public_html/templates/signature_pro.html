@@ -33,7 +33,7 @@
                                             </tr>
                                             <tr>
                                                 <td style="vertical-align:top">
-                                                    <p style="margin-left:0; margin-right:0">{{ROLE}}</p>
+                                                    <p data-if-filled="ROLE" style="margin-left:0; margin-right:0">{{ROLE}}</p>
 
                                                     <p style="margin-left:0; margin-right:0"><span style="color:#000000">Example company</span></p>
                                                 </td>
@@ -58,7 +58,7 @@
             </tr>
             <tr>
                 <td style="vertical-align:top">
-                    <p style="margin-left:0; margin-right:0"><span style="color:#000000">Phone:&nbsp;&nbsp;{{PHONE}}{{#MOBILE}}<br>Mobile:&nbsp;&nbsp;{{MOBILE}}{{/MOBILE}}</span></p>
+                    <p data-if-filled="PHONE MOBILE" style="margin-left:0; margin-right:0"><span style="color:#000000">{{#PHONE}}Phone:&nbsp;&nbsp;{{PHONE}}{{/PHONE}}{{#PHONE}}{{#MOBILE}}<br>{{/MOBILE}}{{/PHONE}}{{#MOBILE}}Mobile:&nbsp;&nbsp;{{MOBILE}}{{/MOBILE}}</span></p>
                 </td>
             </tr>
             

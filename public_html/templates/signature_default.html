@@ -13,8 +13,8 @@
     </td>
     <td style="padding-left:18px;vertical-align:top;">
       <div style="font-size:16px;font-weight:bold;color:#111827;">{{NAME}}<br></div>
-      <div style="color:#2563eb;font-weight:bold;margin-bottom:6px;">{{ROLE}}<br></div>
-      <div>Tel:&nbsp;{{PHONE}}&nbsp;{{PHONE_CLEAN}}</div>
+      <div data-if-filled="ROLE" style="color:#2563eb;font-weight:bold;margin-bottom:6px;">{{ROLE}}<br></div>
+      <div data-if-filled="PHONE">Tel:&nbsp;{{PHONE}}&nbsp;{{PHONE_CLEAN}}</div>
       {{#MOBILE}}<div>Mobil: <a href="tel:{{MOBILE_CLEAN}}" style="color:#374151;text-decoration:none;">{{MOBILE}}</a></div>{{/MOBILE}}
       <div>E-Mail:&nbsp;{{EMAIL}}</div>
       {{#WEBSITE}}<div>Web:&nbsp;{{WEBSITE}}</div>{{/WEBSITE}}

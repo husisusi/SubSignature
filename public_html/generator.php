@@ -302,8 +302,8 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                         </div>
 
                         <div class="form-group">
-                            <label><?= et('Job Title / Position') ?></label>
-                            <input type="text" id="inp_role" name="role" required maxlength="100" 
+                            <label><?= et('Job Title / Position') ?><?php if (!signatureFieldRequired('role')): ?> <span class="optional-hint">(<?= et('optional') ?>)</span><?php endif; ?></label>
+                            <input type="text" id="inp_role" name="role" <?php echo signatureFieldRequired('role') ? 'required' : ''; ?> maxlength="100" 
                                    value="<?php echo e($defaultRole); ?>" placeholder="<?= et('e.g. CEO') ?>">
                         </div>
 
@@ -314,8 +314,8 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                         </div>
 
                         <div class="form-group">
-                            <label><?= et('Phone Number') ?></label>
-                            <input type="tel" id="inp_phone" name="phone" required maxlength="30" 
+                            <label><?= et('Phone Number') ?><?php if (!signatureFieldRequired('phone')): ?> <span class="optional-hint">(<?= et('optional') ?>)</span><?php endif; ?></label>
+                            <input type="tel" id="inp_phone" name="phone" <?php echo signatureFieldRequired('phone') ? 'required' : ''; ?> maxlength="30" 
                                    value="<?php echo e($defaultPhone); ?>" placeholder="+49 123 456789">
                         </div>
 
@@ -482,6 +482,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
         // 1. LIVE PREVIEW LOGIC
         // ---------------------------------------------------------
         // Inject Templates from PHP
+        const REQUIRED = { role: <?= signatureFieldRequired('role') ? 'true' : 'false' ?>, phone: <?= signatureFieldRequired('phone') ? 'true' : 'false' ?> };
         const rawTemplates = <?php echo json_encode($templatesJS, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE); ?>;
 
         const inputs = {
@@ -505,10 +506,12 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
 
             // Values are HTML-escaped by SafeHtml.fill (no XSS through the form fields);
             // the result is sanitised once more before it is inserted into the page.
-            const phone = inputs.phone.value || '+1 234 567 890';
+            // Required fields show sample text while still empty; optional ones stay
+            // empty, so the preview shows how the template leaves them out.
+            const phone = inputs.phone.value || (REQUIRED.phone ? '+1 234 567 890' : '');
             const html = SafeHtml.fill(template, {
                 NAME: inputs.name.value || <?= tj('Your Name') ?>,
-                ROLE: inputs.role.value || <?= tj('Job Title') ?>,
+                ROLE: inputs.role.value || (REQUIRED.role ? <?= tj('Job Title') ?> : ''),
                 EMAIL: inputs.email.value || 'email@example.com',
                 PHONE: phone,
                 // Optional fields stay empty when not filled in, so the preview shows
@@ -520,7 +523,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                 WEBSITE: COMPANY_VALUES.website,
                 ADDRESS: COMPANY_VALUES.address,
                 DISCLAIMER: COMPANY_VALUES.disclaimer,
-                PHONE_CLEAN: (inputs.phone.value || phone).replace(/[^0-9+]/g, '')
+                PHONE_CLEAN: phone.replace(/[^0-9+]/g, '')
             });
             renderArea.innerHTML = SafeHtml.sanitize(html);
             updateMoreFields();
