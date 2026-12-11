@@ -1026,5 +1026,10 @@
     "Quick links": "Szybkie linki",
     "No matching setting found.": "Nie znaleziono pasującego ustawienia.",
     "Unsaved changes": "Niezapisane zmiany",
-    "You have unsaved changes. Discard them and load another template?": "Masz niezapisane zmiany. Odrzucić je i wczytać inny szablon?"
+    "You have unsaved changes. Discard them and load another template?": "Masz niezapisane zmiany. Odrzucić je i wczytać inny szablon?",
+    "No results found.": "Nie znaleziono wyników.",
+    "No signatures generated yet.": "Nie utworzono jeszcze żadnych podpisów.",
+    "Previous page": "Poprzednia strona",
+    "Next page": "Następna strona",
+    "Pagination": "Nawigacja stron"
 }

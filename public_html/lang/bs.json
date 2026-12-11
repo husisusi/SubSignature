@@ -1027,5 +1027,10 @@
     "Quick links": "Brze veze",
     "No matching setting found.": "Nije pronađena odgovarajuća postavka.",
     "Unsaved changes": "Nesačuvane promjene",
-    "You have unsaved changes. Discard them and load another template?": "Imate nesačuvane promjene. Odbaciti ih i učitati drugi predložak?"
+    "You have unsaved changes. Discard them and load another template?": "Imate nesačuvane promjene. Odbaciti ih i učitati drugi predložak?",
+    "No results found.": "Nema rezultata.",
+    "No signatures generated yet.": "Još nema kreiranih potpisa.",
+    "Previous page": "Prethodna stranica",
+    "Next page": "Sljedeća stranica",
+    "Pagination": "Navigacija po stranicama"
 }

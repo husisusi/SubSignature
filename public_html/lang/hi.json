@@ -1026,5 +1026,10 @@
     "Quick links": "त्वरित लिंक",
     "No matching setting found.": "कोई मिलती-जुलती सेटिंग नहीं मिली।",
     "Unsaved changes": "बिना सहेजे गए बदलाव",
-    "You have unsaved changes. Discard them and load another template?": "कुछ बदलाव सहेजे नहीं गए हैं। उन्हें छोड़कर दूसरा टेम्पलेट लोड करें?"
+    "You have unsaved changes. Discard them and load another template?": "कुछ बदलाव सहेजे नहीं गए हैं। उन्हें छोड़कर दूसरा टेम्पलेट लोड करें?",
+    "No results found.": "कोई परिणाम नहीं मिला।",
+    "No signatures generated yet.": "अभी तक कोई हस्ताक्षर नहीं बनाया गया।",
+    "Previous page": "पिछला पृष्ठ",
+    "Next page": "अगला पृष्ठ",
+    "Pagination": "पृष्ठ नेविगेशन"
 }

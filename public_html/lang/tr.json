@@ -1026,5 +1026,10 @@
     "Quick links": "Hızlı bağlantılar",
     "No matching setting found.": "Eşleşen ayar bulunamadı.",
     "Unsaved changes": "Kaydedilmemiş değişiklikler",
-    "You have unsaved changes. Discard them and load another template?": "Kaydedilmemiş değişiklikler var. Bunlar atılıp başka bir şablon yüklensin mi?"
+    "You have unsaved changes. Discard them and load another template?": "Kaydedilmemiş değişiklikler var. Bunlar atılıp başka bir şablon yüklensin mi?",
+    "No results found.": "Sonuç bulunamadı.",
+    "No signatures generated yet.": "Henüz imza oluşturulmadı.",
+    "Previous page": "Önceki sayfa",
+    "Next page": "Sonraki sayfa",
+    "Pagination": "Sayfa gezintisi"
 }

@@ -73,14 +73,26 @@
     // ------------------------------------------------------------------
     // Switch UI (built with DOM methods only, no HTML strings)
     // ------------------------------------------------------------------
-    // Texts come from the server (window.SUBSIG_I18N, see includes/i18n.php).
-    var I18N = window.SUBSIG_I18N || {};
-    function tr(text) { return I18N[text] || text; }
-    var LABELS = {
-        light:  { icon: 'fa-sun',     text: tr('Light') },
-        dark:   { icon: 'fa-moon',    text: tr('Dark') },
-        system: { icon: 'fa-desktop', text: tr('Follow system setting') }
-    };
+    // Texts come from the server: a JSON data block (<script type="application/json"
+    // id="subsig-i18n">, see i18nHead() in includes/i18n.php). A data block is never
+    // executed, so pages with a strict Content-Security-Policy can use it too.
+    // Read on first use: the switch is only built once the document is parsed.
+    var I18N = null;
+    function tr(text) {
+        if (I18N === null) {
+            I18N = window.SUBSIG_I18N || {};
+            var block = document.getElementById('subsig-i18n');
+            if (block) {
+                try {
+                    var data = JSON.parse(block.textContent || '{}');
+                    if (data && typeof data === 'object') { I18N = data; }
+                } catch (e) { /* keep the English texts */ }
+            }
+        }
+        return typeof I18N[text] === 'string' ? I18N[text] : text;
+    }
+    var ICONS = { light: 'fa-sun', dark: 'fa-moon', system: 'fa-desktop' };
+    var TEXTS = { light: 'Light', dark: 'Dark', system: 'Follow system setting' };
     var buttons = [];
 
     function updateButtons() {
@@ -99,10 +111,10 @@
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.setAttribute('data-mode', mode);
-            btn.setAttribute('title', LABELS[mode].text);
-            btn.setAttribute('aria-label', LABELS[mode].text);
+            btn.setAttribute('title', tr(TEXTS[mode]));
+            btn.setAttribute('aria-label', tr(TEXTS[mode]));
             var icon = document.createElement('i');
-            icon.className = 'fas ' + LABELS[mode].icon;
+            icon.className = 'fas ' + ICONS[mode];
             btn.appendChild(icon);
             btn.addEventListener('click', function () { setPreference(mode); });
             wrap.appendChild(btn);
@@ -146,6 +158,18 @@
     } else {
         mountSwitch();
     }
+
+    // ------------------------------------------------------------------
+    // Selects marked data-autosubmit send their form as soon as the choice
+    // changes (language switch, list filters). One delegated listener instead
+    // of inline onchange="" handlers, so pages can run with a Content-Security-
+    // Policy that forbids inline scripts. theme.js is loaded on every page.
+    // ------------------------------------------------------------------
+    document.addEventListener('change', function (event) {
+        var el = event.target;
+        if (!el || el.tagName !== 'SELECT' || !el.hasAttribute('data-autosubmit') || !el.form) { return; }
+        if (typeof el.form.requestSubmit === 'function') { el.form.requestSubmit(); } else { el.form.submit(); }
+    });
 
     window.SubSigTheme = {
         get: function () { return resolve(preference); },

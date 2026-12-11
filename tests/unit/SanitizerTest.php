@@ -102,3 +102,16 @@ function listShippedTemplates(): array
     sort($files);
     return $files;
 }
+
+function test_json_data_block_cannot_be_closed_by_data(): void
+{
+    // Data handed to the page scripts must not end its <script> block or add markup.
+    $value = ['name' => '</script><script>alert(1)</script>', 'q' => "a\"b'c&d<!--"];
+    $block = jsonDataBlock('cfg', $value);
+    assertSame(1, substr_count(strtolower($block), '</script'), 'only the closing tag of the block itself');
+    assertSame(0, preg_match('/<(?!script type="application\/json"|\/script>)/i', $block), 'no other tag');
+    assertTrue(strpos($block, '<!--') === false, 'no comment opener');
+    $json = preg_replace('/^<script[^>]*>|<\/script>$/', '', $block);
+    assertSame($value, json_decode($json, true), 'round trip');
+    assertSame('<script type="application/json" id="a&quot;b">null</script>', jsonDataBlock('a"b', null), 'id escaped');
+}

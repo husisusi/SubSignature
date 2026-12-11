@@ -1026,5 +1026,10 @@
     "Quick links": "Tautan cepat",
     "No matching setting found.": "Tidak ada pengaturan yang cocok.",
     "Unsaved changes": "Perubahan belum disimpan",
-    "You have unsaved changes. Discard them and load another template?": "Ada perubahan yang belum disimpan. Buang dan muat templat lain?"
+    "You have unsaved changes. Discard them and load another template?": "Ada perubahan yang belum disimpan. Buang dan muat templat lain?",
+    "No results found.": "Tidak ada hasil.",
+    "No signatures generated yet.": "Belum ada tanda tangan yang dibuat.",
+    "Previous page": "Halaman sebelumnya",
+    "Next page": "Halaman berikutnya",
+    "Pagination": "Navigasi halaman"
 }

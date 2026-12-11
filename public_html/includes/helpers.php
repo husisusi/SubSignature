@@ -23,6 +23,21 @@ function e($value): string
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+/** Flags for JSON embedded in a page: "<", ">", "&" and quotes never appear literally. */
+const JSON_PAGE_FLAGS = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP
+    | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
+
+/**
+ * Hands data to the page scripts as a JSON data block. The browser never
+ * executes it (so it is allowed by a Content-Security-Policy without
+ * 'unsafe-inline'), and the flags above keep "</script>" or quotes in a value
+ * from ending the block. The scripts read it with JSON.parse(el.textContent).
+ */
+function jsonDataBlock(string $id, $value): string
+{
+    return '<script type="application/json" id="' . e($id) . '">' . json_encode($value, JSON_PAGE_FLAGS) . '</script>';
+}
+
 /**
  * Renders one status message box: green "success", red "error", yellow
  * "warning" or blue "info". Every page uses this helper (and js/alerts.js for

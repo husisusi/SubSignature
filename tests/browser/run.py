@@ -25,7 +25,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-PUBLIC = os.path.join(ROOT, 'public_html')
+# T_PUBLIC: test another copy of the application (e.g. an older version for comparison).
+PUBLIC = os.environ.get('T_PUBLIC') or os.path.join(ROOT, 'public_html')
 
 
 def tree_hash(path):

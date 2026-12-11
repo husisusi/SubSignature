@@ -1026,5 +1026,10 @@
     "Quick links": "クイックリンク",
     "No matching setting found.": "一致する設定が見つかりません。",
     "Unsaved changes": "未保存の変更",
-    "You have unsaved changes. Discard them and load another template?": "保存されていない変更があります。破棄して別のテンプレートを読み込みますか?"
+    "You have unsaved changes. Discard them and load another template?": "保存されていない変更があります。破棄して別のテンプレートを読み込みますか?",
+    "No results found.": "結果が見つかりません。",
+    "No signatures generated yet.": "まだ署名は作成されていません。",
+    "Previous page": "前のページ",
+    "Next page": "次のページ",
+    "Pagination": "ページ送り"
 }

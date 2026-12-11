@@ -1026,5 +1026,10 @@
     "Quick links": "빠른 링크",
     "No matching setting found.": "일치하는 설정이 없습니다.",
     "Unsaved changes": "저장되지 않은 변경 사항",
-    "You have unsaved changes. Discard them and load another template?": "저장되지 않은 변경 사항이 있습니다. 버리고 다른 템플릿을 불러오시겠습니까?"
+    "You have unsaved changes. Discard them and load another template?": "저장되지 않은 변경 사항이 있습니다. 버리고 다른 템플릿을 불러오시겠습니까?",
+    "No results found.": "결과가 없습니다.",
+    "No signatures generated yet.": "아직 생성된 서명이 없습니다.",
+    "Previous page": "이전 페이지",
+    "Next page": "다음 페이지",
+    "Pagination": "페이지 탐색"
 }

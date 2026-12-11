@@ -1026,5 +1026,10 @@
     "Quick links": "Collegamenti rapidi",
     "No matching setting found.": "Nessuna impostazione corrispondente.",
     "Unsaved changes": "Modifiche non salvate",
-    "You have unsaved changes. Discard them and load another template?": "Ci sono modifiche non salvate. Scartarle e caricare un altro modello?"
+    "You have unsaved changes. Discard them and load another template?": "Ci sono modifiche non salvate. Scartarle e caricare un altro modello?",
+    "No results found.": "Nessun risultato trovato.",
+    "No signatures generated yet.": "Nessuna firma ancora creata.",
+    "Previous page": "Pagina precedente",
+    "Next page": "Pagina successiva",
+    "Pagination": "Paginazione"
 }

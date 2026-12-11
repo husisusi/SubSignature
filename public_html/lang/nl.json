@@ -1026,5 +1026,10 @@
     "Quick links": "Snelkoppelingen",
     "No matching setting found.": "Geen passende instelling gevonden.",
     "Unsaved changes": "Niet-opgeslagen wijzigingen",
-    "You have unsaved changes. Discard them and load another template?": "Er zijn niet-opgeslagen wijzigingen. Verwerpen en een ander sjabloon laden?"
+    "You have unsaved changes. Discard them and load another template?": "Er zijn niet-opgeslagen wijzigingen. Verwerpen en een ander sjabloon laden?",
+    "No results found.": "Geen resultaten gevonden.",
+    "No signatures generated yet.": "Nog geen handtekeningen gemaakt.",
+    "Previous page": "Vorige pagina",
+    "Next page": "Volgende pagina",
+    "Pagination": "Paginanavigatie"
 }

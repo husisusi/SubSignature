@@ -198,6 +198,20 @@
             });
         }
 
+        // Signing out: forget form drafts this tab kept (sessionStorage keys
+        // "subsig-form:..." and the key of older versions), so the next person
+        // who signs in in this tab never sees them.
+        Array.prototype.forEach.call(sidebar.querySelectorAll('a.btn-logout'), function (link) {
+            link.addEventListener('click', function () {
+                try {
+                    for (var i = window.sessionStorage.length - 1; i >= 0; i--) {
+                        var key = window.sessionStorage.key(i) || '';
+                        if (key.indexOf('subsig-form:') === 0 || key === 'sig_form_data') { window.sessionStorage.removeItem(key); }
+                    }
+                } catch (e) { /* storage blocked: nothing kept */ }
+            });
+        });
+
         // Click outside / Escape closes the open menu.
         document.addEventListener('click', function (event) {
             var target = event.target;

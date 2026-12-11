@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.0.1
+
+Professional rebuild of the code, section by section. Look and functions stay the same; every
+step is covered by automated tests. First section: **All Signatures** and **Generator**.
+No database change - replace the files and keep `private_data/`.
+
+### Changed
+- **All Signatures** and **Generator** rebuilt internally: the pages no longer contain any inline script or style block. Behaviour lives in `js/all-signatures.js` and `js/generator.js`, styles in `css/signatures.css` (shared) and `css/generator.css`, the building blocks of the list in `includes/signature_list.php`.
+- Secondary buttons on both pages (*Cancel*, *Close*, *Copy signature*, *Copy HTML Code*, *Reset filters*, the bulk actions) now look the same everywhere: white with a border.
+- Edit dialog: *Escape* closes it and the cursor starts in the name field. The preview dialog of the generator closes with *Escape*, too.
+- Generator: deleting a signature shows a confirmation; a page number past the end shows the last page; the page links have labels for screen readers.
+- `generate.php` only forwards to `generator.php` now (kept so pages opened before an update keep working).
+
+### Fixed
+- **Generator: typed values could be seen by the next person in the same browser tab.** The copy of the form kept in the tab is now stored per account and removed on sign-out; the copy of older versions is removed.
+- Generator: *No signatures generated yet.* and *No results found.* were always shown in English.
+- Generator: the keyboard focus no longer stops on hidden text fields in *My Signatures*.
+- All Signatures, preview: an inactive signature showed its normal sync status instead of *Inactive - not synced* (the list itself was right).
+
+### Security
+- Both pages run under a Content-Security-Policy **without `'unsafe-inline'` for scripts** - even an injected script tag would not run there. Data for the scripts are JSON data blocks (`jsonDataBlock()`), escaped so that no value can end the block (tested with `</script>` in a name).
+- All actions run before the list is read; bulk actions prepare their statement once and run in one transaction; the tag check uses a bound parameter.
+- The language switch no longer uses an inline `onchange` handler (all pages).
+- New browser test suites for both pages (`test_page_all_signatures.py`, `test_page_generator.py`); the security suite checks the strict policy and that these pages contain no inline code. See `docs/SECURITY_REVIEW.md`.
+
 ## 2.0.0
 
 The first release of version 2. Everything from the betas 2.0.0-beta.1 to beta.4 plus the final polish.

@@ -264,7 +264,7 @@ function tj(string $text, array $params = []): string
 
 /**
  * Strings that the shared JavaScript files (theme.js ...) need. Printed in
- * every page head before the scripts as window.SUBSIG_I18N.
+ * every page head before the scripts as a JSON data block (id "subsig-i18n").
  */
 function i18nHead(): string
 {
@@ -274,7 +274,12 @@ function i18nHead(): string
         'Dark'                  => t('Dark'),
         'Follow system setting' => t('Follow system setting'),
     ];
-    return '<script>window.SUBSIG_I18N=' . json_encode($strings, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';</script>';
+    // A JSON data block, not a script: it is never executed (also allowed by a
+    // Content-Security-Policy without 'unsafe-inline'); the HEX flags keep a
+    // "</script" in a translation from ending the block early.
+    return '<script type="application/json" id="subsig-i18n">'
+        . json_encode($strings, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)
+        . '</script>';
 }
 
 /**
@@ -301,7 +306,8 @@ function langSwitcher(bool $floating = false): string
     $html .= '<input type="hidden" name="return" value="' . e($return) . '">';
     $html .= '<label class="lang-switch-label"><i class="fas fa-language" aria-hidden="true"></i>';
     $html .= '<span class="sr-only">' . et('Language') . '</span>';
-    $html .= '<select name="lang" class="lang-select" onchange="this.form.submit()" aria-label="' . et('Language') . '">';
+    // data-autosubmit: js/theme.js sends the form on change (no inline handler).
+    $html .= '<select name="lang" class="lang-select" data-autosubmit aria-label="' . et('Language') . '">';
     foreach ($langs as $code => $name) {
         $html .= '<option value="' . e($code) . '"' . ($code === $current ? ' selected' : '') . '>' . e($name) . '</option>';
     }

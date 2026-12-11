@@ -1026,5 +1026,10 @@
     "Quick links": "快速链接",
     "No matching setting found.": "未找到匹配的设置。",
     "Unsaved changes": "未保存的更改",
-    "You have unsaved changes. Discard them and load another template?": "有未保存的更改。要放弃这些更改并加载其他模板吗?"
+    "You have unsaved changes. Discard them and load another template?": "有未保存的更改。要放弃这些更改并加载其他模板吗?",
+    "No results found.": "未找到结果。",
+    "No signatures generated yet.": "尚未生成任何签名。",
+    "Previous page": "上一页",
+    "Next page": "下一页",
+    "Pagination": "分页"
 }

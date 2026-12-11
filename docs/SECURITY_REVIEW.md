@@ -245,6 +245,33 @@ JWT signature and claims verified).
 * Without JavaScript every link, the user menu and sign out stay reachable.
 * Unsaved-changes warning (`js/unsaved.js`): compares form fields in memory only and uses the browser's own *Leave page?* dialog; no text of the page is put into the dialog, nothing is stored or sent. Saving the watched form never asks; Ctrl+S in the Template Editor submits the normal form (same CSRF token and server checks as the button).
 
+## 2.0.1: rebuild of All Signatures and Generator
+
+Code structure only - same functions, same checks; every change is covered by the browser
+suites `test_page_all_signatures.py`, `test_page_generator.py` and `test_security.py`.
+
+* **No inline script:** both pages set `CSP_STRICT_SCRIPTS`, so their policy is
+  `script-src 'self'` without `'unsafe-inline'`. Behaviour comes from same-origin files only;
+  buttons use data attributes (`data-post`, `data-action`, `data-autosubmit` ...) instead of
+  `onclick`/`onchange`. The security suite fails if one of these pages contains inline script
+  code or an `on...=` attribute.
+* **Data for the scripts** (settings, texts, templates, row data, saved signature HTML) are
+  JSON data blocks written by `jsonDataBlock()`: `<`, `>`, `&` and quotes are escaped, so a
+  value such as `</script><script>...` stays data (unit test and browser test). The browser
+  inserts values with `textContent`; signature HTML is sanitised again and shown only in
+  `sandbox=""` frames. No translated text is inserted as HTML any more.
+* **Actions first:** every POST (CSRF checked) is handled and answered with a redirect before
+  any list or filter query runs. Single-signature actions keep the scope condition in the
+  `UPDATE`/`DELETE` itself; bulk actions prepare one statement, run it in a transaction and add
+  `AND user_id = :own` for users; tag actions stay staff only. *Delete all* still requires the
+  confirmed count to match the list.
+* **Generator form copy in the browser tab:** stored under a key per account
+  (`subsig-form:generator:<id>`) and removed on sign-out (`js/nav.js`), so a second person in
+  the same tab never sees it; the shared key of older versions is removed.
+* **`generate.php`** only forwards POST requests to `generator.php` (same CSRF check, delete
+  limited to the own signatures in the SQL); the unused session copy of the rendered signature
+  is gone.
+
 ## Residual risks and recommendations
 
 * **The Gmail service-account key is powerful.** With domain-wide delegation it can change the signature of every mailbox in the domain (and nothing else, with the single scope). Create a dedicated service account for SubSignature, delegate only `gmail.settings.basic`, keep `secret.key` and the database protected, and delete or rotate the key in Google if the server is compromised. Signatures written to Gmail contain links to the public address of SubSignature for pictures; only publish the image directory, not the application, if possible.

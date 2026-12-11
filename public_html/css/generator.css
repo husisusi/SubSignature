@@ -1,0 +1,104 @@
+/* =========================================================================
+   generator.css - the signature generator (generator.php)
+   Form with live preview, folded optional fields, the user's own list with
+   search and pages. Dialogs and list basics come from signatures.css.
+   ========================================================================= */
+
+/* -------------------------------------------------------------------------
+   Form (left) and live preview (right)
+   ------------------------------------------------------------------------- */
+.split-editor-container {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); /* wide signatures must not push the page sideways */
+    gap: 2rem;
+    align-items: start;
+}
+
+.form-column .form-group { margin-bottom: 1rem; }
+.form-column label { display: block; margin-bottom: 0.4rem; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+.form-column input, .form-column select {
+    width: 100%; padding: 0.75rem; border: 1px solid var(--border-strong); border-radius: 6px;
+    background: var(--bg-subtle); font-size: 0.95rem;
+}
+.form-column input:focus { background: var(--bg-white); border-color: var(--primary); outline: none; }
+.form-column .field-hint { margin-top: 0.3rem; font-size: 0.75rem; color: var(--text-faint); }
+
+/* Optional fields: folded away until they are needed */
+.more-fields { margin-bottom: 1rem; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--bg-subtle); }
+.more-fields > summary {
+    display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 0.75rem;
+    list-style: none; cursor: pointer; user-select: none;
+    font-size: 0.85rem; font-weight: 600; color: var(--text-muted);
+}
+.more-fields > summary::-webkit-details-marker { display: none; }
+.more-fields > summary:hover { color: var(--text-main); }
+.more-fields > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 6px; }
+.more-fields .mf-status {
+    flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 0.8rem; font-weight: 400; color: var(--text-faint);
+}
+.more-fields .mf-title { flex-shrink: 0; white-space: nowrap; }
+.more-fields .mf-pill {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    padding: 1px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 600;
+    background: var(--primary-light, rgba(37, 99, 235, 0.12)); color: var(--primary);
+}
+.more-fields .mf-chevron { margin-inline-start: auto; transition: transform 0.2s ease; }
+.more-fields[open] .mf-chevron { transform: rotate(180deg); }
+.more-fields[open] .mf-status { visibility: hidden; }
+.more-fields .mf-body { padding: 0.9rem 0.75rem 0.1rem; border-top: 1px solid var(--border-strong); border-radius: 0 0 6px 6px; background: var(--bg-white); }
+@media (prefers-reduced-motion: reduce) { .more-fields .mf-chevron { transition: none; } }
+
+/* Buttons below the form: stacked, all the same size */
+.form-actions { display: flex; flex-direction: column; gap: 12px; margin-top: 1.5rem; }
+.form-actions .btn {
+    display: inline-flex; justify-content: center; align-items: center; gap: 8px;
+    box-sizing: border-box; width: 100%; height: 45px; margin: 0; cursor: pointer;
+}
+
+/* Live preview (stays in view while scrolling) */
+.preview-column { position: sticky; top: 20px; }
+.live-preview-box {
+    display: flex; align-items: center; justify-content: center; min-height: 300px; padding: 2rem;
+    border: 1px solid var(--border); border-radius: 12px; background: var(--bg-subtle);
+}
+.live-preview-inner { width: 100%; }
+.preview-header { margin-bottom: 10px; font-size: 0.8rem; font-weight: bold; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.5px; }
+.preview-paper {
+    width: 100%; overflow-x: auto; padding: 2rem; border-radius: 8px;
+    background: var(--bg-white); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+.preview-note { margin-top: 10px; text-align: center; font-size: 0.8rem; color: var(--text-faint); }
+
+@media (max-width: 900px) {
+    .split-editor-container { grid-template-columns: 1fr; }
+    .preview-column { position: static; margin-top: 20px; }
+}
+
+/* -------------------------------------------------------------------------
+   The user's own signatures: search, rows, pages
+   ------------------------------------------------------------------------- */
+.search-bar-container {
+    display: flex; gap: 10px; margin-bottom: 1.5rem; padding: 1rem;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--bg-subtle);
+}
+.search-form { display: flex; gap: 10px; width: 100%; }
+
+.gen-item { flex-wrap: wrap; }
+.gen-item-row { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.gen-item-meta { margin-top: 0.25rem; }
+.gen-item .sig-actions { align-items: stretch; }
+
+.pagination { display: flex; justify-content: center; gap: 5px; margin-top: 2rem; }
+.page-link {
+    padding: 0.5rem 1rem; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--bg-white); color: var(--text-main); text-decoration: none;
+}
+.page-link.active { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+.page-link.disabled { opacity: 0.5; pointer-events: none; }
+
+/* Preview dialog of a saved signature */
+.modal-iframe { width: 100%; height: 100%; border: none; }
+
+/* Off-screen helper field for copying text in older browsers */
+.copy-helper { position: fixed; top: 0; left: -9999px; }

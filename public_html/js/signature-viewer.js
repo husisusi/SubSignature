@@ -224,7 +224,7 @@
         syncEl.style.display = 'none';
         tagsEl.textContent = '';
         metaEl.textContent = '';
-        if (inactiveEl) inactiveEl.style.display = 'none';
+        if (inactiveEl) inactiveEl.hidden = true;
         downloadEl.style.display = 'none';
         downloadEl.removeAttribute('href');
     }
@@ -240,7 +240,7 @@
         frame.srcdoc = STYLE_RESET + window.SafeHtml.sanitize(d.html);
 
         nameEl.textContent = d.name;
-        if (inactiveEl) inactiveEl.style.display = d.active ? 'none' : '';
+        if (inactiveEl) inactiveEl.hidden = !!d.active;
         ownerEl.style.display = d.owner ? '' : 'none';
         ownerEl.lastElementChild.textContent = d.owner;
 

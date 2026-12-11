@@ -106,8 +106,12 @@ function sendSecurityHeaders(): void
     header_remove('X-Powered-By');
     global $db;
     $scriptExtra = (defined('CSP_ALLOW_EVAL') && CSP_ALLOW_EVAL) ? " 'unsafe-eval'" : '';
+    // Pages without any inline script (no <script> code, no on...="" handlers)
+    // define CSP_STRICT_SCRIPTS before including this file: the browser then runs
+    // only the script files of this server, so injected markup can never run code.
+    $scriptInline = (defined('CSP_STRICT_SCRIPTS') && CSP_STRICT_SCRIPTS) ? '' : " 'unsafe-inline'";
     $csp = "default-src 'self'; "
-         . "script-src 'self' 'unsafe-inline'" . $scriptExtra . "; "
+         . "script-src 'self'" . $scriptInline . $scriptExtra . "; "
          . "style-src 'self' 'unsafe-inline'; "
          . "img-src " . cspImageSources($db ?? null) . "; "
          . "font-src 'self' data:; "

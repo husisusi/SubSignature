@@ -15,7 +15,7 @@ failures; deprecation notices of newer PHP versions are listed but do not fail t
 
 | File | Checks |
 |------|--------|
-| `unit/SanitizerTest.php` | No scripts, event handlers, script URLs or dangerous CSS survive the template sanitiser; normal signature HTML stays untouched. |
+| `unit/SanitizerTest.php` | No scripts, event handlers, script URLs or dangerous CSS survive the template sanitiser; normal signature HTML stays untouched; data handed to page scripts cannot end its JSON block. |
 | `unit/TemplateRulesTest.php` | "Hide when empty": text sections and `data-if-filled` / `data-if-empty`, escaping of values, values can never open or close a rule, no slowdown on hostile input. |
 | `unit/ShippedTemplatesTest.php` | The shipped templates render without leftovers, hide empty lines, and their output stays byte-identical (golden hashes). |
 | `unit/ValidationTest.php` | Signature fields, phone numbers, usernames, password policy, CSV formula injection, template names, path checks. |
@@ -60,7 +60,9 @@ the run fails. Only fictional data (`example.com`) is used.
 | `test_navigation.py` | Menu per role, current page and tabs on every page at 1400 / 900 / 420 px, no horizontal overflow, folding remembered, user menu, narrow sidebar, settings search, German and Arabic (right to left), phones, hostile values in localStorage, pages without JavaScript, admin pages refused when opened directly. |
 | `test_functions.py` | Generator saves, All Signatures lists and switches off, template editor starts, every admin page shows its content, CSV preview and import, settings saved, test-mail dialog. |
 | `test_unsaved.py` | Unsaved-changes warning: template editor (typing, leave / stay, template switch, Ctrl+S, failed save), settings and generator forms. |
-| `test_security.py` | Security headers on every page, CSRF (missing or wrong token refused, nothing changed), script in user data stays text, include files not callable, rights checked on the server, sign-out ends the session. |
+| `test_page_all_signatures.py` | All Signatures: list and infinite scroll, every filter, selection and bulk actions, tags, activate / deactivate, edit dialog, sync details, signature viewer, sending by mail, deleting - as staff and as a normal user. |
+| `test_page_generator.py` | Generator: defaults, live preview, optional fields, saving and refused saving, form copy in the tab (never shown to the next user), list with search and pages, preview and copy, deleting (own signatures only, also through `generate.php`), translated messages. |
+| `test_security.py` | Security headers on every page, strict script policy and no inline code on the rebuilt pages, CSRF (missing or wrong token refused, nothing changed), script in user data stays text (also `</script>` in data blocks), include files not callable, rights checked on the server, sign-out ends the session. |
 
 Every suite also fails on JavaScript errors in the browser console, on PHP warnings in the
 server log and on **any request to another server** (SubSignature never loads anything from

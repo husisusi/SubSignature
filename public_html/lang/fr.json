@@ -1026,5 +1026,10 @@
     "Quick links": "Accès rapides",
     "No matching setting found.": "Aucun paramètre correspondant.",
     "Unsaved changes": "Modifications non enregistrées",
-    "You have unsaved changes. Discard them and load another template?": "Des modifications ne sont pas enregistrées. Les abandonner et charger un autre modèle ?"
+    "You have unsaved changes. Discard them and load another template?": "Des modifications ne sont pas enregistrées. Les abandonner et charger un autre modèle ?",
+    "No results found.": "Aucun résultat trouvé.",
+    "No signatures generated yet.": "Aucune signature créée pour le moment.",
+    "Previous page": "Page précédente",
+    "Next page": "Page suivante",
+    "Pagination": "Pagination"
 }

@@ -2,6 +2,7 @@
 no requests to other servers, script in user data stays text, rights checked on
 the server, include files not callable, sign-out ends the session."""
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -17,6 +18,20 @@ PAGES = ['generator.php', 'all_signatures.php', 'csv_import.php', 'admin_ldap.ph
          'admin_api.php', 'admin_gmail.php', 'admin_users.php', 'admin_config.php', 'admin_logs.php',
          'profile.php', 'change_password.php', 'about.php']
 XSS = '<img src=x onerror=alert(1)>'
+# Ends a <script> data block early if a page embeds user data unescaped.
+XSS_SCRIPT = '</script><script>alert(2)</script>'
+# Pages rebuilt without any inline script: their CSP forbids 'unsafe-inline' scripts.
+STRICT_PAGES = ['generator.php', 'all_signatures.php']
+INLINE_SCRIPT = re.compile(r'<script(?![^>]*\bsrc=)(?![^>]*type="application/json")[^>]*>', re.I)
+INLINE_HANDLER = re.compile(r'<[^>]+\son[a-z]+\s*=', re.I)
+
+
+def script_src(csp):
+    for part in csp.split(';'):
+        part = part.strip()
+        if part.startswith('script-src'):
+            return part
+    return ''
 
 with sync_playwright() as p:
     br = launch(p)
@@ -39,6 +54,11 @@ with sync_playwright() as p:
         check(u + ': CSP blocks framing', "frame-ancestors 'none'" in csp or h.get('x-frame-options') == 'DENY', csp[:120])
         check(u + ': nosniff', h.get('x-content-type-options') == 'nosniff')
         check(u + ': no-store', 'no-store' in h.get('cache-control', ''))
+        if u in STRICT_PAGES:
+            check(u + ': CSP allows no inline script', 'unsafe-inline' not in script_src(csp), script_src(csp))
+            html = pg.content()
+            check(u + ': no inline <script> code', not INLINE_SCRIPT.search(html), (INLINE_SCRIPT.findall(html) or [''])[:1])
+            check(u + ': no inline event handlers', not INLINE_HANDLER.search(html), (INLINE_HANDLER.findall(html) or [''])[:1])
 
     # --- CSRF: a POST without the token changes nothing
     before = db("SELECT setting_value FROM system_settings WHERE setting_key='allow_registration'")
@@ -74,10 +94,28 @@ with sync_playwright() as p:
         pg.wait_for_timeout(800)
         frames_ok = all(f.locator('img[src=x]').count() == 0 for f in pg.frames)
         check('XSS: preview shows no injected element', pg.locator('img[src=x]').count() == 0 and frames_ok)
+    # A name that tries to close the page's JSON data blocks stays data, too.
+    admin_id = db("SELECT id FROM users WHERE username='admin'")[0][0]
+    db("INSERT INTO user_signatures (user_id, name, role, email, phone, template) "
+       "VALUES (?, ?, ?, 'xss2@example.com', '+49 30 1', 'signature_default.html')", admin_id, XSS_SCRIPT, XSS_SCRIPT)
+    sid2 = db("SELECT id FROM user_signatures WHERE email='xss2@example.com'")[0][0]
+    for u in ('generator.php', 'all_signatures.php'):
+        pg.goto(BASE + '/' + u)
+        pg.wait_for_timeout(400)
+        check('XSS: data block holds on ' + u, pg.locator('script:not([src]):not([type="application/json"])').count() == 0)
+    pg.goto(BASE + '/all_signatures.php?search=xss2')
+    pg.locator('button[data-edit-id="%d"]' % sid2).click()
+    check('XSS: edit dialog shows the name as text', pg.input_value('#edit_name') == XSS_SCRIPT, pg.input_value('#edit_name'))
+    pg.keyboard.press('Escape')
+    pg.goto(BASE + '/generator.php?search=xss2')
+    pg.locator('button[data-preview-id="%d"]' % sid2).click()
+    pg.wait_for_timeout(400)
+    check('XSS: saved preview shows the name as text', XSS_SCRIPT in pg.frame_locator('#modalFrame').locator('body').inner_text())
+    pg.keyboard.press('Escape')
     check('XSS: no dialog was opened', not dialogs, dialogs)
 
     # --- Include files are never served on their own
-    for inc in ('includes/sidebar.php', 'includes/navbar.php', 'includes/settings_index.php'):
+    for inc in ('includes/sidebar.php', 'includes/navbar.php', 'includes/settings_index.php', 'includes/signature_list.php'):
         resp = pg.request.get(BASE + '/' + inc)
         check(inc + ' not callable', resp.status == 404, resp.status)
 

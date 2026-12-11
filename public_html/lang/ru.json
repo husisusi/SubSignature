@@ -1026,5 +1026,10 @@
     "Quick links": "Быстрые ссылки",
     "No matching setting found.": "Подходящая настройка не найдена.",
     "Unsaved changes": "Несохранённые изменения",
-    "You have unsaved changes. Discard them and load another template?": "Есть несохранённые изменения. Отменить их и загрузить другой шаблон?"
+    "You have unsaved changes. Discard them and load another template?": "Есть несохранённые изменения. Отменить их и загрузить другой шаблон?",
+    "No results found.": "Ничего не найдено.",
+    "No signatures generated yet.": "Подписи ещё не созданы.",
+    "Previous page": "Предыдущая страница",
+    "Next page": "Следующая страница",
+    "Pagination": "Навигация по страницам"
 }

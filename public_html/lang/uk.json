@@ -1026,5 +1026,10 @@
     "Quick links": "Швидкі посилання",
     "No matching setting found.": "Відповідне налаштування не знайдено.",
     "Unsaved changes": "Незбережені зміни",
-    "You have unsaved changes. Discard them and load another template?": "Є незбережені зміни. Скасувати їх і завантажити інший шаблон?"
+    "You have unsaved changes. Discard them and load another template?": "Є незбережені зміни. Скасувати їх і завантажити інший шаблон?",
+    "No results found.": "Нічого не знайдено.",
+    "No signatures generated yet.": "Підписи ще не створено.",
+    "Previous page": "Попередня сторінка",
+    "Next page": "Наступна сторінка",
+    "Pagination": "Навігація сторінками"
 }

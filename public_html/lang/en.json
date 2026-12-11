@@ -1022,5 +1022,10 @@
     "Quick links": "Quick links",
     "No matching setting found.": "No matching setting found.",
     "Unsaved changes": "Unsaved changes",
-    "You have unsaved changes. Discard them and load another template?": "You have unsaved changes. Discard them and load another template?"
+    "You have unsaved changes. Discard them and load another template?": "You have unsaved changes. Discard them and load another template?",
+    "No results found.": "No results found.",
+    "No signatures generated yet.": "No signatures generated yet.",
+    "Previous page": "Previous page",
+    "Next page": "Next page",
+    "Pagination": "Pagination"
 }
