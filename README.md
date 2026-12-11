@@ -515,8 +515,9 @@ php tests/run.php
 ```
 
 GitHub runs them automatically on every push and pull request, together with a syntax check of
-all PHP and JavaScript files, the translation check and the tests of the desktop agent. Details:
-[tests/README.md](tests/README.md).
+all PHP and JavaScript files, the translation check, the tests of the desktop agent and browser
+tests that click through every page in all three roles (`tests/browser/`, on a copy of the
+application). Details: [tests/README.md](tests/README.md).
 
 ## License
 

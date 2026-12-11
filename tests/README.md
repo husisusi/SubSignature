@@ -1,5 +1,7 @@
 # Tests
 
+## Unit tests (tests/unit/)
+
 Plain PHP, no Composer, no network. The suite uses its own temporary data directory
 (database, secret key) and deletes it afterwards - `private_data/` is never touched.
 
@@ -34,9 +36,41 @@ Add a function whose name starts with `test_` to one of the files in `unit/` (or
 `unit/SomethingTest.php`). Use the helpers in `lib.php` (`assertSame`, `assertTrue`,
 `assertContains`, ...).
 
+## Browser tests (tests/browser/)
+
+Playwright drives a real Chromium through the running application: every page in all three
+roles, the menu, forms, imports, dialogs, the unsaved-changes warning and security checks.
+
+```bash
+pip install playwright==1.63.0        # once
+python3 -m playwright install chromium # once - or use an installed Chrome:
+export CHROME_PATH=/usr/bin/google-chrome
+
+python3 tests/browser/run.py          # all suites (about one minute)
+python3 tests/browser/run.py unsaved  # only suites whose file name contains "unsaved"
+```
+
+**The project folder is never touched.** Every suite gets its own copy of `public_html/` in a
+temporary folder, its own empty data directory and its own PHP server on `127.0.0.1` (a free
+port). A checksum of `public_html/` is taken before and after the run; if anything changed,
+the run fails. Only fictional data (`example.com`) is used.
+
+| Suite | Checks |
+|-------|--------|
+| `test_navigation.py` | Menu per role, current page and tabs on every page at 1400 / 900 / 420 px, no horizontal overflow, folding remembered, user menu, narrow sidebar, settings search, German and Arabic (right to left), phones, hostile values in localStorage, pages without JavaScript, admin pages refused when opened directly. |
+| `test_functions.py` | Generator saves, All Signatures lists and switches off, template editor starts, every admin page shows its content, CSV preview and import, settings saved, test-mail dialog. |
+| `test_unsaved.py` | Unsaved-changes warning: template editor (typing, leave / stay, template switch, Ctrl+S, failed save), settings and generator forms. |
+| `test_security.py` | Security headers on every page, CSRF (missing or wrong token refused, nothing changed), script in user data stays text, include files not callable, rights checked on the server, sign-out ends the session. |
+
+Every suite also fails on JavaScript errors in the browser console, on PHP warnings in the
+server log and on **any request to another server** (SubSignature never loads anything from
+outside). `T_VERBOSE=1` lists every single check; `T_RETRIES=1` runs a failed suite once more
+(used on GitHub, where runners are shared and sometimes slow - a pass on the retry is reported).
+
 ## On GitHub
 
-`.github/workflows/tests.yml` runs on every push and pull request: PHP syntax check, these
-tests on PHP 8.0, 8.2, 8.4 and 8.5, the translation check, a JavaScript syntax check, and
-`go vet` / `go test` for the desktop agent. The workflow can only read the repository and gets
-no secrets.
+`.github/workflows/tests.yml` runs on every push and pull request: PHP syntax check, the unit
+tests on PHP 8.0, 8.2, 8.4 and 8.5, the translation check, a JavaScript syntax check,
+`go vet` / `go test` for the desktop agent, and - once the unit tests have passed - the browser
+tests (with the Chrome that is installed on GitHub's runners). The workflow can only read the
+repository and gets no secrets.

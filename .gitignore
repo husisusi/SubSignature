@@ -7,3 +7,6 @@ private_data/*
 *.zip
 *.db
 *.log
+
+# Python caches (browser tests)
+__pycache__/

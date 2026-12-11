@@ -80,3 +80,33 @@ jobs:
 
       - name: Tests
         run: go test ./...
+
+  browser:
+    name: Browser tests
+    needs: php
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: sqlite3, mbstring, fileinfo, zip, openssl, sodium, dom, curl
+          coverage: none
+          tools: none
+
+      - name: Install Playwright (Python package only, the runner's Chrome is used)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet "playwright==1.63.0"
+
+      - name: Browser tests
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          T_RETRIES: '1'
+        run: '"$RUNNER_TEMP/venv/bin/python" tests/browser/run.py'
