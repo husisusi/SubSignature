@@ -919,7 +919,7 @@ $errorMessage = popFlash('error');
 
     /* ACTIVE / INACTIVE toggle of a row */
     .btn-active-toggle { background: var(--bg-white) !important; border: 1px solid var(--border-strong) !important; color: var(--success-text, #047857) !important; }
-    .btn-active-toggle.is-off { color: var(--text-faint) !important; }
+    .btn-active-toggle.is-off { color: var(--danger) !important; }
 
     /* BULK BAR + TAG MANAGER */
     .bulk-bar { display: none; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 15px; background: var(--info-bg); border-bottom: 1px solid var(--info-border); }
@@ -937,17 +937,7 @@ $errorMessage = popFlash('error');
 </head>
 <body>
 
-<aside class="sidebar">
-    <?php if (file_exists('includes/navbar.php')) include 'includes/navbar.php'; ?>
-    <div class="sidebar-footer">
-        <?= langSwitcher() ?>
-        <div class="user-profile">
-            <div class="avatar"><?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?></div>
-            <div class="user-info"><div><?php echo e($_SESSION['username']); ?></div><span><?= eRoleLabel() ?></span></div>
-        </div>
-        <a href="logout.php" class="btn-logout"><i class="fas fa-sign-out-alt"></i> <span><?= et('Sign Out') ?></span></a>
-    </div>
-</aside>
+<?php include __DIR__ . '/includes/sidebar.php'; ?>
 
 <main class="main-content">
     <header class="page-header">

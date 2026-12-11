@@ -100,11 +100,11 @@ ever talks to is Google's Gmail API - and only when you switch the Gmail connect
   *Hide when empty*, or let the *Template check* add the rules. By hand:
   `{{#PHONE}}Tel: {{PHONE}}<br>{{/PHONE}}` or `<tr data-if-filled="PHONE">`. All placeholders,
   fallbacks and examples: [docs/TEMPLATES.md](docs/TEMPLATES.md).
-* **Optional job title and phone (new in 2.0):** *Admin -> Configuration* decides whether job
+* **Optional job title and phone (new in 2.0):** *System -> Settings* decides whether job
   title and phone number must be filled in; the shipped templates leave out empty lines.
 * **Template editor** (WYSIWYG + code editor), image manager, template backup (ZIP).
 * **Company-wide placeholders** `{{COMPANY}}`, `{{WEBSITE}}`, `{{ADDRESS}}`, `{{DISCLAIMER}}`:
-  maintained once in Admin -> Configuration and filled into every signature.
+  maintained once in System -> Settings and filled into every signature.
 * **LDAP / Active Directory import** of signatures from directory data with selection in a
   preview, target user and template (import only, no accounts are created, no LDAP login); the
   whole LDAP configuration can be deleted with one button. See
@@ -124,17 +124,23 @@ ever talks to is Google's Gmail API - and only when you switch the Gmail connect
 * **18 languages** (English, Deutsch, Español, Français, Italiano, Português, Nederlands, Polski,
   Türkçe, Русский, Українська, العربية (RTL), हिन्दी, Bahasa Indonesia, 中文, 日本語, 한국어,
   Bosanski): one JSON file per language in `public_html/lang/`, automatic detection from the
-  browser, switcher in the sidebar and on the login page, per-user choice, system-wide default.
+  browser, switcher in the user menu and on the login page, per-user choice, system-wide default.
   See [Languages](#languages).
 * **Consistent messages:** green for success, red for errors, yellow for warnings - the same on
   every page, in light and dark mode.
-* **System status** panel (Admin -> Configuration): PHP version and extensions, writable
+* **System status** panel (System -> Settings): PHP version and extensions, writable
   directories, data directory outside the web root, secret key, installer leftovers, and the
   security switches (HTTPS enforced, API over plain HTTP, self-registration).
-* **Light, dark and system theme:** switch in the sidebar (or top right on the login page); the
+* **Light, dark and system theme:** switch in the user menu (or top right on the login page); the
   choice is remembered per browser, "system" follows the operating system. Signature previews
   always stay on white. Static files are versioned automatically (`?v=<mtime>`), so a new
   release shows up without clearing the browser cache.
+* **Clear navigation (new in 2.0):** the menu is grouped by task - *Signatures*, *Design*,
+  *Distribution*, *System* - and every group can be folded away. Pages that belong together share
+  one menu entry with tabs (*Templates*: overview, editor, backup; *Import & Export*: CSV, LDAP,
+  export). Profile, language, theme and sign out sit in the user menu at the bottom. The sidebar can
+  be narrowed to icons (remembered per browser); on phones it becomes a menu button. *System ->
+  Settings* has a search box that finds every setting, also on other pages (LDAP, Gmail, ...).
 * **Security by default:** CSRF protection, strict CSP, hardened sessions, brute-force
   protection, encrypted secrets, audit log. See [Security](#security).
 * **Self-hosted, SQLite:** no MySQL/PostgreSQL required.
@@ -197,13 +203,13 @@ Back up the whole `private_data/` directory **including `secret.key`**. The key 
 
 ## LDAP / Active Directory import
 
-**Admin → LDAP Import** creates **signatures** from directory data (name, role, email, phone) and assigns them to existing SubSignature users. It is an **import only**: **no user accounts are created** and directory users cannot log in with their directory password.
+**Import & Export → LDAP Import** creates **signatures** from directory data (name, role, email, phone) and assigns them to existing SubSignature users. It is an **import only**: **no user accounts are created** and directory users cannot log in with their directory password.
 
 Workflow: configure → *Test connection* → *Preview* → choose entries, target user, template and an optional tag → *Import selected*. A green **Import successful** summary (created / updated / unchanged / tagged) is shown afterwards. Nothing is written before you have reviewed the preview, and the import runs in a single database transaction.
 
 In the preview you can
 
-* **select exactly the entries** to import (checkboxes, filter by name or email, *Select all*, *Only new and changed*, *Select none*),
+* **select exactly the entries** to import - nothing is selected at first (checkboxes, filter by name or email, *Select all*, *Only new and changed*, *Deselect all*); before the import a confirmation shows how many signatures will be imported (new / to update / unchanged),
 * choose with a **dropdown** which SubSignature user receives the signatures: one specific user, or *Automatically by email address* (each signature goes to the active user with the same email address; entries without a matching user are skipped),
 * choose the **template** the new signatures use (default: the system default template),
 * optionally put a **tag** (existing or new) on every imported signature, so the batch can be found again under *All Signatures*,
@@ -274,20 +280,20 @@ If the PHP `ldap` extension is missing, the page shows a notice; the settings ca
 
 "Current version" means the exact HTML the API serves right now: as soon as you edit a signature - or its template, or the company details - every device turns **Out of date** until its next agent run fetches and applies the new version, then it turns green again. With one device the badge names its state, with several it counts them (*2/3 up to date*).
 
-Hover over the badge for a summary, or click it for a list of all devices with their state, last report time, agent version and message. Two settings under **Admin → Configuration**: the freshness window (default 6 hours) and after how many days a silent device is forgotten (default 30, e.g. a replaced laptop). Only agents with a token that has the `status:write` scope report - see below.
+Hover over the badge for a summary, or click it for a list of all devices with their state, last report time, agent version and message. Two settings under **System → Settings**: the freshness window (default 6 hours) and after how many days a silent device is forgotten (default 30, e.g. a replaced laptop). Only agents with a token that has the `status:write` scope report - see below.
 
 ## API for the desktop agent
 
 A **Go** agent for **Windows and Linux** (already built, see `subsignature-agent/` in the repository) fetches signatures from the server, installs them in Outlook and Thunderbird, and reports back whether each install succeeded. The server side:
 
-* Create a token under **Admin → API Tokens** with the scopes it needs: `signatures:read` to fetch signatures, `status:write` to push sync status (a token can have either, both, or be revoked independently of others). Optional expiry, revocable, only the hash is stored.
+* Create a token under **Distribution → API Tokens** with the scopes it needs: `signatures:read` to fetch signatures, `status:write` to push sync status (a token can have either, both, or be revoked independently of others). Optional expiry, revocable, only the hash is stored.
 * `GET /api/v1/signatures` returns rendered, sanitized HTML plus the raw fields (since 2.0 also `mobile`, `custom` and `active`), a plain-text variant and a hash for change detection; filters `username`, `email`, `updated_since`, paging.
 * **Inactive signatures** (2.0) are left out of every answer by default, so every client - also agents written before 2.0 - stops installing them. A client that understands them asks with `include_inactive=1` and gets them marked `"active": false` (the Domino agent 0.6.0 does this and leaves those mail files untouched). Older clients see an inactive signature like a deleted one: the desktop agent keeps the installed signature; the Domino agent 0.5.3 applies its `on_deleted` setting (default `keep`).
 * `POST /api/v1/status` lets the agent report per signature `ok`/`warn`/`error` plus the version it applied (`html_sha256`), per device (feeding the sync-status badge above) - a narrow write that can only store status rows, never signature content, and needs its own scope so a read-only token cannot be used to fake a status report.
 * HTTPS only, rate limited (separate limits for reading and for status reports), no session or cookie involved.
-* `GET /api/v1/signatures?images=meta|inline` and `GET /api/v1/images/{sha256}` deliver the images of a signature Base64-encoded, for clients that cannot download images themselves (e.g. HCL Notes/Domino). Images from **Manage Images** are always available; images on other servers only from hosts that the administrator lists under **Admin -> Configuration -> Image hosts for embedding** (https only, private and reserved addresses are refused).
+* `GET /api/v1/signatures?images=meta|inline` and `GET /api/v1/images/{sha256}` deliver the images of a signature Base64-encoded, for clients that cannot download images themselves (e.g. HCL Notes/Domino). Images from **Design -> Images** are always available; images on other servers only from hosts that the administrator lists under **System -> Settings -> Image hosts for embedding** (https only, private and reserved addresses are refused).
 * `GET /api/v1/signatures?notes=dxl` delivers each signature additionally as **HCL Notes rich text** (Domino XML) with the pictures embedded - ready to be imported into a Notes mail file's signature, where it keeps its tables, fonts, colours, links and pictures. The output is generated from scratch and checked against an allow-list, so it can never carry executable Notes content.
-* Every request is visible under **System Logs -> API Requests** (since 1.8.0): result, endpoint, token, client, IP and duration - and for refused requests the exact reason (no token, unknown, revoked or expired token). The token itself is never stored. Configurable under **Admin -> Configuration** (all requests / only errors / off, 1-365 days).
+* Every request is visible under **System Logs -> API Requests** (since 1.8.0): result, endpoint, token, client, IP and duration - and for refused requests the exact reason (no token, unknown, revoked or expired token). The token itself is never stored. Configurable under **System -> Settings** (all requests / only errors / off, 1-365 days).
 
 Full documentation with implementation notes for the agent: [docs/API.md](docs/API.md).
 
@@ -315,7 +321,7 @@ Notes uses for new mails, so tables, fonts, colours, links and pictures stay exa
 
 ## Gmail (Google Workspace)
 
-**Admin -> Gmail** (administrators only, beta) writes the SubSignature signatures into the
+**Distribution -> Gmail** (administrators only, beta) writes the SubSignature signatures into the
 Gmail "send as" settings of your Google Workspace users through the **Gmail API**. The connector
 is **off by default**; while it is off, SubSignature never contacts Google.
 
@@ -335,7 +341,7 @@ is **off by default**; while it is off, SubSignature never contacts Google.
 * Only the two Google endpoints (token and Gmail API) are contacted, over HTTPS with certificate
   verification and without redirects. Only Google Workspace accounts are supported (not private
   gmail.com addresses). Pictures embedded in a template (`data:`) are left out - Gmail does not
-  keep them; use pictures from *Manage Images*.
+  keep them; use pictures from *Design -> Images*.
 
 ## Microsoft 365 (Outlook on the web, new Outlook)
 
@@ -354,7 +360,7 @@ classic Outlook.
 
 ## Languages
 
-The interface language is chosen in this order: the user's saved choice (cookie / profile), the browser's `Accept-Language` header, the default language set by the administrator (Admin -> Configuration), English. Missing translations fall back to English, so a partly translated language never breaks a page. Arabic is rendered right-to-left.
+The interface language is chosen in this order: the user's saved choice (cookie / profile), the browser's `Accept-Language` header, the default language set by the administrator (System -> Settings), English. Missing translations fall back to English, so a partly translated language never breaks a page. Arabic is rendered right-to-left.
 
 Each language is a single file `public_html/lang/<code>.json` (`en`, `de`, `es`, `fr`, `it`, `pt`, `nl`, `pl`, `tr`, `ru`, `uk`, `ar`, `hi`, `id`, `zh`, `ja`, `ko` and `bs` = Bosanski). To add or improve a language see [docs/TRANSLATING.md](docs/TRANSLATING.md); a command line helper (`php tools/i18n.php`) creates, syncs and checks the files. The shipped translations are machine-quality and welcome a review by native speakers (pull requests are appreciated).
 
@@ -376,7 +382,7 @@ Each language is a single file `public_html/lang/<code>.json` (`en`, `de`, `es`,
 
 * **Administrator:** everything. Creates users and assigns roles; the last active administrator can never be demoted, deactivated or deleted.
 * **Technician:** runs the day-to-day tooling (templates, images, LDAP import, API tokens, rollout, all signatures) but cannot see or change users, roles, passwords, the system configuration or the logs. The role is assigned by an administrator under *Users -> Change role* or when creating a user; self-registration always creates a normal user.
-* **Self-registration** is off by default (since 1.9.0): accounts are created by an administrator. It can be switched on under *Admin -> Configuration*; the login page only shows the sign-up link while it is on.
+* **Self-registration** is off by default (since 1.9.0): accounts are created by an administrator. It can be switched on under *System -> Settings*; the login page only shows the sign-up link while it is on.
 * **User:** generates and manages their own signatures from the available templates, imports/exports their own data.
 
 Rights are enforced on the server for every page and every action (not only by hiding menu entries); the role is re-read from the database on every request, so a change takes effect immediately. A technician who opens an administrator page is redirected and the attempt is written to the audit log.

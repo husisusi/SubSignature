@@ -142,38 +142,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body>
 
-    <aside class="sidebar">
-
-        <?php 
-        // Safe Include Check
-        if (file_exists('includes/navbar.php')) {
-            include 'includes/navbar.php';
-        } else {
-            // Fallback Menu
-            echo '<nav class="nav-menu">
-                    <span class="nav-label">Menu</span>
-                    <a href="generator.php" class="nav-link"><i class="fas fa-home"></i> Home</a>
-                    <a href="logout.php" class="nav-link"><i class="fas fa-sign-out-alt"></i> Logout</a>
-                  </nav>';
-        }
-        ?>
-
-        <div class="sidebar-footer">
-        <?= langSwitcher() ?>
-            <div class="user-profile">
-                <div class="avatar">
-                    <?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?>
-                </div>
-                <div class="user-info">
-                    <div><?php echo e($_SESSION['username']); ?></div>
-                    <span><?= eRoleLabel() ?></span>
-                </div>
-            </div>
-            <a href="logout.php" class="btn-logout">
-                <i class="fas fa-sign-out-alt"></i> <span><?= et('Sign Out') ?></span>
-            </a>
-        </div>
-    </aside>
+    <?php include __DIR__ . '/includes/sidebar.php'; ?>
 
     <main class="main-content">
         

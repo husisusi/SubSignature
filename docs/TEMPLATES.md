@@ -1,7 +1,7 @@
 # Signature templates
 
 A template is an HTML file in `public_html/templates/` (`signature_*.html`), edited in
-**Admin -> Add/Edit Templates**. When a signature is rendered, SubSignature fills in the
+**Design -> Templates -> Editor**. When a signature is rendered, SubSignature fills in the
 placeholders, applies the "hide when empty" rules and sanitises the result. The desktop agent,
 the HCL Domino agent, the Gmail connector, the previews and *Copy signature* all get exactly the
 same result from the server.
@@ -17,12 +17,12 @@ same result from the server.
 | `{{PHONE_CLEAN}}` | Phone number, digits and `+` only - for `tel:` links | like `{{PHONE}}` |
 | `{{MOBILE}}` | Mobile number | yes (optional field) |
 | `{{MOBILE_CLEAN}}` | Mobile number for `tel:` links | yes |
-| `{{CUSTOM}}` | Free field; its label is set under *Admin -> Configuration* (e.g. department, pronouns) | yes |
-| `{{COMPANY}}` `{{WEBSITE}}` `{{ADDRESS}}` `{{DISCLAIMER}}` | Company-wide values from *Admin -> Configuration -> Company details* | when not configured |
+| `{{CUSTOM}}` | Free field; its label is set under *System -> Settings* (e.g. department, pronouns) | yes |
+| `{{COMPANY}}` `{{WEBSITE}}` `{{ADDRESS}}` `{{DISCLAIMER}}` | Company-wide values from *System -> Settings -> Company details* | when not configured |
 
 Values are always HTML-escaped. `{{ADDRESS}}` and `{{DISCLAIMER}}` keep their line breaks.
 
-**Required fields:** name and email are always required. Under *Admin -> Configuration ->
+**Required fields:** name and email are always required. Under *System -> Settings ->
 Company details -> Required fields* you decide whether job title and phone number must be filled
 in (generator, edit dialog, CSV import). Default: both required, as before 2.0. Signatures
 imported from LDAP may have an empty job title or phone in any case.
@@ -98,13 +98,13 @@ attribute itself never appears in the signature. Works on every element: `tr`, `
 
 ## Pictures
 
-* Upload pictures in **Manage Images** and use them as `img/...`. They work everywhere: desktop
+* Upload pictures in **Design -> Images** and use them as `img/...`. They work everywhere: desktop
   agent, HCL Notes (embedded), Gmail (linked through the public address, see `docs/GMAIL.md`).
 * Pictures on other servers only show in SubSignature's previews if their host is listed under
-  *Admin -> Configuration -> Image hosts for embedding* (https only); the same list decides which
+  *System -> Settings -> Image hosts for embedding* (https only); the same list decides which
   ones are embedded for HCL Notes.
 * Pictures stored inside the template as `data:` URIs are handed to the desktop agent and embedded
-  for HCL Notes, but Gmail does not keep them - prefer pictures from *Manage Images*.
+  for HCL Notes, but Gmail does not keep them - prefer pictures from *Design -> Images*.
 
 ## Tips for mail clients
 

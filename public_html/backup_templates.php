@@ -133,29 +133,14 @@ $count = count(listSignatureTemplates());
 </head>
 <body>
 
-<aside class="sidebar">
-    <?php include 'includes/navbar.php'; ?>
-    <div class="sidebar-footer">
-        <?= langSwitcher() ?>
-        <div class="user-profile">
-            <div class="avatar"><?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?></div>
-            <div class="user-info">
-                <div><?php echo e($_SESSION['username']); ?></div>
-                <span><?= eRoleLabel() ?></span>
-            </div>
-        </div>
-        <a href="logout.php" class="btn-logout"><i class="fas fa-sign-out-alt"></i> <span><?= et('Sign Out') ?></span></a>
-        <div style="text-align: center; margin-top: 0.75rem; font-size: 0.7rem; color: var(--text-faint);">
-            SubSignature <a href="about.php" style="color: inherit; text-decoration: none; font-weight: 600;">v<?php echo e(APP_VERSION); ?></a>
-        </div>
-    </div>
-</aside>
+<?php include __DIR__ . '/includes/sidebar.php'; ?>
 
 <main class="main-content">
     <header class="page-header">
         <h2><?= et('Backup System') ?></h2>
         <p><?= et('Manage and secure your template data.') ?></p>
     </header>
+    <?= subsigSectionTabs('templates') ?>
 
     <div class="card" style="max-width: 700px; margin: 0 auto; overflow: hidden; padding: 0;">
         

@@ -41,13 +41,13 @@ Only two addresses are ever contacted, over HTTPS with certificate verification:
 
 It can take a while until the delegation is active (usually minutes).
 
-### 3. SubSignature (Admin -> Gmail)
+### 3. SubSignature (Distribution -> Gmail)
 
 1. **Upload the key file.** It is checked, stored encrypted and never shown again. Only the
    client e-mail address, the client ID and the private key are used.
 2. **Allowed Google Workspace domains:** one per line, e.g. `example.com`.
 3. **Public address of SubSignature (for pictures):** Gmail loads signature pictures from the
-   internet. Pictures from *Manage Images* are linked with this https address, e.g.
+   internet. Pictures from *Design -> Images* are linked with this https address, e.g.
    `https://signatures.example.com/`. It must be reachable from the internet (at least the
    `img/` directory). Without it, such pictures are left out.
 4. Switch the connector on and save.
@@ -79,7 +79,7 @@ Example crontab entry (hourly):
 17 * * * * www-data php /var/www/subsignature/tools/gmail_sync.php --apply > /dev/null
 ```
 
-Set *Admin -> Configuration -> Agent sync freshness window* longer than the interval, so the
+Set *System -> Settings -> Agent sync freshness window* longer than the interval, so the
 badges stay green between runs.
 
 ## Templates for Gmail
@@ -87,7 +87,7 @@ badges stay green between runs.
 * Gmail cleans up the HTML of a signature (no scripts, limited CSS) and allows at most
   10,000 characters. Comments and `<meta>` tags are removed by SubSignature before sending.
 * **Pictures stored inside the template (`data:` URIs) are left out** - Gmail does not keep
-  them. Upload pictures in *Manage Images* and use those.
+  them. Upload pictures in *Design -> Images* and use those.
 * Pictures on other https servers are kept as they are.
 
 ## Security notes

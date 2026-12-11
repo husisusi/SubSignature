@@ -1,107 +1,129 @@
 <?php
-// Shared sidebar navigation. Administrators and technicians see the tooling;
-// Users, System Configuration and System Logs are shown to administrators only.
-$current_page = basename($_SERVER['PHP_SELF']);
+// Sidebar navigation: brand and the grouped, collapsible menu.
+// Included by includes/sidebar.php inside a function, so nothing here leaks
+// into the page's variables.
+//
+// Showing or hiding a link is presentation only: every page checks the
+// permissions itself on the server (requireLogin / requireStaff / requireAdmin).
+
+// Only as part of a page: never served on its own (defence in depth, the web
+// server configuration already blocks includes/).
+if (!defined('SUBSIG_BOOTSTRAPPED')) {
+    http_response_code(404);
+    exit;
+}
+
+$navCurrentPage = basename((string)($_SERVER['PHP_SELF'] ?? ''));
+
+// One level of groups. 'pages' = the pages on which an item counts as active
+// (several pages of one section, see subsigSectionTabs() in includes/sidebar.php).
+$navGroups = [
+    [
+        'id'    => 'signatures',
+        'label' => t('Signatures'),
+        'show'  => true,
+        'items' => [
+            ['href' => 'generator.php', 'icon' => 'fas fa-pen-nib', 'label' => t('Generator'),
+             'pages' => ['generator.php']],
+            ['href' => 'all_signatures.php', 'icon' => 'fas fa-signature', 'label' => t('All Signatures'),
+             'pages' => ['all_signatures.php']],
+            ['href' => 'csv_import.php', 'icon' => 'fas fa-right-left', 'label' => t('Import & Export'),
+             'pages' => ['csv_import.php', 'process_import.php', 'admin_ldap.php', 'export_signatures.php']],
+        ],
+    ],
+    [
+        'id'    => 'templates',
+        'label' => t('Design'),
+        'show'  => isStaff(),
+        'items' => [
+            ['href' => 'admin_templates.php', 'icon' => 'fas fa-layer-group', 'label' => t('Templates'),
+             'pages' => ['admin_templates.php', 'template_editor.php', 'backup_templates.php']],
+            ['href' => 'admin_images.php', 'icon' => 'fas fa-images', 'label' => t('Images'),
+             'pages' => ['admin_images.php']],
+        ],
+    ],
+    [
+        'id'    => 'distribution',
+        'label' => t('Distribution'),
+        'show'  => isStaff(),
+        'items' => [
+            ['href' => 'admin_api.php', 'icon' => 'fas fa-plug', 'label' => t('API Tokens'),
+             'pages' => ['admin_api.php']],
+            ['href' => 'admin_gmail.php', 'icon' => 'fab fa-google', 'label' => t('Gmail'),
+             'pages' => ['admin_gmail.php'], 'admin' => true],
+        ],
+    ],
+    [
+        'id'    => 'system',
+        'label' => t('System'),
+        'show'  => isAdmin(),
+        'items' => [
+            ['href' => 'admin_users.php', 'icon' => 'fas fa-users', 'label' => t('Users'),
+             'pages' => ['admin_users.php', 'register.php']],
+            ['href' => 'admin_config.php', 'icon' => 'fas fa-cog', 'label' => t('Settings'),
+             'pages' => ['admin_config.php']],
+            ['href' => 'admin_logs.php', 'icon' => 'fas fa-history', 'label' => t('System Logs'),
+             'pages' => ['admin_logs.php']],
+        ],
+    ],
+];
 ?>
+<div class="sidebar-top">
+    <button type="button" class="nav-mobile-toggle" aria-expanded="false" aria-controls="appNav"
+            aria-label="<?= et('Menu') ?>" title="<?= et('Menu') ?>">
+        <i class="fas fa-bars" aria-hidden="true"></i>
+    </button>
+    <a href="generator.php" class="brand">
+        <img src="img/subsig.svg" alt="SubSignature Logo" class="brand-logo">
+        <span class="brand-text">
+            <span class="brand-name">SubSignature</span>
+            <span class="brand-by">by Husisusi</span>
+        </span>
+    </a>
+</div>
 
-<a href="generator.php" class="brand" style="display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; margin-bottom: 2rem; padding: 0 0.5rem;">
-    
-    <img src="img/subsig.svg" alt="SubSignature Logo" style="height: 40px; width: auto; object-fit: contain;">
-    
-    <div style="display: flex; flex-direction: column; line-height: 1;">
-        <span style="font-size: 1.4rem; font-weight: 700; color: var(--text-main);">SubSignature</span>
-        <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 500; margin-left: 2px;">by Husisusi</span>
+<nav class="nav-menu" id="appNav" aria-label="<?= et('Main navigation') ?>">
+<?php foreach ($navGroups as $navGroup): ?>
+    <?php
+    if (!$navGroup['show']) {
+        continue;
+    }
+    $navItems = [];
+    foreach ($navGroup['items'] as $navItem) {
+        if (!empty($navItem['admin']) && !isAdmin()) {
+            continue;
+        }
+        if (!is_file(APP_ROOT . '/' . $navItem['href'])) {
+            continue;
+        }
+        $navItems[] = $navItem;
+    }
+    if (!$navItems) {
+        continue;
+    }
+    $navGroupActive = false;
+    foreach ($navItems as $navItem) {
+        if (in_array($navCurrentPage, $navItem['pages'], true)) {
+            $navGroupActive = true;
+        }
+    }
+    $navGroupId = 'nav-group-' . $navGroup['id'];
+    ?>
+    <div class="nav-group<?= $navGroupActive ? ' has-active is-open' : '' ?>" data-group="<?= e($navGroup['id']) ?>">
+        <button type="button" class="nav-group-toggle" id="<?= e($navGroupId) ?>-label"
+                aria-expanded="true" aria-controls="<?= e($navGroupId) ?>">
+            <span class="nav-group-title"><?= e($navGroup['label']) ?></span>
+            <i class="fas fa-chevron-down nav-group-chevron" aria-hidden="true"></i>
+        </button>
+        <div class="nav-group-items" id="<?= e($navGroupId) ?>" role="group" aria-labelledby="<?= e($navGroupId) ?>-label">
+            <?php foreach ($navItems as $navItem): ?>
+                <?php $navActive = in_array($navCurrentPage, $navItem['pages'], true); ?>
+                <a href="<?= e($navItem['href']) ?>" class="nav-link<?= $navActive ? ' active' : '' ?>"<?= $navActive ? ' aria-current="page"' : '' ?> data-label="<?= e($navItem['label']) ?>">
+                    <i class="<?= e($navItem['icon']) ?>" aria-hidden="true"></i>
+                    <span class="nav-text"><?= e($navItem['label']) ?></span>
+                </a>
+            <?php endforeach; ?>
+        </div>
     </div>
-</a>
-
-<nav class="nav-menu">
-    <span class="nav-label" style="font-weight: 800; color: var(--text-main);"><?= et('Main') ?></span>
-    
-    <a href="generator.php" class="nav-link <?php echo ($current_page == 'generator.php') ? 'active' : ''; ?>">
-        <i class="fas fa-pen-nib"></i> <span><?= et('Generator') ?></span>
-    </a>
-    
-    <a href="all_signatures.php" class="nav-link <?php echo ($current_page == 'all_signatures.php') ? 'active' : ''; ?>">
-        <i class="fas fa-signature"></i> <span><?= et('All Signatures') ?></span>
-    </a>
-
-    <span class="nav-label" style="font-weight: 800; color: var(--text-main);"><?= et('Data') ?></span>
-    
-    <a href="csv_import.php" class="nav-link <?php echo ($current_page == 'csv_import.php') ? 'active' : ''; ?>">
-        <i class="fas fa-file-import"></i> <span><?= et('Import') ?></span>
-    </a>
-    
-    <a href="export_signatures.php" class="nav-link <?php echo ($current_page == 'export_signatures.php') ? 'active' : ''; ?>">
-        <i class="fas fa-file-export"></i> <span><?= et('Export') ?></span>
-    </a>
-
-    <?php if (isStaff()): ?>
-    <span class="nav-label" style="font-weight: 800; color: var(--text-main);"><?= isAdmin() ? et('Admin') : et('Technician') ?></span>
-    
-    <a href="template_editor.php" class="nav-link <?php echo ($current_page == 'template_editor.php') ? 'active' : ''; ?>">
-        <i class="fas fa-code"></i> <span><?= et('Add/Edit Templates') ?></span>
-    </a>
-    
-    <?php if(file_exists('admin_templates.php')): ?>
-    <a href="admin_templates.php" class="nav-link <?php echo ($current_page == 'admin_templates.php') ? 'active' : ''; ?>">
-        <i class="fas fa-layer-group"></i> <span><?= et('Manage Templates') ?></span>
-    </a>
-
-    <?php endif; ?>
-
-    <?php if(file_exists('admin_images.php')): ?>
-    <a href="admin_images.php" class="nav-link <?php echo ($current_page == 'admin_images.php') ? 'active' : ''; ?>">
-        <i class="fas fa-images"></i> <span><?= et('Manage Images') ?></span>
-    </a>
-
-    <?php endif; ?>
-    
-    <?php if(file_exists('backup_templates.php')): ?>
-    <a href="backup_templates.php" class="nav-link <?php echo ($current_page == 'backup_templates.php') ? 'active' : ''; ?>">
-        <i class="fas fa-file-zipper"></i> <span><?= et('Backup Templates') ?></span>
-    </a>
-    <?php endif; ?>
-    
-    <a href="admin_ldap.php" class="nav-link <?php echo ($current_page == 'admin_ldap.php') ? 'active' : ''; ?>">
-        <i class="fas fa-sitemap"></i> <span><?= et('LDAP Import') ?></span>
-    </a>
-
-    <a href="admin_api.php" class="nav-link <?php echo ($current_page == 'admin_api.php') ? 'active' : ''; ?>">
-        <i class="fas fa-plug"></i> <span><?= et('API Tokens') ?></span>
-    </a>
-
-    <?php if (isAdmin()): ?>
-    <a href="admin_users.php" class="nav-link <?php echo ($current_page == 'admin_users.php') ? 'active' : ''; ?>">
-        <i class="fas fa-users"></i> <span><?= et('Users') ?></span>
-    </a>
-
-    <a href="admin_config.php" class="nav-link <?php echo ($current_page == 'admin_config.php') ? 'active' : ''; ?>">
-        <i class="fas fa-cog"></i> <span><?= et('System Configuration') ?></span>
-    </a>
-
-    <a href="admin_gmail.php" class="nav-link <?php echo ($current_page == 'admin_gmail.php') ? 'active' : ''; ?>">
-        <i class="fab fa-google"></i> <span><?= et('Gmail') ?></span>
-    </a>
-
-    <a href="admin_logs.php" class="nav-link <?php echo ($current_page == 'admin_logs.php') ? 'active' : ''; ?>">
-        <i class="fas fa-history"></i> <span><?= et('System Logs') ?></span>
-    </a>
-    <?php endif; ?>
-
-    <?php endif; ?>
-
-    <span class="nav-label" style="font-weight: 800; color: var(--text-main);"><?= et('Account') ?></span>
-    
-    <a href="profile.php" class="nav-link <?php echo ($current_page == 'profile.php') ? 'active' : ''; ?>">
-        <i class="fas fa-user-cog"></i> <span><?= et('Profile') ?></span>
-    </a>
-
-    <a href="change_password.php" class="nav-link <?php echo ($current_page == 'change_password.php') ? 'active' : ''; ?>">
-        <i class="fas fa-key"></i> <span><?= et('Change Password') ?></span>
-    </a>
-
-    <a href="about.php" class="nav-link <?php echo ($current_page == 'about.php') ? 'active' : ''; ?>">
-        <i class="fas fa-info-circle"></i> <span><?= et('About') ?></span>
-    </a>
-
+<?php endforeach; ?>
 </nav>

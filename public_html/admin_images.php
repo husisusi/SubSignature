@@ -219,21 +219,7 @@ if ($image_files) {
 </head>
 <body>
 
-    <aside class="sidebar">
-        <?php include 'includes/navbar.php'; ?>
-        
-        <div class="sidebar-footer">
-        <?= langSwitcher() ?>
-            <div class="user-profile">
-                <div class="avatar"><?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?></div>
-                <div class="user-info">
-                    <div><?php echo e($_SESSION['username'] ?? 'Admin'); ?></div>
-                    <span><?= eRoleLabel() ?></span>
-                </div>
-            </div>
-            <a href="logout.php" class="btn-logout"><i class="fas fa-sign-out-alt"></i> <span><?= et('Sign Out') ?></span></a>
-        </div>
-    </aside>
+    <?php include __DIR__ . '/includes/sidebar.php'; ?>
 
     <main class="main-content">
         
@@ -322,7 +308,7 @@ if ($image_files) {
         <div class="modal-box">
             <span class="modal-close" onclick="closeImportModal()">&times;</span>
             <div class="modal-header">
-                <h3><i class="fas fa-cloud-upload-alt" style="color:var(--primary);"></i> <?= et('Upload Images') ?></h3>
+                <h3 id="images-upload" class="settings-anchor"><i class="fas fa-cloud-upload-alt" style="color:var(--primary);"></i> <?= et('Upload Images') ?></h3>
                 <p style="color:var(--text-muted); font-size:0.9rem; margin-top:0.5rem;">
                     <?= eth('Allowed: {types} (Max 5MB)', ['types' => '<code>.jpg, .jpeg, .png, .gif, .webp</code>']) ?>
                 </p>

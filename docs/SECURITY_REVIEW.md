@@ -1,4 +1,4 @@
-# SubSignature - Security Review (release 1.5.0, updated up to 2.0.0-beta.1)
+# SubSignature - Security Review (release 1.5.0, updated up to 2.0.0-beta.4)
 
 The findings and role analysis below cover the code base as of 1.5.0. The 1.6.0 additions
 (single-signature editing, the sync-status badge and its `POST /api/v1/status` endpoint,
@@ -183,7 +183,7 @@ A full review of the PHP code (all pages, includes and the API) for vulnerabilit
 | 2 | Medium | **Log flooding:** an anonymous client could create one audit row per request (invalid CSRF token on the login form, blocked login) and one API log row per pre-auth refusal (unknown endpoint, plain HTTP, wrong method) - filling the disk or pushing real entries out of the API log (bounded by `API_LOG_MAX_ROWS`). | `CSRF_FAILED`, `RATE_LIMIT_EXCEEDED` and `ACCOUNT_LOCKED` are stored at most once per minute per IP; API refusals without a checked token likewise (per IP and reason), as 429 answers already were. |
 | 3 | Medium | All Signatures *Delete All* deleted whatever the request's scope said; with the new default scope (all users) a stale page or a crafted request could delete more than the user had confirmed. | The form sends the confirmed count; the server recounts the same scope and deletes nothing on a mismatch. Explicit "ALL users" confirmation without user selection or filter. |
 | 4 | Low | Usernames and email addresses were unique only case-sensitively ("Admin" next to "admin": look-alike accounts). | Registration and profile changes compare case-insensitively. |
-| 5 | Low | *Manage Images* displayed `?message=` / `?error=` from the URL as page messages (text injection for phishing-style messages; arrays caused an error page). | Removed; messages only come from the session (flash). |
+| 5 | Low | *Design -> Images* displayed `?message=` / `?error=` from the URL as page messages (text injection for phishing-style messages; arrays caused an error page). | Removed; messages only come from the session (flash). |
 | 6 | Low | Array parameters (`?user_id[]=`, `?edit[]=`) caused type errors (HTTP 500 and log noise). | Type checks before use. |
 | 7 | Low | Template Editor saved templates that were not valid UTF-8 (the import already refused them). | Refused with a message. |
 | 8 | Info | Renaming/setting the default template was not audited; renaming/deleting the LDAP default template left a dangling setting. | Audit events `TEMPLATE_RENAMED`, `TEMPLATE_DEFAULT_SET`; the LDAP template setting follows the rename and is reset on delete. |
@@ -234,6 +234,15 @@ JWT signature and claims verified).
 **Copy signature**
 
 * Runs only in the browser: the already rendered HTML is sanitised again, relative addresses are made absolute against the page itself, and the result goes to the local clipboard - nothing is sent anywhere.
+
+## 2.0.0-beta.4: navigation (design only)
+
+* One shared sidebar (`includes/sidebar.php`) replaces 19 copies. Hiding a menu entry or tab is presentation only; every page still calls `requireLogin()` / `requireStaff()` / `requireAdmin()` itself - tested: technicians and users who open the admin pages directly are still redirected.
+* All menu texts are escaped (`e()`); the sidebar code runs inside a function, so it cannot overwrite variables of the page.
+* `js/nav.js` and `js/settings-search.js` are same-origin files, use DOM methods only (no HTML strings, no `eval`, no inline handlers) and send nothing anywhere.
+* localStorage holds only two layout values (`subsig-sidebar`, `subsig-nav-closed`). Both are checked against fixed patterns (`collapsed` / `[a-z]{1,20}` group ids) before they are used as attributes on `<html>`; anything else is ignored - tested with injected markup.
+* The settings search filters links that are already on the page; the typed text is never inserted as HTML and never sent to the server.
+* Without JavaScript every link, the user menu and sign out stay reachable.
 
 ## Residual risks and recommendations
 

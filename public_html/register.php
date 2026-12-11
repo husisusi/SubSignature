@@ -197,24 +197,7 @@ $csrf_token = generateCSRFToken();
 <body class="<?php echo $admin_create ? '' : 'register-body'; ?>">
 
     <?php if ($admin_create): ?>
-        <aside class="sidebar">
-            <?php include 'includes/navbar.php'; ?>
-            <div class="sidebar-footer">
-        <?= langSwitcher() ?>
-                <div class="user-profile">
-                    <div class="avatar">
-                        <?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?>
-                    </div>
-                    <div class="user-info">
-                        <div><?php echo e($_SESSION['username']); ?></div>
-                        <span><?= et('Administrator') ?></span>
-                    </div>
-                </div>
-                <a href="logout.php" class="btn-logout">
-                    <i class="fas fa-sign-out-alt"></i> <span><?= et('Sign Out') ?></span>
-                </a>
-            </div>
-        </aside>
+        <?php include __DIR__ . '/includes/sidebar.php'; ?>
 
         <main class="main-content">
             <header class="page-header">

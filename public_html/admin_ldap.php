@@ -86,13 +86,8 @@ function ldapBuildView(LdapImporter $importer, array $stored, array $in, array $
     $applyTemplate = ($in['apply_template'] ?? '0') === '1';
 
     $ev = $importer->evaluate($stored['rows'], $target, $template, $applyTemplate);
-    if ($selection === null) { // default: everything that would change something
+    if ($selection === null) { // default: nothing selected - the administrator chooses explicitly
         $selection = [];
-        foreach ($ev['rows'] as $r) {
-            if ($r['action'] === LdapImporter::ACTION_CREATE || $r['action'] === LdapImporter::ACTION_UPDATE) {
-                $selection[] = $r['idx'];
-            }
-        }
     }
     return [
         'rows' => $ev['rows'], 'counts' => $ev['counts'], 'truncated' => !empty($stored['truncated']),
@@ -278,26 +273,14 @@ $presetsJson = json_encode(LdapConfig::PRESETS, JSON_HEX_TAG | JSON_HEX_AMP | JS
 </head>
 <body>
 
-    <aside class="sidebar">
-        <?php include 'includes/navbar.php'; ?>
-        <div class="sidebar-footer">
-        <?= langSwitcher() ?>
-            <div class="user-profile">
-                <div class="avatar"><?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?></div>
-                <div class="user-info">
-                    <div><?php echo e($_SESSION['username']); ?></div>
-                    <span><?= eRoleLabel() ?></span>
-                </div>
-            </div>
-            <a href="logout.php" class="btn-logout"><i class="fas fa-sign-out-alt"></i> <span><?= et('Sign Out') ?></span></a>
-        </div>
-    </aside>
+    <?php include __DIR__ . '/includes/sidebar.php'; ?>
 
     <main class="main-content">
         <header class="page-header">
             <h2><?= et('LDAP / Active Directory Import') ?></h2>
             <p><?= et('Create signatures from your directory data (name, role, email, phone) and assign them to a user. No user accounts are created.') ?></p>
         </header>
+        <?= subsigSectionTabs('transfer') ?>
 
         <?php if ($importResult !== null): ?>
             <div class="import-success" role="status">
@@ -378,7 +361,7 @@ $presetsJson = json_encode(LdapConfig::PRESETS, JSON_HEX_TAG | JSON_HEX_AMP | JS
                         <input type="search" id="planFilter" class="form-input" style="max-width:260px;" placeholder="<?= et('Filter by name or email') ?>" autocomplete="off">
                         <button type="button" class="btn btn-secondary btn-sm" data-select="all"><?= et('Select all') ?></button>
                         <button type="button" class="btn btn-secondary btn-sm" data-select="changes"><?= et('Only new and changed') ?></button>
-                        <button type="button" class="btn btn-secondary btn-sm" data-select="none"><?= et('Select none') ?></button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-select="none"><?= et('Deselect all') ?></button>
                         <span class="form-hint" id="selectedCount" style="margin:0 0 0 auto;"></span>
                     </div>
 
@@ -412,8 +395,7 @@ $presetsJson = json_encode(LdapConfig::PRESETS, JSON_HEX_TAG | JSON_HEX_AMP | JS
                     </div>
 
                     <div class="actions-row">
-                        <button type="submit" name="action" value="apply" class="btn btn-primary" id="applyBtn"
-                                data-confirm="<?= et('Import the selected signatures now?') ?>"><i class="fas fa-check"></i> <?= et('Import selected') ?></button>
+                        <button type="submit" name="action" value="apply" class="btn btn-primary" id="applyBtn" disabled><i class="fas fa-check"></i> <?= et('Import selected') ?></button>
                         <button type="submit" name="action" value="retarget" class="btn btn-secondary"><i class="fas fa-sync-alt"></i> <?= et('Update preview') ?></button>
                         <button type="submit" name="action" value="cancel" class="btn btn-secondary"><?= et('Cancel') ?></button>
                     </div>
@@ -427,7 +409,7 @@ $presetsJson = json_encode(LdapConfig::PRESETS, JSON_HEX_TAG | JSON_HEX_AMP | JS
 
             <div class="config-grid">
                 <section class="config-card">
-                    <h3><i class="fas fa-network-wired"></i> <?= et('Connection') ?></h3>
+                    <h3 id="ldap-connection" class="settings-anchor"><i class="fas fa-network-wired"></i> <?= et('Connection') ?></h3>
 
                     <div class="form-group-grid">
                         <div>
@@ -494,7 +476,7 @@ $presetsJson = json_encode(LdapConfig::PRESETS, JSON_HEX_TAG | JSON_HEX_AMP | JS
                 </section>
 
                 <section class="config-card">
-                    <h3><i class="fas fa-filter"></i> <?= et('Search & attribute mapping') ?></h3>
+                    <h3 id="ldap-mapping" class="settings-anchor"><i class="fas fa-filter"></i> <?= et('Search & attribute mapping') ?></h3>
 
                     <div style="margin-bottom:1rem;">
                         <label class="form-label" for="user_filter"><?= et('User filter') ?></label>
@@ -541,7 +523,7 @@ $presetsJson = json_encode(LdapConfig::PRESETS, JSON_HEX_TAG | JSON_HEX_AMP | JS
                 </section>
 
                 <section class="config-card">
-                    <h3><i class="fas fa-sliders-h"></i> <?= et('Import options') ?></h3>
+                    <h3 id="ldap-options" class="settings-anchor"><i class="fas fa-sliders-h"></i> <?= et('Import options') ?></h3>
 
                     <div class="config-item">
                         <div>
@@ -621,16 +603,28 @@ $presetsJson = json_encode(LdapConfig::PRESETS, JSON_HEX_TAG | JSON_HEX_AMP | JS
                 var counter = document.getElementById('selectedCount');
                 var field = document.getElementById('selectedField');
                 var tplLabel = <?= tj('{selected} of {total} selected') ?>;
+                var tplConfirm = <?= tj('Import {count} signatures now?') ?>;
+                var tplConfirmDetail = <?= tj('New: {new}, to update: {update}, unchanged: {unchanged}') ?>;
+                var applyBtn = document.getElementById('applyBtn');
+                var picked = { total: 0, create: 0, update: 0, unchanged: 0 };
 
                 function checks() { return rows.map(function (r) { return r.querySelector('.row-check'); }); }
                 function refresh() {
                     var n = 0, ids = [];
+                    picked = { total: 0, create: 0, update: 0, unchanged: 0 };
                     rows.forEach(function (r) {
                         var c = r.querySelector('.row-check');
-                        if (c && c.checked && !c.disabled) { n++; ids.push(r.getAttribute('data-idx')); }
+                        if (c && c.checked && !c.disabled) {
+                            n++; ids.push(r.getAttribute('data-idx'));
+                            var a = r.getAttribute('data-action');
+                            if (picked.hasOwnProperty(a)) { picked[a]++; }
+                        }
                     });
+                    picked.total = n;
                     field.value = ids.join(',');
                     counter.textContent = tplLabel.replace('{selected}', n).replace('{total}', rows.length);
+                    // Nothing selected: nothing to import.
+                    applyBtn.disabled = n === 0;
                 }
                 function visible(r) { return r.style.display !== 'none'; }
 
@@ -666,6 +660,15 @@ $presetsJson = json_encode(LdapConfig::PRESETS, JSON_HEX_TAG | JSON_HEX_AMP | JS
                     });
                 });
                 planForm.addEventListener('submit', refresh);
+                // Confirmation with the exact number of signatures that will be imported
+                // (rows hidden by the filter are counted too - they are imported as well).
+                applyBtn.addEventListener('click', function (event) {
+                    refresh();
+                    var msg = tplConfirm.replace('{count}', picked.total) + '\n\n'
+                        + tplConfirmDetail.replace('{new}', picked.create).replace('{update}', picked.update)
+                            .replace('{unchanged}', picked.unchanged);
+                    if (picked.total === 0 || !window.confirm(msg)) { event.preventDefault(); }
+                });
                 refresh();
 
                 // Sortable columns (client side; row selection is tied to data-idx and survives sorting).

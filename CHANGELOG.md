@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.0.0-beta.4
+
+Design only: no change to the database, the API, the clients or any permission.
+
+### New
+- **Grouped menu.** The sidebar is ordered by task: *Signatures* (Generator, All Signatures, Import & Export), *Design* (Templates, Images), *Distribution* (API Tokens, Gmail) and *System* (Users, Settings, System Logs). The 17 menu entries became 10, profile / password / about moved to the user menu; technicians and users see only their groups, as before.
+- **Foldable groups.** A click on a group heading folds it away; the choice is remembered per browser. The group of the current page always opens. Screen readers are told the state (`aria-expanded`), the current page is marked (`aria-current`).
+- **Tabs for pages that belong together.** *Templates*: Overview, Editor, Backup. *Import & Export*: CSV Import, LDAP Import (administrators and technicians), Export. The pages and their addresses stay the same - bookmarks keep working.
+- **User menu** at the bottom of the sidebar: profile, change password, about, language, colour theme and sign out in one place. Closes with Escape or a click outside.
+- **Narrow sidebar:** the button next to the version number reduces the sidebar to icons (with tooltips); remembered per browser. Between 769 and 1024 px wide the sidebar is narrow automatically, as before.
+- **Phones:** a menu button opens the navigation (before, there was no menu on small screens). Pages with wide forms or tables no longer run off the screen.
+- **Settings search** on *System -> Settings*: type a word (e.g. *smtp*, *ldap*, *required*) and jump straight to the setting - also to settings on other pages (LDAP, Gmail, API tokens, images, users). Quick links to the sections below the search box.
+
+### Notes
+- Without JavaScript everything stays reachable: all groups are open and the user menu is shown in the footer.
+- Stored in the browser: only the layout (which groups are folded, narrow sidebar) - nothing about users or data. Unknown values are ignored.
+- New files: `includes/sidebar.php` (sidebar and tabs for all pages), `js/nav.js`, `includes/settings_index.php`, `js/settings-search.js`. No external files, no inline scripts added.
+
+## 2.0.0-beta.3
+
+### Changed
+- **LDAP import: nothing is selected in the preview any more** - the administrator ticks the entries to import (or uses *Select all* / *Only new and changed*). Before, all new and changed entries were preselected. *Select none* is now called *Deselect all*.
+- **LDAP import: the confirmation shows the number** of signatures that will be imported, split into new, to update and unchanged - entries hidden by the filter are counted too, because they are imported as well. *Import selected* stays disabled while nothing is selected.
+- All Signatures: the switch of an **inactive signature is red** (active stays green).
+
 ## 2.0.0-beta.2
 
 ### New

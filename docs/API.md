@@ -181,9 +181,9 @@ Where images may come from:
 
 | Source in the template | Delivered |
 |---|---|
-| The image folder of SubSignature (**Manage Images**): `img/logo.png`, `/img/logo.png` or an absolute URL of this server | Always |
+| The image folder of SubSignature (**Design -> Images**): `img/logo.png`, `/img/logo.png` or an absolute URL of this server | Always |
 | `data:image/...;base64,...` | Always |
-| `https://` URL on another server | Only if the host is listed under **Admin -> Configuration -> Image hosts for embedding** (empty by default). Fetched by the server over https without redirects or proxy (timeouts 3 s / 8 s), only if every address of the host is public, cached for 24 hours (failures for 10 minutes); at most 3 new fetches per request. |
+| `https://` URL on another server | Only if the host is listed under **System -> Settings -> Image hosts for embedding** (empty by default). Fetched by the server over https without redirects or proxy (timeouts 3 s / 8 s), only if every address of the host is public, cached for 24 hours (failures for 10 minutes); at most 3 new fetches per request. |
 | `http://` URL, other ports, user names in the URL | Never |
 
 ### HCL Notes rich text
@@ -321,7 +321,7 @@ only), so you can see which clients use the API, with which token and with what 
 * For refused requests the log shows the exact reason - no token, unknown token, revoked token,
   expired token - while the client still only receives the generic `unauthorized` shown above.
 * A client that keeps getting `429` is recorded at most once per minute and reason. The same applies (since 1.9.0) to requests refused before a token was checked - unknown endpoint, plain HTTP, wrong method - per client address and reason, so anonymous requests cannot flood the log.
-* **Admin -> Configuration -> API request log:** all requests (default), only errors, or off;
+* **System -> Settings -> API request log:** all requests (default), only errors, or off;
   retention 1-365 days (default 30), and never more than 200,000 rows.
 
 Tip for client authors: send a meaningful `User-Agent` (for example `my-sync-script/1.2`) and

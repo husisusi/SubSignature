@@ -184,20 +184,7 @@ $technician_users = array_filter($users, function ($u) { return $u['role'] === R
     </style>
 </head>
 <body>
-    <aside class="sidebar">
-        <?php include 'includes/navbar.php'; ?>
-        <div class="sidebar-footer">
-        <?= langSwitcher() ?>
-            <div class="user-profile">
-                <div class="avatar"><?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?></div>
-                <div class="user-info">
-                    <div><?php echo e($_SESSION['username']); ?></div>
-                    <span><?= et('Administrator') ?></span>
-                </div>
-            </div>
-            <a href="logout.php" class="btn-logout"><i class="fas fa-sign-out-alt"></i> <span><?= et('Sign Out') ?></span></a>
-        </div>
-    </aside>
+    <?php include __DIR__ . '/includes/sidebar.php'; ?>
 
     <main class="main-content">
         <div class="page-header-actions">

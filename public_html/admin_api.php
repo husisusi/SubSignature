@@ -109,20 +109,7 @@ $api_url = $scheme . '://' . $host . $basePath . '/api/v1/';
 </head>
 <body>
 
-    <aside class="sidebar">
-        <?php include 'includes/navbar.php'; ?>
-        <div class="sidebar-footer">
-        <?= langSwitcher() ?>
-            <div class="user-profile">
-                <div class="avatar"><?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?></div>
-                <div class="user-info">
-                    <div><?php echo e($_SESSION['username']); ?></div>
-                    <span><?= eRoleLabel() ?></span>
-                </div>
-            </div>
-            <a href="logout.php" class="btn-logout"><i class="fas fa-sign-out-alt"></i> <span><?= et('Sign Out') ?></span></a>
-        </div>
-    </aside>
+    <?php include __DIR__ . '/includes/sidebar.php'; ?>
 
     <main class="main-content">
         <header class="page-header">
@@ -143,7 +130,7 @@ $api_url = $scheme . '://' . $host . $basePath . '/api/v1/';
         <?php endif; ?>
 
         <section class="card" style="margin-bottom:1.5rem;">
-            <div class="card-header"><h3><i class="fas fa-plus-circle"></i> <?= et('Create token') ?></h3></div>
+            <div class="card-header"><h3 id="api-create" class="settings-anchor"><i class="fas fa-plus-circle"></i> <?= et('Create token') ?></h3></div>
             <form method="POST" action="admin_api.php">
                 <?php echo csrfField(); ?>
                 <input type="hidden" name="action" value="create">

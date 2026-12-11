@@ -241,20 +241,7 @@ $health = systemHealthChecks();
 </head>
 <body>
 
-    <aside class="sidebar">
-        <?php include 'includes/navbar.php'; ?>
-        <div class="sidebar-footer">
-        <?= langSwitcher() ?>
-            <div class="user-profile">
-                <div class="avatar"><?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?></div>
-                <div class="user-info">
-                    <div><?php echo e($_SESSION['username']); ?></div>
-                    <span><?= et('Administrator') ?></span>
-                </div>
-            </div>
-            <a href="logout.php" class="btn-logout"><i class="fas fa-sign-out-alt"></i> <span><?= et('Sign Out') ?></span></a>
-        </div>
-    </aside>
+    <?php include __DIR__ . '/includes/sidebar.php'; ?>
 
     <main class="main-content">
         <header class="page-header">
@@ -267,13 +254,16 @@ $health = systemHealthChecks();
             <?= alertBoxHtml($error ? 'error' : 'info', '<strong>' . et('SMTP Debug Log') . '</strong><div class="debug-console">' . e($debug_log) . '</div>') ?>
         <?php endif; ?>
 
+        <?php require_once __DIR__ . '/includes/settings_index.php'; ?>
+        <?= subsigSettingsFinder() ?>
+
         <form method="POST" action="admin_config.php">
             <?php echo csrfField(); ?>
             <input type="hidden" name="save_config" value="1">
             
             <div class="config-grid">
                 
-                <section class="config-card">
+                <section id="cfg-general" class="config-card settings-anchor">
                     <h3 style="font-size:1.1rem; margin-bottom:1.5rem; border-bottom:1px solid var(--border); padding-bottom:1rem;">
                         <i class="fas fa-users-cog"></i> <?= et('General Settings') ?>
                     </h3>
@@ -355,7 +345,7 @@ $health = systemHealthChecks();
                     </div>
                 </section>
 
-                <section class="config-card">
+                <section id="cfg-company" class="config-card settings-anchor">
                     <h3 style="font-size:1.1rem; margin-bottom:0.5rem; border-bottom:1px solid var(--border); padding-bottom:1rem;">
                         <i class="fas fa-building"></i> <?= et('Company details') ?>
                     </h3>
@@ -399,7 +389,7 @@ $health = systemHealthChecks();
                     </div>
                 </section>
 
-                <section class="config-card">
+                <section id="cfg-smtp" class="config-card settings-anchor">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
                         <h3 style="font-size:1.1rem; margin:0;"><i class="fas fa-envelope"></i> <?= et('SMTP Email Server') ?></h3>
                         <button type="button" onclick="openTestModal()" class="btn btn-sm btn-secondary">
@@ -474,7 +464,7 @@ $health = systemHealthChecks();
             </div>
         </form>
 
-        <section class="config-card" style="margin-top:1.5rem; height:auto;">
+        <section id="cfg-status" class="config-card settings-anchor" style="margin-top:1.5rem; height:auto;">
             <h3 style="font-size:1.1rem; margin-bottom:1rem; border-bottom:1px solid var(--border); padding-bottom:1rem;">
                 <i class="fas fa-heart-pulse"></i> <?= et('System status') ?>
             </h3>
@@ -530,5 +520,6 @@ $health = systemHealthChecks();
         function toggleAuthFields(cb) { document.getElementById('authFields').style.display = cb.checked ? 'block' : 'none'; }
         window.onclick = function(e) { if(e.target == document.getElementById('testEmailModal')) closeTestModal(); }
     </script>
+<script src="<?= e(assetUrl('js/settings-search.js')) ?>" defer></script>
 </body>
 </html>

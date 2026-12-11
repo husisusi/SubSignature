@@ -190,12 +190,6 @@ input, select, textarea { color: var(--text-main); }
     background: var(--bg-white);
 }
 .theme-switch.floating button { padding: 0.35rem 0.6rem; }
-@media (max-width: 1024px) {
-    .sidebar .theme-switch { flex-direction: column; }
-}
-@media (max-width: 768px) {
-    .sidebar .theme-switch { flex-direction: row; margin: 0; }
-}
 
 /* Buttons without their own background follow the palette (zero specificity). */
 :where(:root[data-theme="dark"] button) {
@@ -246,15 +240,6 @@ input, select, textarea { color: var(--text-main); }
     position: fixed; top: 12px; right: 140px; z-index: 1000; margin: 0; width: 150px;
 }
 .lang-switch.floating .lang-switch-label { background: var(--bg-white); }
-@media (max-width: 1024px) {
-    .sidebar .lang-switch { width: 100%; }
-    .sidebar .lang-switch .fa-language { display: none; }
-    .sidebar .lang-switch select { font-size: 0.7rem; text-align: center; }
-    .sidebar .lang-switch-label { padding: 0 0.25rem; }
-}
-@media (max-width: 768px) {
-    .sidebar .lang-switch { width: auto; margin: 0 0.5rem 0 0; }
-}
 
 /* ======================================================================
    Status messages (success / error / warning / info).
@@ -284,9 +269,6 @@ input, select, textarea { color: var(--text-main); }
 :root[dir="rtl"] .main-content { margin-left: 0; margin-right: var(--sidebar-width); }
 :root[dir="rtl"] .theme-switch.floating { right: auto; left: 12px; }
 :root[dir="rtl"] .lang-switch.floating { right: auto; left: 140px; }
-@media (max-width: 1024px) {
-    :root[dir="rtl"] .main-content { margin-left: 0; margin-right: 70px; }
-}
 @media (max-width: 768px) {
     :root[dir="rtl"] .sidebar { border-left: none; }
     :root[dir="rtl"] .main-content { margin-right: 0; }

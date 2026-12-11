@@ -35,6 +35,24 @@
 
     var preference = readPreference();
 
+    // ------------------------------------------------------------------
+    // Sidebar layout (js/nav.js) applied before the first paint as well,
+    // so the menu does not jump while the page loads. Only fixed values
+    // are accepted from storage.
+    // ------------------------------------------------------------------
+    root.setAttribute('data-js', '1');
+    try {
+        if (window.localStorage.getItem('subsig-sidebar') === 'collapsed') {
+            root.setAttribute('data-sidebar', 'collapsed');
+        }
+        var closedGroups = (window.localStorage.getItem('subsig-nav-closed') || '').split(' ').filter(function (id) {
+            return /^[a-z]{1,20}$/.test(id);
+        });
+        if (closedGroups.length) {
+            root.setAttribute('data-nav-closed', closedGroups.join(' '));
+        }
+    } catch (e) { /* storage blocked: default layout */ }
+
     function apply() {
         var theme = resolve(preference);
         root.setAttribute('data-theme', theme);
@@ -94,8 +112,11 @@
     }
 
     function mountSwitch() {
+        var slot = document.querySelector('[data-theme-slot]');
         var footer = document.querySelector('.sidebar-footer');
-        if (footer) {
+        if (slot) {
+            slot.appendChild(buildSwitch(false));
+        } else if (footer) {
             footer.insertBefore(buildSwitch(false), footer.firstChild);
         } else {
             document.body.appendChild(buildSwitch(true));

@@ -189,25 +189,7 @@ $template_display = templateDisplayName($template);
 </head>
 <body>
 
-    <aside class="sidebar">
-        <?php include 'includes/navbar.php'; ?>
-
-        <div class="sidebar-footer">
-        <?= langSwitcher() ?>
-            <div class="user-profile">
-                <div class="avatar">
-                    <?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? ''), 0, 1))); ?>
-                </div>
-                <div class="user-info">
-                    <div><?php echo e($_SESSION['username']); ?></div>
-                    <span><?= eRoleLabel() ?></span>
-                </div>
-            </div>
-            <a href="logout.php" class="btn-logout">
-                <i class="fas fa-sign-out-alt"></i> <span><?= et('Sign Out') ?></span>
-            </a>
-        </div>
-    </aside>
+    <?php include __DIR__ . '/includes/sidebar.php'; ?>
 
     <main class="main-content">
         
@@ -215,6 +197,7 @@ $template_display = templateDisplayName($template);
             <h2><?= et('Import Results') ?></h2>
             <p><?= et('Processing complete for {count} records.', ['count' => count($rows)]) ?></p>
         </header>
+        <?= subsigSectionTabs('transfer') ?>
 
         <?php if ($error_count > 0): ?>
             <?= alertBox('warning', t('{ok} signatures imported, {failed} failed. See the details below.', ['ok' => $success_count, 'failed' => $error_count])) ?>
