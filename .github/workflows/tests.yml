@@ -1,0 +1,82 @@
+# Automatic checks on every push and pull request.
+# Free for public repositories (standard GitHub-hosted runners).
+#
+# Security: the workflow can only read the repository, gets no secrets and
+# never deploys anything. Pull requests from forks run with the same
+# read-only rights.
+
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.0', '8.2', '8.4', '8.5']
+    steps:
+      - name: Check out
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: sqlite3, mbstring, fileinfo, zip, openssl, sodium, dom, curl
+          coverage: none
+          tools: none
+
+      - name: Syntax check (all PHP files)
+        run: find public_html tools tests -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - name: Unit tests
+        run: php tests/run.php
+
+      - name: Translations (placeholders)
+        run: php tools/i18n.php check
+
+      - name: Syntax check (own JavaScript)
+        run: for f in public_html/js/*.js tests/js/*.js; do node --check "$f"; done
+
+  agent:
+    name: Desktop agent (Go)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: subsignature-agent
+    steps:
+      - name: Check out
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: subsignature-agent/go.mod
+          cache: false
+
+      - name: Vet (Linux and Windows)
+        run: |
+          go vet ./...
+          GOOS=windows go vet ./...
+
+      - name: Tests
+        run: go test ./...
