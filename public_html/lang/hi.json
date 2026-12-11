@@ -1024,5 +1024,7 @@
     "Editor": "संपादक",
     "Find a setting": "सेटिंग खोजें",
     "Quick links": "त्वरित लिंक",
-    "No matching setting found.": "कोई मिलती-जुलती सेटिंग नहीं मिली।"
+    "No matching setting found.": "कोई मिलती-जुलती सेटिंग नहीं मिली।",
+    "Unsaved changes": "बिना सहेजे गए बदलाव",
+    "You have unsaved changes. Discard them and load another template?": "कुछ बदलाव सहेजे नहीं गए हैं। उन्हें छोड़कर दूसरा टेम्पलेट लोड करें?"
 }

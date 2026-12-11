@@ -1024,5 +1024,7 @@
     "Editor": "Editor",
     "Find a setting": "Einstellung suchen",
     "Quick links": "Schnellzugriff",
-    "No matching setting found.": "Keine passende Einstellung gefunden."
+    "No matching setting found.": "Keine passende Einstellung gefunden.",
+    "Unsaved changes": "Ungespeicherte Änderungen",
+    "You have unsaved changes. Discard them and load another template?": "Es gibt ungespeicherte Änderungen. Verwerfen und ein anderes Template laden?"
 }

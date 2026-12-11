@@ -10,14 +10,16 @@
 HCL Notes and Gmail (Google Workspace) - with a desktop client for Windows and Linux, a server
 agent for HCL Domino and a Gmail connector.**
 
-> **Version 2.0 (beta):** Gmail / Google Workspace connector, optional fields *Mobile* and a
-> free field with optional template lines, active / inactive signatures, *Copy signature* for
-> Microsoft 365, and a browser policy that never loads anything from other sites.
-> See [CHANGELOG.md](CHANGELOG.md).
+> **Version 2.0:** lines that disappear when a field is empty, optional fields *Mobile* and a
+> free field, active / inactive signatures, a new navigation with settings search, a Gmail /
+> Google Workspace connector (beta), *Copy signature* for Microsoft 365, and a browser policy
+> that never loads anything from other sites. See [CHANGELOG.md](CHANGELOG.md) - coming from
+> 1.9, read [Upgrading](#upgrading-from-1x).
 
 ![PHP](https://img.shields.io/badge/PHP-8.0%2B%20%7C%208.5-777BB4?style=flat-square&logo=php&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?style=flat-square&logo=sqlite&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
+[![Tests](https://github.com/husisusi/SubSignature/actions/workflows/tests.yml/badge.svg)](https://github.com/husisusi/SubSignature/actions/workflows/tests.yml)
 
 SubSignature is a lightweight, self-hosted, central and free **email signature manager** and
 **email signature generator** built with PHP and SQLite. Administrators design HTML signature
@@ -141,6 +143,9 @@ ever talks to is Google's Gmail API - and only when you switch the Gmail connect
   export). Profile, language, theme and sign out sit in the user menu at the bottom. The sidebar can
   be narrowed to icons (remembered per browser); on phones it becomes a menu button. *System ->
   Settings* has a search box that finds every setting, also on other pages (LDAP, Gmail, ...).
+* **No lost work (new in 2.0):** leaving the Template Editor, the generator or a settings page
+  with unsaved changes makes the browser ask first; the Template Editor marks unsaved changes and
+  saves with Ctrl+S.
 * **Security by default:** CSRF protection, strict CSP, hardened sessions, brute-force
   protection, encrypted secrets, audit log. See [Security](#security).
 * **Self-hosted, SQLite:** no MySQL/PostgreSQL required.
@@ -150,6 +155,9 @@ ever talks to is Google's Gmail API - and only when you switch the Gmail connect
 **Email signature generator with live preview**
 ![SubSignature email signature generator with live preview](https://raw.githubusercontent.com/husisusi/SubSignature/main/public_html/img/screenshots/SubSignature_screenshot_generator.png)
 
+**All Signatures: filters, tags, active / inactive switch and sync status**
+![SubSignature overview of all email signatures with filters, tags and sync status](https://raw.githubusercontent.com/husisusi/SubSignature/main/public_html/img/screenshots/SubSignature_screenshot_signatures.png)
+
 **User management with roles**
 ![SubSignature user management with administrator, technician and user roles](https://raw.githubusercontent.com/husisusi/SubSignature/main/public_html/img/screenshots/SubSignature_screenshot_user.png)
 
@@ -158,6 +166,9 @@ ever talks to is Google's Gmail API - and only when you switch the Gmail connect
 
 **CSV import of signatures**
 ![SubSignature CSV import of email signatures](https://raw.githubusercontent.com/husisusi/SubSignature/main/public_html/img/screenshots/SubSignature_screenshot_import.png)
+
+**Settings with search: every setting in one place**
+![SubSignature settings with search box and quick links](https://raw.githubusercontent.com/husisusi/SubSignature/main/public_html/img/screenshots/SubSignature_screenshot_settings.png)
 
 ## Requirements
 
@@ -182,9 +193,9 @@ ever talks to is Google's Gmail API - and only when you switch the Gmail connect
    ```
 
    If you cannot place it outside the web root, `private_data/.htaccess` denies all access (Apache). Alternatively set the environment variable `SUBSIG_DATA_DIR` to any directory outside the web root.
-2. Make `private_data/` writable by the web server user (for example `chown -R www-data: private_data && chmod 750 private_data`).
+2. Make `private_data/` writable by the web server user, and only by it (for example `chown -R www-data: private_data && chmod 750 private_data`; on RHEL-based systems the user is `apache`). Do not use `chmod -R`: SubSignature creates the files inside with their own modes (`secret.key` `600`, database `640`, sessions `700`), and *System status* warns when they are wider. Never use `777`. With SELinux, also give the directory the `httpd_sys_rw_content_t` context.
 3. Open `install.php` in your browser to create the database and the first administrator. The installer locks itself as soon as an administrator exists; deleting `install.php` afterwards is still a good idea.
-4. Log in and configure SMTP and options under **Configuration**.
+4. Log in and configure SMTP and options under **System -> Settings** (the search box at the top finds every setting).
 
 ### Optional local configuration
 
@@ -200,6 +211,22 @@ Copy `private_data/config.local.php.example` to `private_data/config.local.php`:
 ### Backup
 
 Back up the whole `private_data/` directory **including `secret.key`**. The key encrypts the SMTP and LDAP passwords stored in the database; without it these values cannot be recovered (you would have to enter them again). Keep the key and the database backups in the same secure place, never in the web root.
+
+### Upgrading from 1.x
+
+1. Back up `private_data/` - the database **and** `secret.key`.
+2. Replace the application files and keep `private_data/`. If you changed one of the shipped
+   templates in `public_html/templates/`, keep your file; the *Template check* in the Template
+   Editor shows which lines still need a "hide when empty" rule.
+3. Open SubSignature once: the database is updated automatically.
+4. Clients: the desktop agent and the HCL Domino agent 0.5.3 keep working. Agent 0.6.0 is
+   recommended before you deactivate signatures if your Domino agent uses `on_deleted = restore`
+   or `remove` (see [HCL Notes / Domino](#hcl-notes--domino)).
+
+Menu paths changed in 2.0: *Configuration* is now **System -> Settings**, templates and images
+are under **Design**, API tokens and Gmail under **Distribution**, and CSV / LDAP import and
+export share the entry **Import & Export**. Profile, password, language, theme and sign out are
+in the user menu at the bottom of the sidebar.
 
 ## LDAP / Active Directory import
 
@@ -377,7 +404,7 @@ Each language is a single file `public_html/lang/<code>.json` (`en`, `de`, `es`,
 | API tokens | yes | yes | no |
 | **Gmail connector** (key, domains, synchronisation, restore) | yes | **no** | no |
 | **Users** (create, roles, passwords, activate, delete, other profiles) | yes | **no** | no |
-| **System Configuration** (SMTP, company details, security settings, status) | yes | **no** | no |
+| **Settings** (SMTP, company details, security settings, status) | yes | **no** | no |
 | **System Logs** (audit log, mail log, login attempts, API requests) | yes | **no** | no |
 
 * **Administrator:** everything. Creates users and assigns roles; the last active administrator can never be demoted, deactivated or deleted.
@@ -480,6 +507,16 @@ the Gmail connector on.
 
 Contributions are welcome! If you find a bug, please open an issue. If you find this project
 useful, please give it a **star** ⭐ - it helps others find it.
+
+Before you send a change, run the tests (plain PHP, no Composer needed):
+
+```bash
+php tests/run.php
+```
+
+GitHub runs them automatically on every push and pull request, together with a syntax check of
+all PHP and JavaScript files, the translation check and the tests of the desktop agent. Details:
+[tests/README.md](tests/README.md).
 
 ## License
 

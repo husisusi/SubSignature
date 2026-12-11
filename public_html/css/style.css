@@ -341,6 +341,23 @@ body {
 .section-tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
 :root[data-theme="dark"] .section-tab.active { color: #a9c1ff; }
 
+/* "Unsaved changes" marker (template editor, js/unsaved.js) */
+.unsaved-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.2rem 0.65rem;
+    border: 1px solid var(--warning-border);
+    border-radius: 999px;
+    background: var(--warning-bg);
+    color: var(--warning-text);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+.unsaved-badge i { font-size: 0.45rem; }
+.unsaved-badge[hidden] { display: none; }
+.editor-toolbar-grid .unsaved-badge { grid-column: 1 / -1; justify-self: end; margin-top: -0.5rem; }
+
 /* Settings finder (Settings page, includes/settings_index.php) */
 .settings-finder {
     background: var(--bg-white);
@@ -660,6 +677,8 @@ body {
     body .health-table, body .log-table { display: block; overflow-x: auto; }
     body .tabs { overflow-x: auto; }
     .settings-anchor { scroll-margin-top: 72px; }
+    body .card-header, body .header-actions, body .sig-actions { flex-wrap: wrap; gap: 0.5rem; }
+    body .live-preview-box, body .preview-paper { padding: 1rem; }
 }
 
 /* Inactive signatures (kept, but not handed to the agents or to Gmail) */

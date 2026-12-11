@@ -1024,5 +1024,7 @@
     "Editor": "Редактор",
     "Find a setting": "Найти настройку",
     "Quick links": "Быстрые ссылки",
-    "No matching setting found.": "Подходящая настройка не найдена."
+    "No matching setting found.": "Подходящая настройка не найдена.",
+    "Unsaved changes": "Несохранённые изменения",
+    "You have unsaved changes. Discard them and load another template?": "Есть несохранённые изменения. Отменить их и загрузить другой шаблон?"
 }

@@ -1024,5 +1024,7 @@
     "Editor": "Editor",
     "Find a setting": "Procurar uma definição",
     "Quick links": "Atalhos",
-    "No matching setting found.": "Nenhuma definição correspondente."
+    "No matching setting found.": "Nenhuma definição correspondente.",
+    "Unsaved changes": "Alterações não guardadas",
+    "You have unsaved changes. Discard them and load another template?": "Há alterações não guardadas. Descartá-las e carregar outro modelo?"
 }

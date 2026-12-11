@@ -1024,5 +1024,7 @@
     "Editor": "Edytor",
     "Find a setting": "Znajdź ustawienie",
     "Quick links": "Szybkie linki",
-    "No matching setting found.": "Nie znaleziono pasującego ustawienia."
+    "No matching setting found.": "Nie znaleziono pasującego ustawienia.",
+    "Unsaved changes": "Niezapisane zmiany",
+    "You have unsaved changes. Discard them and load another template?": "Masz niezapisane zmiany. Odrzucić je i wczytać inny szablon?"
 }

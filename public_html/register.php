@@ -236,7 +236,7 @@ $csrf_token = generateCSRFToken();
             <?php endif; ?>
 
             <div data-alert-host></div>
-            <form method="POST" id="regForm" autocomplete="off">
+            <form method="POST" id="regForm" autocomplete="off" data-unsaved-warning>
                 <input type="hidden" name="csrf_token" value="<?php echo e($csrf_token); ?>">
                 
                 <?php if ($admin_create): ?>

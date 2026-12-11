@@ -131,7 +131,7 @@ $api_url = $scheme . '://' . $host . $basePath . '/api/v1/';
 
         <section class="card" style="margin-bottom:1.5rem;">
             <div class="card-header"><h3 id="api-create" class="settings-anchor"><i class="fas fa-plus-circle"></i> <?= et('Create token') ?></h3></div>
-            <form method="POST" action="admin_api.php">
+            <form method="POST" action="admin_api.php" data-unsaved-warning>
                 <?php echo csrfField(); ?>
                 <input type="hidden" name="action" value="create">
                 <div class="create-row">

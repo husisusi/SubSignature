@@ -1024,5 +1024,7 @@
     "Editor": "Éditeur",
     "Find a setting": "Rechercher un paramètre",
     "Quick links": "Accès rapides",
-    "No matching setting found.": "Aucun paramètre correspondant."
+    "No matching setting found.": "Aucun paramètre correspondant.",
+    "Unsaved changes": "Modifications non enregistrées",
+    "You have unsaved changes. Discard them and load another template?": "Des modifications ne sont pas enregistrées. Les abandonner et charger un autre modèle ?"
 }

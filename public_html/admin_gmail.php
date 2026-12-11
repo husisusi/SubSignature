@@ -299,7 +299,7 @@ $resultLabels = ['ok' => t('Written'), 'warn' => t('Written with warning'), 'err
 
         <section class="card" style="margin-bottom:1.5rem;">
             <div class="card-header"><h3 id="gmail-settings" class="settings-anchor"><i class="fas fa-sliders-h"></i> <?= et('Settings') ?></h3></div>
-            <form method="POST" action="admin_gmail.php" class="gm-body">
+            <form method="POST" action="admin_gmail.php" class="gm-body" data-unsaved-warning>
                 <?php echo csrfField(); ?>
                 <input type="hidden" name="action" value="save_settings">
                 <label style="display:flex; align-items:center; gap:0.5rem; font-weight:600; margin-bottom:1rem;">

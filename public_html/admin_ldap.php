@@ -404,7 +404,7 @@ $presetsJson = json_encode(LdapConfig::PRESETS, JSON_HEX_TAG | JSON_HEX_AMP | JS
         </section>
         <?php endif; ?>
 
-        <form method="POST" action="admin_ldap.php" id="ldapForm">
+        <form method="POST" action="admin_ldap.php" id="ldapForm" data-unsaved-warning>
             <?php echo csrfField(); ?>
 
             <div class="config-grid">

@@ -1020,5 +1020,7 @@
     "Editor": "Editor",
     "Find a setting": "Find a setting",
     "Quick links": "Quick links",
-    "No matching setting found.": "No matching setting found."
+    "No matching setting found.": "No matching setting found.",
+    "Unsaved changes": "Unsaved changes",
+    "You have unsaved changes. Discard them and load another template?": "You have unsaved changes. Discard them and load another template?"
 }

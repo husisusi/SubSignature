@@ -1024,5 +1024,7 @@
     "Editor": "Editor",
     "Find a setting": "Buscar un ajuste",
     "Quick links": "Accesos rápidos",
-    "No matching setting found.": "No se encontró ningún ajuste."
+    "No matching setting found.": "No se encontró ningún ajuste.",
+    "Unsaved changes": "Cambios sin guardar",
+    "You have unsaved changes. Discard them and load another template?": "Hay cambios sin guardar. ¿Descartarlos y cargar otra plantilla?"
 }

@@ -1,69 +1,49 @@
 # Changelog
 
-## 2.0.0-beta.4
+## 2.0.0
 
-Design only: no change to the database, the API, the clients or any permission.
-
-### New
-- **Grouped menu.** The sidebar is ordered by task: *Signatures* (Generator, All Signatures, Import & Export), *Design* (Templates, Images), *Distribution* (API Tokens, Gmail) and *System* (Users, Settings, System Logs). The 17 menu entries became 10, profile / password / about moved to the user menu; technicians and users see only their groups, as before.
-- **Foldable groups.** A click on a group heading folds it away; the choice is remembered per browser. The group of the current page always opens. Screen readers are told the state (`aria-expanded`), the current page is marked (`aria-current`).
-- **Tabs for pages that belong together.** *Templates*: Overview, Editor, Backup. *Import & Export*: CSV Import, LDAP Import (administrators and technicians), Export. The pages and their addresses stay the same - bookmarks keep working.
-- **User menu** at the bottom of the sidebar: profile, change password, about, language, colour theme and sign out in one place. Closes with Escape or a click outside.
-- **Narrow sidebar:** the button next to the version number reduces the sidebar to icons (with tooltips); remembered per browser. Between 769 and 1024 px wide the sidebar is narrow automatically, as before.
-- **Phones:** a menu button opens the navigation (before, there was no menu on small screens). Pages with wide forms or tables no longer run off the screen.
-- **Settings search** on *System -> Settings*: type a word (e.g. *smtp*, *ldap*, *required*) and jump straight to the setting - also to settings on other pages (LDAP, Gmail, API tokens, images, users). Quick links to the sections below the search box.
-
-### Notes
-- Without JavaScript everything stays reachable: all groups are open and the user menu is shown in the footer.
-- Stored in the browser: only the layout (which groups are folded, narrow sidebar) - nothing about users or data. Unknown values are ignored.
-- New files: `includes/sidebar.php` (sidebar and tabs for all pages), `js/nav.js`, `includes/settings_index.php`, `js/settings-search.js`. No external files, no inline scripts added.
-
-## 2.0.0-beta.3
-
-### Changed
-- **LDAP import: nothing is selected in the preview any more** - the administrator ticks the entries to import (or uses *Select all* / *Only new and changed*). Before, all new and changed entries were preselected. *Select none* is now called *Deselect all*.
-- **LDAP import: the confirmation shows the number** of signatures that will be imported, split into new, to update and unchanged - entries hidden by the filter are counted too, because they are imported as well. *Import selected* stays disabled while nothing is selected.
-- All Signatures: the switch of an **inactive signature is red** (active stays green).
-
-## 2.0.0-beta.2
-
-### New
-- **Hide when empty.** A line whose field is empty now disappears completely - label ("Tel:"), icon, separator and line break included. Two forms for every placeholder: text sections `{{#PHONE}}Tel: {{PHONE}}<br>{{/PHONE}}` (plus `{{^PHONE}}...{{/PHONE}}` as fallback) and the attribute `data-if-filled="PHONE"` / `data-if-empty` on whole elements such as table rows (several fields: `data-if-filled="PHONE MOBILE"`). Same result on the server and in every preview.
-- **Template Editor:** *Hide when empty* tool (choose the field, then *Selected text* or *Whole line / table row*, or *Remove line rule*), a **Template check** that lists fields without a rule and adds the right rule with one click, and the preview switch *Optional fields empty*. Lines with a rule are outlined in the editor.
-- **Optional job title and phone:** *Admin -> Configuration -> Company details -> Required fields*. Default unchanged (both required). Generator, edit dialog and CSV import (the columns `role` / `phone` become optional) follow the setting; required fields show sample text in the live preview, optional ones stay empty.
-- **docs/TEMPLATES.md:** all placeholders, the rules with examples to copy (fallback, separators, table rows) and the things to know.
-
-### Changed
-- The shipped templates (Default, Pro, Modern, Compact, Minimal) hide empty job title, phone and mobile lines. With all fields filled their output is byte for byte the same as before - clients reinstall only signatures with empty fields.
-
-## 2.0.0-beta.1
-
-Beta of version 2. Please test before you use it in production; feedback is welcome.
+The first release of version 2. Everything from the betas 2.0.0-beta.1 to beta.4 plus the final polish.
+Coming from 1.9.0: read *Upgrade* at the end of this section.
 
 ### Highlights
-- **Gmail / Google Workspace connector (beta).** *Admin -> Gmail* (administrators only) writes the signatures into the Gmail settings of your Workspace users through the Gmail API, with a service account and domain-wide delegation for exactly one scope (`gmail.settings.basic`). Off by default - while it is off, SubSignature never contacts Google. Allowed domains, *Preview* (computed locally), *Test connection* (read only), synchronisation for all or one address, backup and *Restore original* of the previous Gmail signature, command-line tool `tools/gmail_sync.php` for cron. Each mailbox appears as device *Gmail* in the sync-status badge. Setup: `docs/GMAIL.md`.
-- **Active / inactive signatures.** All Signatures: a switch on every signature plus *Activate* / *Deactivate* for the selected ones, an *Inactive* badge and a status filter with counts. An inactive signature keeps all its data, but no client receives it any more - what is already installed stays as it is. **Compatible with existing clients:** the API leaves inactive signatures out by default (pre-2.0 clients simply stop installing them); new clients ask with `include_inactive=1` and get `"active": false`.
-- **HCL Domino agent 0.6.0:** asks for inactive signatures and leaves their mail files exactly as they are (not handled as deleted, `on_deleted` does not apply). Works with older SubSignature servers too. Agent 0.5.3 keeps working with 2.0: for it an inactive signature looks deleted, so its `on_deleted` setting applies (default `keep` = the Notes signature stays).
-- **Optional fields *Mobile* and a free field.** `{{MOBILE}}`, `{{MOBILE_CLEAN}}` (for `tel:` links) and `{{CUSTOM}}` - the administrator names the free field (e.g. department, pronouns) under *Admin -> Configuration -> Company details*. In the generator, the edit dialog, CSV import/export, LDAP import (`mobile` mapped by default, the free field optional) and the API. In the generator they sit in a folded *More fields* section, so the form stays short: it opens by itself when one of the fields has a value, shows what is filled in while closed, and hints when the selected template uses the fields.
-- **Optional template lines:** `{{#MOBILE}}Mobile: {{MOBILE}}<br>{{/MOBILE}}` is only shown when the value is set, `{{^MOBILE}}...{{/MOBILE}}` only when it is empty - for every placeholder. Same result on the server and in the live preview. New buttons in the Template Editor.
+- **Gmail / Google Workspace connector (beta feature).** *Distribution -> Gmail* (administrators only) writes the signatures into the Gmail settings of your Workspace users through the Gmail API, with a service account and domain-wide delegation for exactly one scope (`gmail.settings.basic`). Off by default - while it is off, SubSignature never contacts Google. Allowed domains, *Preview* (computed locally), *Test connection* (read only), synchronisation for all or one address, backup and *Restore original* of the previous Gmail signature, command-line tool `tools/gmail_sync.php` for cron. Each mailbox appears as device *Gmail* in the sync-status badge. Setup: `docs/GMAIL.md`. The connector stays marked *beta* until it has run in more Workspace domains.
+- **Hide when empty.** A line whose field is empty disappears completely - label ("Tel:"), icon, separator and line break included. Text sections `{{#PHONE}}Tel: {{PHONE}}<br>{{/PHONE}}` (plus `{{^PHONE}}...{{/PHONE}}` as fallback) for every placeholder, and the attribute `data-if-filled="PHONE"` / `data-if-empty` on whole elements such as table rows (several fields: `data-if-filled="PHONE MOBILE"`). Same result on the server, in every preview and in every client. Guide: `docs/TEMPLATES.md`.
+- **Template Editor:** *Hide when empty* tool (choose the field, then *Selected text* or *Whole line / table row*, or *Remove line rule*), a **Template check** that lists fields without a rule and adds the right rule with one click, and the preview switch *Optional fields empty*. Lines with a rule are outlined.
+- **Optional fields *Mobile* and a free field.** `{{MOBILE}}`, `{{MOBILE_CLEAN}}` (for `tel:` links) and `{{CUSTOM}}` - the administrator names the free field (e.g. department, pronouns) under *System -> Settings -> Company details*. In the generator (folded *More fields* section), the edit dialog, CSV import/export, LDAP import (`mobile` mapped by default) and the API.
+- **Optional job title and phone:** *System -> Settings -> Company details -> Required fields*. Default unchanged (both required). Generator, edit dialog and CSV import (the columns `role` / `phone` become optional) follow the setting.
+- **Active / inactive signatures.** All Signatures: a switch on every signature (green = active, red = inactive) plus *Activate* / *Deactivate* for the selected ones, an *Inactive* badge and a status filter with counts. An inactive signature keeps all its data, but no client receives it any more - what is already installed stays as it is.
+- **New navigation.** The menu is grouped by task - *Signatures* (Generator, All Signatures, Import & Export), *Design* (Templates, Images), *Distribution* (API Tokens, Gmail), *System* (Users, Settings, System Logs) - and every group can be folded away (remembered per browser, the group of the current page always opens). Pages that belong together share one entry with tabs: *Templates* (Overview, Editor, Backup) and *Import & Export* (CSV Import, LDAP Import, Export); their addresses stay the same. Profile, password, about, language, colour theme and sign out sit in the **user menu** at the bottom. The sidebar can be narrowed to icons; on phones a menu button opens the navigation (before, small screens had no menu).
+- **Settings search** on *System -> Settings*: type *smtp*, *ldap*, *required* ... and jump straight to the setting, also on other pages (LDAP, Gmail, API tokens, images, users).
+- **Unsaved changes are not lost by accident.** Template Editor, generator, settings, LDAP and Gmail settings, profile, password and token forms: leaving the page with unsaved changes makes the browser ask *Leave page?* (Leave / Cancel). Saving never asks. The Template Editor also shows an *Unsaved changes* marker, asks before another template is loaded over changes, and saves with **Ctrl+S** (Cmd+S).
 - **Copy signature** (Generator, *My Signatures*, preview in All Signatures): copies the finished signature as formatted text for the signature settings of Outlook, Outlook on the web or Gmail - the way to use SubSignature as the template source for **Microsoft 365** today. Direct support through an Outlook add-in is planned.
+- **HCL Domino agent 0.6.0:** asks for inactive signatures and leaves their mail files exactly as they are. Agent 0.5.3 keeps working with 2.0 (for it an inactive signature looks deleted, so its `on_deleted` setting applies - default `keep` = the Notes signature stays).
 
 ### Changed
-- **No pictures from other sites in the browser:** the Content-Security-Policy only allows pictures from the server itself, `data:`/`blob:` and the hosts listed under *Image hosts for embedding* (before: any https/http address). The same applies to the sandboxed template preview.
-- The demo template (*Default*) no longer contains a hard-coded mobile number and web address: it shows the mobile line only when the signature has one and the company website from the configuration. Signatures with this template get a new HTML once (clients update them on their next run). The *Pro*, *Modern* and *Compact* templates got an optional mobile line - their output is unchanged while no mobile number is set.
-- CSV export: new columns *Mobile*, *Custom*, *Active* at the end (the existing columns keep their position). CSV import accepts the optional columns `mobile` and `custom`.
-- API: every signature carries `mobile`, `custom` and `active`; the `text` variant includes mobile and the free field.
-- Documentation: Microsoft 365 (template source today, add-in planned), Gmail, inactive signatures, new placeholders.
+- **LDAP import:** nothing is selected in the preview any more - tick the entries or use *Select all* / *Only new and changed*; *Select none* is now *Deselect all*. The confirmation shows how many signatures will be imported (new / to update / unchanged); *Import selected* stays disabled while nothing is selected.
+- **No pictures from other sites in the browser:** the Content-Security-Policy only allows pictures from the server itself, `data:`/`blob:` and the hosts listed under *Image hosts for embedding* (before: any https/http address). Pictures on an allowed host keep working.
+- The shipped templates (Default, Pro, Modern, Compact, Minimal) hide empty job title, phone and mobile lines. With all fields filled their output is byte for byte the same as in 1.9 - clients reinstall only signatures with empty fields. The demo template *Default* no longer contains a hard-coded mobile number and web address.
+- CSV export: new columns *Mobile*, *Custom*, *Active* at the end (the existing columns keep their position).
+- API: every signature carries `mobile`, `custom` and `active`; inactive signatures are left out by default (pre-2.0 clients simply stop installing them), `include_inactive=1` lists them with `"active": false`.
+- Pages with wide forms or tables no longer run off the screen on phones, and a wide template no longer pushes the generator page sideways (its preview scrolls instead).
+- New screenshots in the README.
+- Documentation: `docs/TEMPLATES.md` (new), Gmail, Microsoft 365, inactive signatures, new placeholders, new menu paths.
 
 ### Security
-- Review of all new code; see `docs/SECURITY_REVIEW.md` (section 2.0.0-beta.1). Gmail connector: only the two fixed Google endpoints, HTTPS with certificate verification, no redirects, size limits, key stored encrypted and never shown, the key file's own URLs ignored, administrators only, POST + CSRF, audit events `GMAIL_*`, lock against parallel runs.
+- Review of all new code; see `docs/SECURITY_REVIEW.md` (section 2.0.0). Gmail connector: only the two fixed Google endpoints, HTTPS with certificate verification, no redirects, size limits, key stored encrypted and never shown, the key file's own URLs ignored, administrators only, POST + CSRF, audit events `GMAIL_*`, lock against parallel runs.
+- Template rules are applied to the template only, before the values are inserted - a value can never open, close or create a rule; the result is sanitised again.
 - Activating / deactivating is limited to the user's own signatures (staff: all), checked in the `UPDATE` itself; audit events `SIGNATURE_ACTIVATED` / `SIGNATURE_DEACTIVATED`.
+- Navigation: hiding a menu entry is presentation only - every page checks the rights itself. The browser stores only layout choices, checked against fixed patterns. New include files answer 404 when called directly. No external files, no new inline scripts.
+
+### Upgrade from 1.9
+1. Back up `private_data/` (database **and** `secret.key`).
+2. Replace the files, keep `private_data/`. If you changed one of the shipped templates in `public_html/templates/`, keep your version - the *Template check* in the editor then shows which lines still need a rule.
+3. Open SubSignature once: the database is updated automatically (schema version 10: columns `mobile`, `custom`, `is_active` - all existing signatures stay active - and the table `gmail_mailboxes`).
+4. Optional: update the HCL Domino agent to 0.6.0 (recommended before you deactivate signatures when `on_deleted = restore` or `remove`). The desktop agent stays 1.0.0-rc2.
 
 ### Notes
-- **Database:** schema version 10 is applied automatically on the first request (new columns `mobile`, `custom`, `is_active` - all existing signatures stay active - and the table `gmail_mailboxes`). Back up `private_data/` before updating.
 - New PHP requirement only for Gmail: the `curl` and `openssl` extensions.
-- Desktop agent unchanged (1.0.0-rc2). HCL Domino agent 0.6.0 (recommended, especially with `on_deleted = restore` or `remove`).
-- All new interface texts translated into the 18 languages.
+- `private_data/` should have mode `750`, `secret.key` `600` (SubSignature creates it that way; *System -> Settings -> System status* warns otherwise).
+- All new interface texts are translated into the 18 languages; right-to-left (Arabic) and the dark theme are supported.
 
 ## 1.9.0
 

@@ -271,9 +271,10 @@ foreach (array_merge(listSignatureTemplates(), is_file($templates_dir . '/email_
                             </div>
 
                             <div style="display: flex; gap: 0.5rem;">
-                                <button type="submit" name="action" value="save_new" class="btn btn-primary" title="<?= et('Create as new file') ?>"><i class="fas fa-plus"></i> <?= et('Create') ?></button>
-                                <button type="submit" name="action" value="save_existing" class="btn btn-success" id="saveExistingBtn" <?php echo empty($current_file) ? 'disabled' : ''; ?> title="<?= et('Overwrite existing file') ?>"><i class="fas fa-save"></i> <?= et('Save') ?></button>
+                                <button type="submit" name="action" value="save_new" class="btn btn-primary" id="saveNewBtn" title="<?= et('Create as new file') ?>"><i class="fas fa-plus"></i> <?= et('Create') ?></button>
+                                <button type="submit" name="action" value="save_existing" class="btn btn-success" id="saveExistingBtn" <?php echo empty($current_file) ? 'disabled' : ''; ?> title="<?= et('Overwrite existing file') ?> (Ctrl+S)"><i class="fas fa-save"></i> <?= et('Save') ?></button>
                             </div>
+                            <div class="unsaved-badge" id="unsavedBadge" role="status" aria-live="polite" hidden><i class="fas fa-circle" aria-hidden="true"></i> <?= et('Unsaved changes') ?></div>
                         </div>
                         
                         <div class="form-group">
@@ -357,6 +358,56 @@ foreach (array_merge(listSignatureTemplates(), is_file($templates_dir . '/email_
     // Company-wide placeholder values ({{COMPANY}} etc., Admin -> System Configuration)
     var COMPANY_VALUES = <?= json_encode(companyFields(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
     var editorInstance = null;
+
+    // ---- Unsaved changes (js/unsaved.js) --------------------------------
+    // The editor is compared with the state after loading or saving; leaving
+    // the page with changes makes the browser ask "Leave page?". A failed save
+    // keeps the entered text on the page, so it counts as unsaved until saved.
+    var SAVE_FAILED = <?= ($_SERVER['REQUEST_METHOD'] === 'POST' && $error !== '' && $error !== null) ? 'true' : 'false' ?>;
+    var editorBaseline = null;    // null until the editor is ready
+    var baselineOnInit = true;
+    var lastTemplateChoice = null;
+
+    function editorContent() {
+        return editorInstance ? editorInstance.value : document.getElementById('template_content').value;
+    }
+    function editorState() {
+        return document.getElementById('template_name').value + '\u0000' + editorContent();
+    }
+    function editorDirty() {
+        if (SAVE_FAILED) { return true; }
+        return editorBaseline !== null && editorState() !== editorBaseline;
+    }
+    function markEditorClean() {
+        SAVE_FAILED = false;
+        editorBaseline = editorState();
+        updateUnsavedBadge();
+    }
+    function updateUnsavedBadge() {
+        var badge = document.getElementById('unsavedBadge');
+        if (badge) { badge.hidden = !editorDirty(); }
+    }
+    if (window.SubSigUnsaved) {
+        SubSigUnsaved.add(document.getElementById('editorForm'), editorDirty);
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+        var sel = document.getElementById('template_selector');
+        lastTemplateChoice = sel ? sel.value : '';
+        document.getElementById('template_name').addEventListener('input', updateUnsavedBadge);
+    });
+
+    // Ctrl+S / Cmd+S saves (the existing file, or creates a new one).
+    document.addEventListener('keydown', function (event) {
+        if (!(event.ctrlKey || event.metaKey) || event.altKey || (event.key !== 's' && event.key !== 'S')) { return; }
+        event.preventDefault();
+        var form = document.getElementById('editorForm');
+        var existing = document.getElementById('saveExistingBtn');
+        var button = existing && !existing.disabled ? existing : document.getElementById('saveNewBtn');
+        if (editorInstance) { editorInstance.synchronizeValues(); }
+        if (form && button) {
+            if (form.requestSubmit) { form.requestSubmit(button); } else { button.click(); }
+        }
+    }, true);
     
     function isDarkTheme() {
         return window.SubSigTheme && window.SubSigTheme.get() === 'dark';
@@ -417,7 +468,14 @@ foreach (array_merge(listSignatureTemplates(), is_file($templates_dir . '/email_
                     denyTags: 'script,iframe,object,embed'
                 },
                 events: {
-                    afterInit: function(editor) { updatePreview(); },
+                    afterInit: function(editor) {
+                        updatePreview();
+                        // Take the baseline once Jodit has normalised the HTML.
+                        setTimeout(function () {
+                            if (baselineOnInit) { var failed = SAVE_FAILED; markEditorClean(); SAVE_FAILED = failed; updateUnsavedBadge(); }
+                            baselineOnInit = false;
+                        }, 0);
+                    },
                     change: function() { updatePreview(); }
                 }
             });
@@ -437,6 +495,7 @@ foreach (array_merge(listSignatureTemplates(), is_file($templates_dir . '/email_
         if (dark === lastEditorDark || !editorInstance) { return; }
         lastEditorDark = dark;
         var content = editorInstance.value;
+        baselineOnInit = !editorDirty();
         editorInstance.destruct();
         editorInstance = null;
         document.getElementById('template_content').value = content;
@@ -455,12 +514,20 @@ foreach (array_merge(listSignatureTemplates(), is_file($templates_dir . '/email_
     
     // JS Load Function (for Dropdown)
     function loadTemplate(filename) {
+        var selector = document.getElementById('template_selector');
+        // Switching would throw away the current changes: ask first.
+        if (editorDirty() && !window.confirm(<?= tj('You have unsaved changes. Discard them and load another template?') ?>)) {
+            if (selector && lastTemplateChoice !== null) { selector.value = lastTemplateChoice; }
+            return;
+        }
         // If user selects "Create New", clear everything and load fallback default
         if (!filename) {
             document.getElementById('template_name').value = '';
             document.getElementById('existing_file').value = '';
             document.getElementById('saveExistingBtn').disabled = true;
             loadDefaultTemplate();
+            lastTemplateChoice = '';
+            markEditorClean();
             return;
         }
         
@@ -482,8 +549,13 @@ foreach (array_merge(listSignatureTemplates(), is_file($templates_dir . '/email_
                 document.getElementById('saveExistingBtn').disabled = false;
                 
                 updatePreview();
+                lastTemplateChoice = filename;
+                markEditorClean();
             })
-            .catch(err => SubSigAlert.show('error', <?= tj('Error loading template: {error}') ?>.replace('{error}', err)));
+            .catch(err => {
+                if (selector && lastTemplateChoice !== null) { selector.value = lastTemplateChoice; }
+                SubSigAlert.show('error', <?= tj('Error loading template: {error}') ?>.replace('{error}', err));
+            });
     }
     
     // Resets content to a hardcoded simple fallback
@@ -518,6 +590,7 @@ foreach (array_merge(listSignatureTemplates(), is_file($templates_dir . '/email_
 
         document.getElementById('live_preview').innerHTML = SafeHtml.sanitize(preview);
         runTemplateCheck(content);
+        updateUnsavedBadge();
     }
 
     // ---------------------------------------------------------------

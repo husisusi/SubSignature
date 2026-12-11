@@ -160,7 +160,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <h3><i class="fas fa-lock"></i> <?= et('Security Credentials') ?></h3>
                 </div>
 
-                <form method="POST">
+                <form method="POST" data-unsaved-warning>
                     <?php echo csrfField(); ?>
 
                     <div class="form-group">

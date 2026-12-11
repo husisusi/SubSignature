@@ -29,6 +29,7 @@ if (!function_exists('subsigRenderSidebar')) {
         $page     = basename((string)($_SERVER['PHP_SELF'] ?? ''));
         $accountPages = ['profile.php', 'change_password.php', 'about.php'];
         ?>
+<script src="<?= e(assetUrl('js/unsaved.js')) ?>"></script>
 <aside class="sidebar" id="appSidebar"
        data-label-collapse="<?= et('Collapse menu') ?>" data-label-expand="<?= et('Expand menu') ?>">
     <?php include __DIR__ . '/navbar.php'; ?>

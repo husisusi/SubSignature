@@ -257,7 +257,7 @@ $health = systemHealthChecks();
         <?php require_once __DIR__ . '/includes/settings_index.php'; ?>
         <?= subsigSettingsFinder() ?>
 
-        <form method="POST" action="admin_config.php">
+        <form method="POST" action="admin_config.php" data-unsaved-warning>
             <?php echo csrfField(); ?>
             <input type="hidden" name="save_config" value="1">
             

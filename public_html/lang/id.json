@@ -1024,5 +1024,7 @@
     "Editor": "Editor",
     "Find a setting": "Cari pengaturan",
     "Quick links": "Tautan cepat",
-    "No matching setting found.": "Tidak ada pengaturan yang cocok."
+    "No matching setting found.": "Tidak ada pengaturan yang cocok.",
+    "Unsaved changes": "Perubahan belum disimpan",
+    "You have unsaved changes. Discard them and load another template?": "Ada perubahan yang belum disimpan. Buang dan muat templat lain?"
 }

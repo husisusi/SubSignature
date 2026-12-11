@@ -180,7 +180,7 @@ $sig_count = $sig_result->fetchArray(SQLITE3_ASSOC)['count'];
 
                 <?= flashAlerts($success, $error) ?>
 
-                <form method="POST">
+                <form method="POST" data-unsaved-warning>
                     <?php echo csrfField(); ?>
 
                     <div class="form-group">

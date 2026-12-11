@@ -1024,5 +1024,7 @@
     "Editor": "编辑器",
     "Find a setting": "查找设置",
     "Quick links": "快速链接",
-    "No matching setting found.": "未找到匹配的设置。"
+    "No matching setting found.": "未找到匹配的设置。",
+    "Unsaved changes": "未保存的更改",
+    "You have unsaved changes. Discard them and load another template?": "有未保存的更改。要放弃这些更改并加载其他模板吗?"
 }

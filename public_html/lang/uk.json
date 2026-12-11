@@ -1024,5 +1024,7 @@
     "Editor": "Редактор",
     "Find a setting": "Знайти налаштування",
     "Quick links": "Швидкі посилання",
-    "No matching setting found.": "Відповідне налаштування не знайдено."
+    "No matching setting found.": "Відповідне налаштування не знайдено.",
+    "Unsaved changes": "Незбережені зміни",
+    "You have unsaved changes. Discard them and load another template?": "Є незбережені зміни. Скасувати їх і завантажити інший шаблон?"
 }

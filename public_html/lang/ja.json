@@ -1024,5 +1024,7 @@
     "Editor": "エディター",
     "Find a setting": "設定を検索",
     "Quick links": "クイックリンク",
-    "No matching setting found.": "一致する設定が見つかりません。"
+    "No matching setting found.": "一致する設定が見つかりません。",
+    "Unsaved changes": "未保存の変更",
+    "You have unsaved changes. Discard them and load another template?": "保存されていない変更があります。破棄して別のテンプレートを読み込みますか?"
 }

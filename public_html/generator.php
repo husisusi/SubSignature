@@ -135,7 +135,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
         /* --- SPLIT EDITOR STYLES --- */
         .split-editor-container {
             display: grid;
-            grid-template-columns: 1fr 1fr; 
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); /* wide signatures must not push the page sideways */
             gap: 2rem;
             align-items: start;
         }
@@ -196,7 +196,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
         }
         .preview-paper {
             background: var(--bg-white); padding: 2rem; border-radius: 8px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); width: 100%; overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); width: 100%; overflow-x: auto;
         }
         .preview-header { font-size: 0.8rem; font-weight: bold; color: var(--text-faint); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
 
@@ -261,7 +261,7 @@ while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
                 <h3><i class="far fa-edit"></i> <?= et('New Signature') ?></h3>
             </div>
             
-            <form action="generator.php" method="POST" id="signatureForm">
+            <form action="generator.php" method="POST" id="signatureForm" data-unsaved-warning>
                 <?php echo csrfField(); ?>
 
                 <div class="split-editor-container">

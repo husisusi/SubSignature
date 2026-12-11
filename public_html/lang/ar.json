@@ -1024,5 +1024,7 @@
     "Editor": "المحرر",
     "Find a setting": "البحث عن إعداد",
     "Quick links": "روابط سريعة",
-    "No matching setting found.": "لم يتم العثور على إعداد مطابق."
+    "No matching setting found.": "لم يتم العثور على إعداد مطابق.",
+    "Unsaved changes": "تغييرات غير محفوظة",
+    "You have unsaved changes. Discard them and load another template?": "لديك تغييرات غير محفوظة. هل تريد تجاهلها وتحميل قالب آخر؟"
 }

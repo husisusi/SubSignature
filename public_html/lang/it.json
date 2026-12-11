@@ -1024,5 +1024,7 @@
     "Editor": "Editor",
     "Find a setting": "Cerca un'impostazione",
     "Quick links": "Collegamenti rapidi",
-    "No matching setting found.": "Nessuna impostazione corrispondente."
+    "No matching setting found.": "Nessuna impostazione corrispondente.",
+    "Unsaved changes": "Modifiche non salvate",
+    "You have unsaved changes. Discard them and load another template?": "Ci sono modifiche non salvate. Scartarle e caricare un altro modello?"
 }

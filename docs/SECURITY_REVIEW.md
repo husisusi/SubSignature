@@ -1,4 +1,4 @@
-# SubSignature - Security Review (release 1.5.0, updated up to 2.0.0-beta.4)
+# SubSignature - Security Review (release 1.5.0, updated up to 2.0.0)
 
 The findings and role analysis below cover the code base as of 1.5.0. The 1.6.0 additions
 (single-signature editing, the sync-status badge and its `POST /api/v1/status` endpoint,
@@ -195,7 +195,7 @@ New controls:
 * **System status** shows `FORCE_HTTPS`, `API_ALLOW_HTTP` and self-registration, so insecure switches are visible to the administrator.
 * **Contrast:** colours of texts and buttons meet WCAG AA in both themes; the Template Editor's dialogs are readable in dark mode.
 
-## 2.0.0-beta.1: review and controls
+## 2.0.0: review and controls
 
 The new code (optional fields and template sections, active / inactive signatures, Gmail
 connector, *Copy signature*, CSP change) and every place that renders, imports or exports
@@ -235,7 +235,7 @@ JWT signature and claims verified).
 
 * Runs only in the browser: the already rendered HTML is sanitised again, relative addresses are made absolute against the page itself, and the result goes to the local clipboard - nothing is sent anywhere.
 
-## 2.0.0-beta.4: navigation (design only)
+## 2.0.0: navigation and unsaved-changes warning (design only)
 
 * One shared sidebar (`includes/sidebar.php`) replaces 19 copies. Hiding a menu entry or tab is presentation only; every page still calls `requireLogin()` / `requireStaff()` / `requireAdmin()` itself - tested: technicians and users who open the admin pages directly are still redirected.
 * All menu texts are escaped (`e()`); the sidebar code runs inside a function, so it cannot overwrite variables of the page.
@@ -243,6 +243,7 @@ JWT signature and claims verified).
 * localStorage holds only two layout values (`subsig-sidebar`, `subsig-nav-closed`). Both are checked against fixed patterns (`collapsed` / `[a-z]{1,20}` group ids) before they are used as attributes on `<html>`; anything else is ignored - tested with injected markup.
 * The settings search filters links that are already on the page; the typed text is never inserted as HTML and never sent to the server.
 * Without JavaScript every link, the user menu and sign out stay reachable.
+* Unsaved-changes warning (`js/unsaved.js`): compares form fields in memory only and uses the browser's own *Leave page?* dialog; no text of the page is put into the dialog, nothing is stored or sent. Saving the watched form never asks; Ctrl+S in the Template Editor submits the normal form (same CSRF token and server checks as the button).
 
 ## Residual risks and recommendations
 
