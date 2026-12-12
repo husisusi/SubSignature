@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.0.7
+
+Cleanup round after the section rebuild: the **login page** and the **installer** are rebuilt as well,
+so now every page of SubSignature runs without inline script. No database change and no file was
+removed - replace the files and keep `private_data/`.
+
+### Changed
+- **Login** and **installation** rebuilt internally: no inline script or style block any more. Styles in `css/auth.css`, the sign-in button in `js/login.js`, show / hide of the password through the shared `js/password-tools.js`.
+- Login: a failed sign-in answers with a redirect, so reloading the page never sends the password again (the user name stays filled in); the fields have labels for screen readers; the show / hide button has a name and works with the keyboard; the "failed attempts" note fades out without script.
+- Installer: the "already installed" answer is a normal, translated page instead of a bare text; the success page continues on its own and has a *Continue* link; password rules are listed in one sentence like everywhere else; every field has a label.
+- Translations: 25 texts that no page used any more were removed from all 18 language files.
+- CSS: a few rules that no page used any more were removed.
+
+### Security
+- Login and installer run under a Content-Security-Policy **without `'unsafe-inline'` for scripts** (they had inline `onclick` handlers and scripts). The installer stays locked for good once an administrator exists; the security suite checks that it answers 403.
+- New browser suite `test_page_login.py`: installer (system check, its checks, CSRF, first administrator, locked afterwards, no second administrator), logout, login (same answer for wrong and unknown names, deactivated accounts, CSRF, a new session id after signing in, limits per account and per address, sign-up link only when allowed).
+
 ## 2.0.6
 
 Last section of the professional rebuild: **Account** (My Profile, Change Password, About). With this

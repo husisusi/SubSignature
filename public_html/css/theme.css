@@ -72,7 +72,7 @@
 }
 
 /* Signature previews always show the signature on white, like a real email. */
-.preview-paper, #renderArea, #live_preview, .preview-box, .modal-iframe {
+.preview-paper, #renderArea, #live_preview, .modal-iframe {
     background-color: #ffffff !important;
     color: #1e293b !important;
 }
@@ -275,14 +275,14 @@ input, select, textarea { color: var(--text-main); }
 }
 /* Technical values stay left-to-right inside RTL pages. */
 :root[dir="rtl"] input[type="email"], :root[dir="rtl"] input[type="url"], :root[dir="rtl"] input[type="password"],
-:root[dir="rtl"] input[name="username"], :root[dir="rtl"] code, :root[dir="rtl"] pre, :root[dir="rtl"] .mono {
+:root[dir="rtl"] input[name="username"], :root[dir="rtl"] code, :root[dir="rtl"] pre {
     direction: ltr; text-align: left;
 }
 
 /* Mirror toggle switches (admin configuration) and keep signature previews left-to-right. */
 :root[dir="rtl"] .slider:before { left: auto; right: 3px; }
 :root[dir="rtl"] input:checked + .slider:before { transform: translateX(-18px); }
-.preview-paper, #renderArea, #live_preview, .preview-box { direction: ltr; text-align: left; }
+.preview-paper, #renderArea, #live_preview { direction: ltr; text-align: left; }
 
 
 /* =========================================

@@ -24,7 +24,7 @@ XSS_SCRIPT = '</script><script>alert(2)</script>'
 STRICT_PAGES = ['generator.php', 'all_signatures.php', 'csv_import.php', 'admin_ldap.php', 'export_signatures.php',
                 'admin_templates.php', 'template_editor.php', 'backup_templates.php', 'admin_images.php',
                 'admin_api.php', 'admin_gmail.php', 'admin_users.php', 'admin_config.php', 'admin_logs.php', 'register.php',
-                'profile.php', 'change_password.php', 'about.php']
+                'profile.php', 'change_password.php', 'about.php', 'index.php', 'install.php']
 INLINE_SCRIPT = re.compile(r'<script(?![^>]*\bsrc=)(?![^>]*type="application/json")[^>]*>', re.I)
 INLINE_HANDLER = re.compile(r'<[^>]+\son[a-z]+\s*=', re.I)
 
@@ -46,9 +46,13 @@ with sync_playwright() as p:
     login(pg)
 
     # --- Security headers on every page
-    for u in ['index.php'] + PAGES:
+    for u in ['index.php', 'install.php'] + PAGES:
         resp = pg.goto(BASE + '/' + u)
         h = resp.headers
+        if u == 'install.php':
+            # The locked installer answers 403 on purpose; the browser logs that.
+            check('install.php: locked after the installation', resp.status == 403, resp.status)
+            errors[:] = [x for x in errors if 'install.php' not in str(x)]
         csp = h.get('content-security-policy', '')
         check(u + ': CSP default-src self', "default-src 'self'" in csp, csp[:120])
         # The bundled code editor (Ace) needs eval - allowed on the template editor only.

@@ -397,6 +397,22 @@ covered by `test_page_templates.py`, `test_page_template_editor.py`, `test_page_
   `rel="noopener noreferrer"`.
 * POST + CSRF with a redirect on both forms.
 
+## 2.0.7: login page and installer
+
+`index.php`, `install.php`; covered by `test_page_login.py` and `test_security.py`. With this round
+every page runs under `CSP_STRICT_SCRIPTS` (all PHP pages that output HTML).
+
+* **Login** (unchanged rules, now covered by tests): one `password_verify()` for known and unknown
+  names (same time), the same message for wrong and unknown names and for a deactivated account
+  with a wrong password; "deactivated" only after the right password; limits per address (10 in
+  5 minutes) and per name (5 in 15 minutes, unknown names too); `session_regenerate_id()` on
+  sign-in. New: a failed POST is answered with a redirect, the user name is kept for one view
+  (never the password).
+* **Installer:** CSRF, checks inside `BEGIN IMMEDIATE`, locked with 403 once an administrator
+  exists (also a second POST). The locked answer is a page without inline code.
+* Recommendation (unchanged): run the installer right after deployment, or block `install.php`
+  in the web server until you have done so.
+
 ## Residual risks and recommendations
 
 * **The Gmail service-account key is powerful.** With domain-wide delegation it can change the signature of every mailbox in the domain (and nothing else, with the single scope). Create a dedicated service account for SubSignature, delegate only `gmail.settings.basic`, keep `secret.key` and the database protected, and delete or rotate the key in Google if the server is compromised. Signatures written to Gmail contain links to the public address of SubSignature for pictures; only publish the image directory, not the application, if possible.

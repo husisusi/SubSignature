@@ -569,10 +569,6 @@ body {
 .btn-secondary:hover { background: var(--bg-hover); border-color: var(--text-faint); }
 .btn-danger { background: var(--bg-white); border: 1px solid var(--border); color: var(--danger); }
 .btn-danger:hover { background: var(--danger-bg); border-color: var(--danger); }
-.btn-preview { background: #1e293b; color: white; }
-.btn-preview:hover { background: #000000; }
-:root[data-theme="dark"] .btn-preview { background: #2b3a57; }
-:root[data-theme="dark"] .btn-preview:hover { background: #38496b; }
 
 .form-actions {
     margin-top: 2rem;
@@ -656,15 +652,6 @@ input:focus-visible + .slider { outline: 2px solid var(--primary); outline-offse
 .signature-item:hover { box-shadow: var(--shadow); border-color: var(--primary); }
 .sig-details h4 { font-size: 1rem; margin-bottom: 0.25rem; }
 .sig-details p { font-size: 0.85rem; color: var(--text-muted); }
-
-.preview-box {
-    background: var(--bg-subtle);
-    border: 2px dashed var(--border);
-    padding: 2rem;
-    border-radius: 8px;
-    margin: 1.5rem 0;
-    overflow-x: auto;
-}
 
 .count-badge {
     background-color: var(--bg-hover); 
