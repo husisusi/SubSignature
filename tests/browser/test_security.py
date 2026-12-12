@@ -15,7 +15,7 @@ dialogs = []
 
 PAGES = ['generator.php', 'all_signatures.php', 'csv_import.php', 'admin_ldap.php', 'export_signatures.php',
          'admin_templates.php', 'template_editor.php', 'backup_templates.php', 'admin_images.php',
-         'admin_api.php', 'admin_gmail.php', 'admin_users.php', 'admin_config.php', 'admin_logs.php',
+         'admin_api.php', 'admin_gmail.php', 'admin_users.php', 'register.php?admin=1', 'admin_config.php', 'admin_logs.php',
          'profile.php', 'change_password.php', 'about.php']
 XSS = '<img src=x onerror=alert(1)>'
 # Ends a <script> data block early if a page embeds user data unescaped.
@@ -23,7 +23,7 @@ XSS_SCRIPT = '</script><script>alert(2)</script>'
 # Pages rebuilt without any inline script: their CSP forbids 'unsafe-inline' scripts.
 STRICT_PAGES = ['generator.php', 'all_signatures.php', 'csv_import.php', 'admin_ldap.php', 'export_signatures.php',
                 'admin_templates.php', 'template_editor.php', 'backup_templates.php', 'admin_images.php',
-                'admin_api.php', 'admin_gmail.php']
+                'admin_api.php', 'admin_gmail.php', 'admin_users.php', 'admin_config.php', 'admin_logs.php', 'register.php']
 INLINE_SCRIPT = re.compile(r'<script(?![^>]*\bsrc=)(?![^>]*type="application/json")[^>]*>', re.I)
 INLINE_HANDLER = re.compile(r'<[^>]+\son[a-z]+\s*=', re.I)
 
@@ -56,7 +56,7 @@ with sync_playwright() as p:
         check(u + ': CSP blocks framing', "frame-ancestors 'none'" in csp or h.get('x-frame-options') == 'DENY', csp[:120])
         check(u + ': nosniff', h.get('x-content-type-options') == 'nosniff')
         check(u + ': no-store', 'no-store' in h.get('cache-control', ''))
-        if u in STRICT_PAGES:
+        if u.split('?')[0] in STRICT_PAGES:
             check(u + ': CSP allows no inline script', 'unsafe-inline' not in script_src(csp), script_src(csp))
             html = pg.content()
             check(u + ': no inline <script> code', not INLINE_SCRIPT.search(html), (INLINE_SCRIPT.findall(html) or [''])[:1])
@@ -119,7 +119,7 @@ with sync_playwright() as p:
     # --- Include files are never served on their own
     for inc in ('includes/sidebar.php', 'includes/navbar.php', 'includes/settings_index.php', 'includes/signature_list.php',
                 'includes/csv_import.php', 'includes/tag_picker.php', 'includes/template_admin.php',
-                'includes/uploads.php', 'includes/api_tokens.php', 'includes/GmailService.php'):
+                'includes/uploads.php', 'includes/api_tokens.php', 'includes/GmailService.php', 'includes/system_admin.php'):
         resp = pg.request.get(BASE + '/' + inc)
         check(inc + ' not callable', resp.status == 404, resp.status)
 

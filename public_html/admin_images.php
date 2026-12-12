@@ -100,6 +100,7 @@ $pageConfig = ['i18n' => ['selected' => t('file(s) selected'), 'choose' => t('Cl
 <link rel="stylesheet" href="<?= e(assetUrl('css/theme.css')) ?>">
 <link rel="stylesheet" href="<?= e(assetUrl('css/style.css')) ?>">
 <link rel="stylesheet" href="<?= e(assetUrl('css/all.min.css')) ?>">
+<link rel="stylesheet" href="<?= e(assetUrl('css/dialogs.css')) ?>">
 <link rel="stylesheet" href="<?= e(assetUrl('css/design.css')) ?>">
 <?= csrfMeta() ?>
 </head>

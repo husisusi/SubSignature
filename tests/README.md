@@ -26,6 +26,7 @@ failures; deprecation notices of newer PHP versions are listed but do not fail t
 | `unit/TemplateAdminTest.php` | Design helpers: template content checks, file names from labels, which file names count as library images, where images are used, upload limits and their messages. |
 | `unit/ApiTokensTest.php` | API tokens: format, only the hash and a short prefix stored, input checks (label, expiry, known permissions only), states exactly as the API sees them, revoke and delete. |
 | `unit/GmailServiceTest.php` | Gmail connector with a stand-in for Google: nothing sent while it is off (also preview and dry run), allowed domains only, only the two Google endpoints, key file checks and encrypted storage, original signature saved and put back, forgetting mailboxes. |
+| `unit/SystemAdminTest.php` | System section: the own account is never changed in the user list, the last administrator remains, password policy, roles from the list only, signatures go with a deleted account, numbers, how serious a security event is, alert count, log lists, times. |
 | `unit/ParityTest.php` | The browser preview (`js/safe-html.js`) applies the rules exactly like the server. Needs Node.js, skipped otherwise. |
 
 ## Changed a shipped template on purpose?
@@ -75,6 +76,10 @@ the run fails. Only fictional data (`example.com`) is used.
 | `test_page_images.py` | Images: list, upload (safe names, never overwritten, real image types only, size limit), full-size view, file names that try to break out of the page, delete (only images), access. |
 | `test_page_api_tokens.py` | API tokens: access, create (shown once, only the hash stored, permissions, expiry), wrong input, CSRF, labels stay text, active / expired / revoked, revoke and delete (with warnings), copy button, whole table visible, small screens, translated list. |
 | `test_page_gmail.py` | Gmail connector without contacting Google: access (administrators only), status, settings (domains, public address, switching on only with key and domain), key file checks (stored encrypted, never shown), the server refusing test / sync / restore while off, local preview, managed mailboxes (restore only with a saved original, forget), busy buttons, CSRF, deleting the key. |
+| `test_page_users.py` | Users: administrators only, number tiles (icons never cover the numbers), own account, imported accounts, names stay text, new password (policy, lock lifted, never the own one), role, (de)activate, delete with the signatures, CSRF, dialogs, German, phones. |
+| `test_page_register.py` | Registration: only when switched on, password helpers, browser and server checks, duplicates in any capitals, public sign-ups never choose role or status, redirect after success, attempt limit, signed-in visitors, *Create user* for administrators (role, status), CSRF, German. |
+| `test_page_config.py` | System Configuration: administrators only, every group of settings with its checks (wrong values keep the stored ones), SMTP password (encrypted, never shown, kept, removed), authentication switch, test mail dialog (no mail server contacted), system status warning, CSRF, phones. |
+| `test_page_logs.py` | System Logs: administrators only, numbers of the last 24 hours, the four lists, tabs (reload, filter, keyboard), number of rows, API filter, logged values stay text, a hostile stored value, phones. |
 | `test_security.py` | Security headers on every page, strict script policy and no inline code on the rebuilt pages, CSRF (missing or wrong token refused, nothing changed), script in user data stays text (also `</script>` in data blocks), include files not callable, rights checked on the server, sign-out ends the session. |
 
 Every suite also fails on JavaScript errors in the browser console, on PHP warnings in the

@@ -364,6 +364,23 @@ function validatePasswordPolicy($password): array
     return $errors;
 }
 
+// Roles (see config.php for what each may do). Kept here, without a session,
+// so the command-line tools and the tests use the same whitelist.
+const ROLE_ADMIN      = 'admin';
+const ROLE_TECHNICIAN = 'technician';
+const ROLE_USER       = 'user';
+
+/** Roles that may be stored in users.role (whitelist for every write). */
+function validRoles(): array
+{
+    return [ROLE_USER, ROLE_TECHNICIAN, ROLE_ADMIN];
+}
+
+function isValidRole($role): bool
+{
+    return is_string($role) && in_array($role, validRoles(), true);
+}
+
 /**
  * Local usernames: letters, digits, underscore, dot, hyphen and @ (so that
  * directory account names such as "john.doe" are possible).
@@ -1116,6 +1133,13 @@ function systemHealthChecks(): array
     if ($db instanceof SQLite3) {
         $add(t('Self-registration'), registrationAllowed($db) ? 'warn' : 'ok',
             registrationAllowed($db) ? t('on - anyone who can open the login page can create an account') : t('off'));
+        // A mail server login over a connection without encryption can be read on the network.
+        if (getSetting($db, 'smtp_host', '') !== '' && getSetting($db, 'smtp_auth', '1') === '1') {
+            $plain = getSetting($db, 'smtp_secure', 'tls') === 'none';
+            $add(t('SMTP login'), $plain ? 'warn' : 'ok', $plain
+                ? t('unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.')
+                : t('encrypted ({method})', ['method' => strtoupper(getSetting($db, 'smtp_secure', 'tls'))]));
+        }
         // Gmail connector: the only outside service SubSignature may contact, and only when on.
         $gmailOn = getSetting($db, 'gmail_enabled', '0') === '1';
         $add(t('Gmail'), 'ok', $gmailOn

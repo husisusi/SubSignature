@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.0.5
+
+Fifth section of the professional rebuild: **System** (Users, Create user / registration, System
+Configuration, System Logs). Every step is covered by automated tests.
+No database change - replace the files and keep `private_data/`.
+
+### Changed
+- **Users**, **Registration**, **System Configuration** and **System Logs** rebuilt internally: no inline script or style block any more. Behaviour lives in `js/users.js`, `js/password-tools.js` (show / hide, strength, both entries the same - ready for the account pages), `js/config.js`, `js/logs.js`; styles in `css/system.css`; the rules of the user list and the logs in `includes/system_admin.php`. Dialogs share `css/dialogs.css` with the Design section; switches, settings cards and form fields shared with the LDAP settings moved to `style.css`.
+- Users: the number tiles no longer cover their numbers with the icons (all five fit in one row); the own account and "never" are translated; dates in one format; deleting a user names the user and how many signatures are deleted with the account.
+- Users and Settings: the dialogs close with *Escape*, a click outside or the close button, and the focus returns to the button.
+- Registration and *Create user*: a successful sign-up answers with a redirect (reloading never sends the form again); the show / hide buttons work with the keyboard; the strength hint is translated and never says "good" for a password the server would refuse; too many attempts show a normal page instead of a bare text.
+- Settings: the test mail is sent to your own address by default and is written in your language; the SMTP password shows whether one is stored and can be **removed**; a wrong value (e.g. a port of 70000) keeps the stored value instead of resetting it; every field has a label for screen readers.
+- Settings: the system status warns when the mail server login is sent **without encryption**.
+- System Logs: the open list is part of the address, so it stays open after filtering, changing the number of rows and reloading, and every list also opens without JavaScript; tabs work with the arrow keys and screen readers; works on phones (the page had no mobile layout setting).
+- README screenshots updated (new number tiles on the Users page).
+- System Logs: *Security alerts (24h)* also counts refused pages (a technician opening an administrator page) and rate limits, and those rows are marked in red / yellow like failed logins.
+
+### Fixed
+- Users: an administrator could set **their own password** through the user list without the current one (the button was hidden, the server accepted it). The own password is changed on the password page only.
+- System Logs: an old value in the browser storage could stop the tabs with a script error.
+
+### Security
+- All four pages run under a Content-Security-Policy **without `'unsafe-inline'` for scripts** (they had inline `onclick` / `onchange` / `oninput` handlers).
+- The new password field in the user list is never handed to the browser's spell checker (some send text to online services).
+- New tests: browser suites `test_page_users.py`, `test_page_register.py`, `test_page_config.py`, `test_page_logs.py`; unit tests `SystemAdminTest.php` (own account, last administrator, password policy, roles, signatures removed with an account, security levels and alert count, log lists). The role names moved from `config.php` to `helpers.php`, so the command-line tools and tests use the same whitelist.
+
 ## 2.0.4
 
 Fourth section of the professional rebuild: **Distribution** (API tokens, Gmail connector).

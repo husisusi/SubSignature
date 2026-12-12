@@ -1,0 +1,26 @@
+/* =========================================================================
+   dialogs.css - dialogs opened by js/dialogs.js (Design and System sections)
+   <div class="modal-overlay" hidden><div class="modal-box"> ... </div></div>
+   The signature pages keep their own, larger dialogs (signatures.css).
+   ========================================================================= */
+.modal-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    display: flex; justify-content: center; align-items: center;
+    background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(2px);
+}
+.modal-box {
+    position: relative; width: 90%; max-width: 500px; padding: 2rem;
+    background: var(--bg-white); border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    animation: modal-in 0.2s ease-out;
+}
+@keyframes modal-in { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .modal-box { animation: none; } }
+.modal-header h3 { margin: 0; font-size: 1.25rem; color: var(--text-main); }
+.modal-title-icon { color: var(--primary); }
+.modal-text { margin-top: 0.5rem; font-size: 0.9rem; color: var(--text-muted); }
+.modal-close {
+    position: absolute; top: 1rem; inset-inline-end: 1rem; padding: 0 0.25rem; cursor: pointer;
+    font-size: 1.2rem; line-height: 1; color: var(--text-muted); background: none; border: none;
+}
+.modal-close:hover { color: var(--text-main); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.5rem; }

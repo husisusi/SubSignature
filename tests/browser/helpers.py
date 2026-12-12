@@ -58,7 +58,8 @@ def launch(p):
     # The browser's own background services (updates, sync, ...) are switched
     # off; requests of the pages themselves are checked by watch().
     quiet = ['--disable-background-networking', '--disable-component-update', '--disable-sync',
-             '--no-first-run', '--no-default-browser-check']
+             '--no-first-run', '--no-default-browser-check', '--password-store=basic',
+             '--disable-features=PasswordLeakDetection,AutofillServerCommunication,OptimizationHints,Translate']
     path = os.environ.get('CHROME_PATH', '')
     if path:
         return p.chromium.launch(executable_path=path, args=['--no-sandbox'] + quiet)

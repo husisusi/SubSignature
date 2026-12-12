@@ -160,14 +160,15 @@
     }
 
     // ------------------------------------------------------------------
-    // Selects marked data-autosubmit send their form as soon as the choice
-    // changes (language switch, list filters). One delegated listener instead
+    // Selects and checkboxes marked data-autosubmit send their form as soon as
+    // the choice changes (language switch, list filters). One delegated listener instead
     // of inline onchange="" handlers, so pages can run with a Content-Security-
     // Policy that forbids inline scripts. theme.js is loaded on every page.
     // ------------------------------------------------------------------
     document.addEventListener('change', function (event) {
         var el = event.target;
-        if (!el || el.tagName !== 'SELECT' || !el.hasAttribute('data-autosubmit') || !el.form) { return; }
+        if (!el || !el.hasAttribute || !el.hasAttribute('data-autosubmit') || !el.form) { return; }
+        if (el.tagName !== 'SELECT' && !(el.tagName === 'INPUT' && el.type === 'checkbox')) { return; }
         if (typeof el.form.requestSubmit === 'function') { el.form.requestSubmit(); } else { el.form.submit(); }
     });
 

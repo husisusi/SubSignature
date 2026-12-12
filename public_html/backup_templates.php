@@ -91,6 +91,7 @@ $error = popFlash('error');
 <link rel="stylesheet" href="<?= e(assetUrl('css/theme.css')) ?>">
 <link rel="stylesheet" href="<?= e(assetUrl('css/style.css')) ?>">
 <link rel="stylesheet" href="<?= e(assetUrl('css/all.min.css')) ?>">
+<link rel="stylesheet" href="<?= e(assetUrl('css/dialogs.css')) ?>">
 <link rel="stylesheet" href="<?= e(assetUrl('css/design.css')) ?>">
 </head>
 <body>

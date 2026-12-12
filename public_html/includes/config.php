@@ -167,20 +167,7 @@ if ($currentScript !== 'install.php') {
  * requireAdmin(). Areas a technician may use are guarded by requireStaff().
  * An unknown or damaged role value is treated as "user" (fail closed).
  */
-const ROLE_ADMIN      = 'admin';
-const ROLE_TECHNICIAN = 'technician';
-const ROLE_USER       = 'user';
-
-/** Roles that may be stored in users.role (whitelist for every write). */
-function validRoles(): array
-{
-    return [ROLE_USER, ROLE_TECHNICIAN, ROLE_ADMIN];
-}
-
-function isValidRole($role): bool
-{
-    return is_string($role) && in_array($role, validRoles(), true);
-}
+// The role names and isValidRole() live in helpers.php (also used without a session).
 
 /** Role of the current session; anything unknown counts as "user". */
 function currentRole(): string

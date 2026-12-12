@@ -1,0 +1,236 @@
+/* =========================================================================
+   system.css - System section
+   Users (admin_users.php), registration and "Create user" (register.php),
+   System Configuration (admin_config.php), System Logs (admin_logs.php).
+   Colours come from the theme variables (css/theme.css), so light and dark
+   mode both work. Shared pieces (form fields, settings cards, switches) live
+   in style.css, dialogs in dialogs.css.
+   ========================================================================= */
+
+/* -------------------------------------------------------------------------
+   Shared
+   ------------------------------------------------------------------------- */
+.page-header--actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem; }
+.card--flush { padding: 0; overflow: hidden; }
+.cell-muted { color: var(--text-muted); }
+.cell-faint { color: var(--border-strong); }
+.cell-date { white-space: nowrap; }
+.cell-sub { display: block; margin-top: 2px; font-size: 0.85rem; color: var(--text-muted); }
+.cell-empty { padding: 2rem !important; text-align: center; color: var(--text-muted); }
+.cell-wrap { overflow-wrap: anywhere; }
+.modal-field { margin: 1.5rem 0 1rem; }
+
+/* Number tiles: label and number on one side, the icon on the other -
+   the icon can never cover the number. */
+.stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1.25rem; margin-bottom: 2rem; }
+.stat-card {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 1.25rem;
+    background: var(--bg-white); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+.stat-body { display: flex; flex-direction: column; min-width: 0; }
+.stat-label { overflow-wrap: break-word; hyphens: auto; margin-bottom: 0.35rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--text-muted); }
+.stat-value { font-size: 1.9rem; font-weight: 700; line-height: 1.1; color: var(--text-main); }
+.stat-sub { margin-inline-start: 0.4rem; font-size: 0.8rem; font-weight: 600; color: var(--warning-text); }
+.stat-icon { flex-shrink: 0; font-size: 1.6rem; opacity: 0.25; color: var(--primary); }
+.stat-icon--boxed {
+    display: flex; align-items: center; justify-content: center; width: 48px; height: 48px;
+    font-size: 1.4rem; opacity: 1; border-radius: 10px; background: var(--info-bg); color: var(--info-text);
+}
+.stat-card--success .stat-value { color: var(--success); }
+.stat-card--success .stat-icon { color: var(--success); }
+.stat-card--warning .stat-value { color: var(--warning-text); }
+.stat-card--warning .stat-icon { color: var(--warning-text); }
+.stat-card--muted .stat-value, .stat-card--muted .stat-icon { color: var(--text-muted); }
+.stat-card--primary .stat-value { color: var(--primary); }
+.stat-card--success .stat-icon--boxed { background: var(--success-bg); color: var(--success-text); }
+.stat-card--warning .stat-icon--boxed { background: var(--warning-bg); color: var(--warning-text); }
+.stat-card--danger .stat-icon--boxed { background: var(--danger-bg); color: var(--danger-text); }
+.stat-card--info .stat-value, .stat-card--danger .stat-value { color: var(--text-main); }
+
+/* Tables */
+.sys-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.sys-table th {
+    padding: 0.85rem 1rem; text-align: start; white-space: nowrap; font-size: 0.8rem; font-weight: 600;
+    text-transform: uppercase; color: var(--text-muted); background: var(--bg-subtle); border-bottom: 1px solid var(--border);
+}
+.sys-table td { padding: 0.85rem 1rem; text-align: start; vertical-align: middle; border-bottom: 1px solid var(--border); color: var(--text-main); }
+.sys-table tbody tr:last-child td { border-bottom: none; }
+.sys-table tbody tr:hover td { background: var(--bg-subtle); }
+.sys-table .col-actions { text-align: end; white-space: nowrap; }
+.sys-table .col-id { width: 50px; }
+
+/* -------------------------------------------------------------------------
+   Users
+   ------------------------------------------------------------------------- */
+.username-link { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; text-decoration: none; color: var(--text-main); }
+.username-link:hover { color: var(--primary); text-decoration: underline; }
+.username-link i { font-size: 0.75rem; opacity: 0.5; }
+.tag-self {
+    margin-inline-start: 0.5rem; padding: 2px 6px; font-size: 0.7rem; text-transform: uppercase;
+    color: var(--text-muted); background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 4px;
+}
+.role-badge { display: inline-block; padding: 0.25rem 0.6rem; border-radius: 99px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; white-space: nowrap; }
+.role-badge--admin { color: var(--danger-text); background: var(--danger-bg); border: 1px solid var(--danger-border); }
+.role-badge--tech { color: var(--warning-text); background: var(--warning-bg); border: 1px solid var(--warning-border); }
+.role-badge--user { color: var(--primary); background: var(--bg-hover); border: 1px solid var(--info-border); }
+td .role-badge--user + .cell-sub, td .tag-self + .cell-sub { margin-top: 4px; }
+.status { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
+.status--on { color: var(--success-text); }
+.status--on::before { background: #16a34a; }
+.status--off { color: var(--danger-text); }
+.status--off::before { background: #dc2626; }
+.btn-icon {
+    display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; cursor: pointer;
+    text-decoration: none; color: var(--text-muted); background: none; border: 1px solid transparent; border-radius: 6px; transition: all 0.2s;
+}
+.btn-icon:hover, .btn-icon:focus-visible { color: var(--primary); background: var(--bg-subtle); }
+.btn-icon--danger:hover, .btn-icon--danger:focus-visible { color: var(--danger-text); background: var(--danger-bg); border-color: var(--danger-border); }
+.btn-icon--warning:hover, .btn-icon--warning:focus-visible { color: var(--warning-text); background: var(--warning-bg); border-color: var(--warning-border); }
+.btn-icon--success:hover, .btn-icon--success:focus-visible { color: var(--success-text); background: var(--success-bg); border-color: var(--success-border); }
+.users-table .row-actions { gap: 0.25rem; }
+
+/* -------------------------------------------------------------------------
+   Registration and "Create user"
+   ------------------------------------------------------------------------- */
+.register-body {
+    display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 1rem;
+    background: linear-gradient(135deg, var(--bg-body) 0%, var(--border) 100%);
+}
+.register-card {
+    width: 100%; max-width: 480px; padding: 2.5rem;
+    background: var(--bg-white); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+}
+.register-admin { max-width: 720px; }
+.register-brand { margin-bottom: 2rem; text-align: center; }
+.register-brand h2 { font-size: 1.5rem; }
+.register-brand p { color: var(--text-muted); }
+.register-logo { height: 100px; width: auto; margin-bottom: 1rem; object-fit: contain; }
+.register-card .form-group, .register-admin .form-group { margin-bottom: 1.1rem; }
+.register-options {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; padding: 1rem;
+    background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 8px;
+}
+.register-options .form-group { margin-bottom: 0; }
+.register-options select { width: 100%; }
+.register-submit { margin-top: 1.5rem; }
+.register-next { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 1.5rem; }
+.auth-footer { margin-top: 1.5rem; text-align: center; font-size: 0.9rem; color: var(--text-muted); }
+.auth-footer a { font-weight: 600; text-decoration: none; color: var(--primary); }
+
+/* Password field with its show / hide button, and the strength hint */
+.password-field { position: relative; }
+.password-field input { width: 100%; padding-inline-end: 2.75rem; }
+.toggle-password {
+    position: absolute; top: 50%; inset-inline-end: 0.5rem; transform: translateY(-50%);
+    padding: 0.3rem 0.4rem; cursor: pointer; color: var(--text-faint); background: none; border: none; border-radius: 4px;
+}
+.toggle-password:hover, .toggle-password:focus-visible { color: var(--primary); }
+.strength-meter { height: 4px; margin-top: 0.5rem; overflow: hidden; background: var(--border); border-radius: 2px; }
+.strength-fill { width: 0; height: 100%; transition: width 0.3s, background-color 0.3s; }
+.strength-text { margin-top: 0.25rem; font-size: 0.75rem; text-align: end; color: var(--text-muted); }
+.strength[data-level="weak"] .strength-fill { width: 25%; background: #ef4444; }
+.strength[data-level="fair"] .strength-fill { width: 50%; background: #f59e0b; }
+.strength[data-level="good"] .strength-fill { width: 75%; background: var(--primary); }
+.strength[data-level="strong"] .strength-fill { width: 100%; background: #10b981; }
+.strength[data-level="weak"] .strength-text { color: var(--danger-text); }
+.strength[data-level="fair"] .strength-text { color: var(--warning-text); }
+.strength[data-level="good"] .strength-text { color: var(--primary); }
+.strength[data-level="strong"] .strength-text { color: var(--success-text); }
+
+/* -------------------------------------------------------------------------
+   System Configuration
+   ------------------------------------------------------------------------- */
+.config-card h3 i { margin-inline-end: 0.25rem; }
+.config-card-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.config-card-head h3 { margin: 0; padding: 0; border: none; }
+.config-intro { margin: -0.75rem 0 1rem; font-size: 0.8rem; color: var(--text-muted); }
+.config-item h4 label { cursor: pointer; }
+.config-item--stacked { flex-direction: column; align-items: stretch; gap: 0.6rem; }
+.config-item--stacked .form-input { max-width: none; }
+.config-item--plain { margin-bottom: 1rem; padding: 0.5rem 0; border-bottom: none; }
+.config-note { margin-top: 0.3rem !important; }
+.config-unit { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--text-muted); }
+.config-unit--wrap { flex-wrap: wrap; justify-content: flex-end; }
+.config-input--number { width: 80px !important; }
+.config-input--auto { width: auto !important; min-width: 150px; }
+.form-input--code { resize: vertical; font-family: monospace; font-size: 0.85rem; }
+textarea.form-input { resize: vertical; font-family: inherit; }
+textarea.form-input--code { font-family: monospace; }
+.config-fieldset { margin: 1rem 0; padding: 0; border: none; }
+.config-fieldset .check-line { margin: 0.3rem 0; font-size: 0.9rem; }
+.config-rule { margin: 1.5rem 0; border: 0; border-top: 1px solid var(--border); }
+.config-save { display: flex; justify-content: flex-end; margin-top: 2rem; }
+.config-save .btn { padding: 0.8rem 2rem; }
+.config-card--status { margin-top: 1.5rem; }
+.config-card--status h3 { margin-bottom: 1rem; }
+.health-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.health-table td { padding: 0.5rem 0.75rem; vertical-align: top; border-bottom: 1px solid var(--border); }
+.health-table tr:last-child td { border-bottom: none; }
+.health-status { width: 28px; text-align: center; }
+.health-ok { color: var(--success-text); }
+.health-warn { color: var(--warning-text); }
+.health-fail { color: var(--danger-text); }
+.debug-console {
+    max-height: 300px; overflow-y: auto; margin: 1rem 0; padding: 1rem; white-space: pre-wrap; overflow-wrap: anywhere;
+    font-family: monospace; font-size: 0.85rem; color: #bef264; background: #1e293b; border: 1px solid #334155; border-radius: 8px;
+}
+
+/* -------------------------------------------------------------------------
+   System Logs
+   ------------------------------------------------------------------------- */
+.limit-selector {
+    display: flex; align-items: center; gap: 8px; padding: 5px 10px; font-size: 0.85rem; color: var(--text-muted);
+    background: var(--bg-white); border: 1px solid var(--border); border-radius: 6px;
+}
+.limit-selector select { font-weight: 700; cursor: pointer; color: var(--text-main); background: transparent; border: none; outline: none; }
+.tabs { display: flex; gap: 1rem; margin-bottom: 1.5rem; border-bottom: 2px solid var(--border); }
+.tab-btn {
+    display: inline-flex; align-items: center; gap: 0.4rem; margin-bottom: -2px; padding: 0.8rem 1.2rem; white-space: nowrap;
+    font-size: 0.95rem; font-weight: 600; text-decoration: none; color: var(--text-muted);
+    border-bottom: 3px solid transparent; transition: color 0.2s, border-color 0.2s;
+}
+.tab-btn:hover { color: var(--text-main); }
+.tab-btn.active { color: var(--info-text); border-bottom-color: var(--info-text); }
+.tab-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.log-table .col-time { width: 150px; }
+.log-table .cell-error { font-weight: 500; color: var(--danger-text); }
+.log-table .cell-agent { max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; color: var(--text-muted); }
+.log-table .col-client { min-width: 190px; }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+.badge-danger { color: var(--danger-text); background: var(--danger-bg); }
+.badge-warning { color: var(--warning-text); background: var(--warning-bg); }
+.badge-success { color: var(--success-text); background: var(--success-bg); }
+.badge-info { color: var(--info-text); background: var(--info-bg); }
+.ip-addr { padding: 2px 6px; font-family: monospace; font-size: 0.85rem; color: var(--text-muted); background: var(--bg-subtle); border-radius: 4px; white-space: nowrap; }
+.api-log-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 1rem; border-bottom: 1px solid var(--border); }
+.api-log-mode { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--text-muted); }
+.api-log-mode a { font-weight: 600; color: var(--info-text); }
+.api-log-filter .check-line { margin: 0; cursor: pointer; }
+.api-log-heading { display: flex; align-items: center; gap: 0.5rem; margin: 1.25rem 1rem 0.5rem; font-size: 0.95rem; color: var(--text-main); }
+.api-endpoint { font-family: monospace; font-size: 0.85rem; overflow-wrap: anywhere; }
+.api-meta { display: inline-block; margin-inline-end: 0.6rem; font-size: 0.78rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.col-client strong { display: block; }
+
+/* -------------------------------------------------------------------------
+   Small screens
+   ------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+    .page-header--actions { flex-direction: column; align-items: stretch; }
+    .page-header--actions > .btn { justify-content: center; }
+    .register-options { grid-template-columns: 1fr; }
+    .register-card { padding: 1.5rem; }
+    .config-card-head { flex-wrap: wrap; }
+    .config-item { flex-wrap: wrap; }
+    .form-group-grid { grid-template-columns: 1fr; }
+    .tabs { gap: 0.25rem; overflow-x: auto; }
+    .tab-btn { padding: 0.7rem 0.8rem; }
+    .stat-tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; }
+    .stat-card { gap: 0.5rem; padding: 1rem; }
+    .stat-label { font-size: 0.72rem; letter-spacing: 0.02em; }
+    .stat-icon { font-size: 1.3rem; }
+    .stat-icon--boxed { width: 36px; height: 36px; font-size: 1.05rem; }
+    /* Wide lists scroll sideways inside their card instead of squeezing every column. */
+    .log-table th, .log-table td { white-space: nowrap; }
+    .log-table .cell-wrap, .log-table .col-client { min-width: 220px; white-space: normal; }
+}

@@ -353,6 +353,31 @@ covered by `test_page_templates.py`, `test_page_template_editor.py`, `test_page_
 * The browser tests start Chrome with its own background services (updates, sync) switched
   off; every suite still fails on any request of a page to another server.
 
+## 2.0.5: rebuild of the System section
+
+`admin_users.php`, `register.php`, `admin_config.php`, `admin_logs.php`; covered by
+`test_page_users.py`, `test_page_register.py`, `test_page_config.py`, `test_page_logs.py`,
+`test_security.py` and `SystemAdminTest.php`.
+
+* **Finding fixed - own password without the current one:** the user list accepted
+  `reset_password` for the administrator's own account (the button was only hidden). A stolen
+  administrator session could set a new password without knowing the old one. All actions of the
+  list now refuse the own account (`systemUserAction`); the own password is changed on the
+  password page, which asks for the current one.
+* **Administrators only, checked on the server:** every page calls `requireAdmin()`;
+  `register.php` re-reads the role before it offers the role and status fields. A public sign-up
+  is always a normal user with the default status, whatever is posted; roles come from a fixed
+  list (`isValidRole`, now in `helpers.php`). The last active administrator is protected inside
+  the SQL statement.
+* **No inline script** on the four pages (`CSP_STRICT_SCRIPTS`). User names and logged values are
+  only data (`textContent`, attributes); the log tabs never put a stored value into a selector.
+* **SMTP password:** stored encrypted, never sent back to the browser, kept when the field stays
+  empty, can be removed. The mailer hides the login in the debug log; the page masks it again.
+  The system status warns about an SMTP login without encryption.
+* **Registration:** POST + CSRF, attempts limited (answered with 429 and a normal page), the
+  result answered with a redirect. Duplicate names and addresses are refused in any capitals.
+* Every action is POST + CSRF with a redirect; the logs page is read only.
+
 ## Residual risks and recommendations
 
 * **The Gmail service-account key is powerful.** With domain-wide delegation it can change the signature of every mailbox in the domain (and nothing else, with the single scope). Create a dedicated service account for SubSignature, delegate only `gmail.settings.basic`, keep `secret.key` and the database protected, and delete or rotate the key in Google if the server is compromised. Signatures written to Gmail contain links to the public address of SubSignature for pictures; only publish the image directory, not the application, if possible.
