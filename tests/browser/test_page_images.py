@@ -2,12 +2,10 @@
 real JPG / PNG / GIF / WEBP up to 5 MB), the full-size view, deleting (only images,
 never other files), file names that try to break out of the page, and that only
 administrators and technicians get there."""
-import io
+import base64
 import os
 import sys
 import tempfile
-
-from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from helpers import *  # noqa: E402,F401,F403
@@ -22,10 +20,17 @@ WORK = tempfile.mkdtemp(prefix='subsig-img-')
 RASTER = ('.jpg', '.jpeg', '.png', '.gif', '.webp')
 
 
-def image_bytes(fmt, size=(40, 20)):
-    buf = io.BytesIO()
-    Image.new('RGB', size, (37, 99, 235)).save(buf, fmt)
-    return buf.getvalue()
+# Tiny real images (8 x 4 pixels), so the test needs no image library.
+SAMPLES = {
+    'PNG': 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAAFklEQVR4XmNUTX7NgA0wYRVlYCBDAgCPNAF7VOauXwAAAABJRU5ErkJggg==',
+    'JPEG': '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAEAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDn6KKK/RT5o//Z',
+    'GIF': 'R0lGODdhCAAEAIEAACVj6wAAAAAAAAAAACwAAAAACAAEAAAIDAABCBxIsKDBgwQDAgA7',
+    'WEBP': 'UklGRjoAAABXRUJQVlA4IC4AAADQAQCdASoIAAQAAUAmJaACdLoB+AADsAD+71Ev/ucD2cD2cD+Ov/5sCBmh86AA',
+}
+
+
+def image_bytes(fmt):
+    return base64.b64decode(SAMPLES[fmt])
 
 
 def write(name, data):
