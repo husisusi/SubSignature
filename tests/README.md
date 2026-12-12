@@ -27,6 +27,7 @@ failures; deprecation notices of newer PHP versions are listed but do not fail t
 | `unit/ApiTokensTest.php` | API tokens: format, only the hash and a short prefix stored, input checks (label, expiry, known permissions only), states exactly as the API sees them, revoke and delete. |
 | `unit/GmailServiceTest.php` | Gmail connector with a stand-in for Google: nothing sent while it is off (also preview and dry run), allowed domains only, only the two Google endpoints, key file checks and encrypted storage, original signature saved and put back, forgetting mailboxes. |
 | `unit/SystemAdminTest.php` | System section: the own account is never changed in the user list, the last administrator remains, password policy, roles from the list only, signatures go with a deleted account, numbers, how serious a security event is, alert count, log lists, times. |
+| `unit/AccountTest.php` | Account pages: only name and address change on the profile, unique addresses, password change (current password, policy, wrong tries limited per account), 72-byte limit of the password policy. |
 | `unit/ParityTest.php` | The browser preview (`js/safe-html.js`) applies the rules exactly like the server. Needs Node.js, skipped otherwise. |
 
 ## Changed a shipped template on purpose?
@@ -80,6 +81,7 @@ the run fails. Only fictional data (`example.com`) is used.
 | `test_page_register.py` | Registration: only when switched on, password helpers, browser and server checks, duplicates in any capitals, public sign-ups never choose role or status, redirect after success, attempt limit, signed-in visitors, *Create user* for administrators (role, status), CSRF, German. |
 | `test_page_config.py` | System Configuration: administrators only, every group of settings with its checks (wrong values keep the stored ones), SMTP password (encrypted, never shown, kept, removed), authentication switch, test mail dialog (no mail server contacted), system status warning, CSRF, phones. |
 | `test_page_logs.py` | System Logs: administrators only, numbers of the last 24 hours, the four lists, tabs (reload, filter, keyboard), number of rows, API filter, logged values stay text, a hostile stored value, phones. |
+| `test_page_account.py` | Account: own profile (saved, names stay text, wrong or taken addresses, only name and address), nobody else's profile, administrators editing another account, password change (browser and server checks, 72 bytes, other sessions end, this one stays, attempt limit, CSRF), About (server details for administrators only, no referrer), phones. |
 | `test_security.py` | Security headers on every page, strict script policy and no inline code on the rebuilt pages, CSRF (missing or wrong token refused, nothing changed), script in user data stays text (also `</script>` in data blocks), include files not callable, rights checked on the server, sign-out ends the session. |
 
 Every suite also fails on JavaScript errors in the browser console, on PHP warnings in the

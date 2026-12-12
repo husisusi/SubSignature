@@ -1,0 +1,81 @@
+/* =========================================================================
+   account.css - Account section
+   My Profile (profile.php), Change Password (change_password.php), About
+   (about.php). Colours come from the theme variables (css/theme.css), so light
+   and dark mode both work. The password field with its show / hide button and
+   the strength hint (js/password-tools.js) live in style.css.
+   ========================================================================= */
+
+.account-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
+.account-card-title { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.5rem; }
+.input-readonly { color: var(--text-muted) !important; background: var(--bg-subtle) !important; }
+.account-rule { margin: 1.5rem 0; border: 0; border-top: 1px solid var(--border); }
+
+/* Administrator editing another account */
+.admin-banner {
+    display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; padding: 1rem;
+    color: var(--warning-text); background: var(--warning-bg); border: 1px solid var(--warning-border); border-radius: 8px;
+}
+.admin-banner-link { margin-inline-start: 10px; font-weight: 700; color: inherit; }
+
+/* Profile card */
+.profile-card { display: flex; flex-direction: column; overflow: hidden; background: var(--bg-white); border: 1px solid var(--border); border-radius: 12px; }
+.profile-header { padding: 2rem; text-align: center; background: linear-gradient(135deg, var(--bg-subtle) 0%, var(--bg-white) 100%); border-bottom: 1px solid var(--border); }
+.profile-avatar {
+    display: flex; align-items: center; justify-content: center; width: 80px; height: 80px; margin: 0 auto 1rem;
+    font-size: 2.5rem; color: var(--primary); background: var(--bg-white); border: 2px solid var(--bg-white); border-radius: 50%;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+.profile-name { margin-bottom: 0.25rem; font-size: 1.4rem; font-weight: 700; color: var(--text-main); overflow-wrap: anywhere; }
+.profile-role { font-size: 0.9rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
+.profile-stats { margin: 0; padding: 1.5rem; }
+.profile-stat { display: flex; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; font-size: 0.95rem; border-bottom: 1px solid var(--border); }
+.profile-stat:last-child { border-bottom: none; }
+.profile-stat dt { display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); }
+.profile-stat dd { margin: 0; font-weight: 600; color: var(--text-main); text-align: end; }
+.profile-actions { display: flex; flex-direction: column; gap: 0.75rem; padding: 1.5rem; background: var(--bg-subtle); border-top: 1px solid var(--border); }
+.profile-action {
+    display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; font-weight: 500; text-decoration: none;
+    color: var(--text-main); background: var(--bg-white); border: 1px solid var(--border); border-radius: 8px; transition: all 0.2s;
+}
+.profile-action:hover, .profile-action:focus-visible { color: var(--primary); border-color: var(--primary); }
+.profile-action i { width: 20px; text-align: center; color: var(--text-muted); }
+.profile-action:hover i { color: var(--primary); }
+.profile-note { margin: 0; padding: 0.5rem; text-align: center; font-size: 0.85rem; color: var(--text-muted); }
+
+.security-tips { padding: 1.5rem; background: var(--success-bg); border: 1px solid var(--success-border); border-radius: 8px; }
+.security-tips h4 { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; font-size: 1rem; color: var(--success-text); }
+.security-tips ul { margin: 0; padding-inline-start: 1.25rem; font-size: 0.9rem; color: var(--success-text); }
+.security-tips li { margin-bottom: 0.25rem; }
+.account-note { margin-top: 1.5rem; padding: 1.5rem; text-align: center; }
+.account-note p { font-size: 0.9rem; color: var(--text-muted); }
+.account-note p + p { margin-top: 0.5rem; }
+.account-note-icon { margin-bottom: 1rem; font-size: 2.5rem; color: var(--border-strong); }
+
+/* About */
+.about-hero { margin-bottom: 2rem; padding: 2rem 0; text-align: center; border-bottom: 1px solid var(--border); }
+.about-logo { width: auto; height: 80px; margin-bottom: 1rem; }
+.about-title { margin-bottom: 0.5rem; font-size: 1.5rem; font-weight: 700; color: var(--text-main); }
+.about-badge { display: inline-block; padding: 4px 12px; font-size: 0.85rem; font-weight: 600; color: var(--primary); background: var(--accent-bg); border-radius: 99px; }
+.about-intro { max-width: 600px; margin: 1rem auto 0; color: var(--text-muted); }
+.feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+.feature-item { padding: 1rem; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 8px; }
+.feature-icon { margin-bottom: 0.5rem; font-size: 1.25rem; color: var(--primary); }
+.feature-title { margin-bottom: 0.25rem; font-weight: 600; color: var(--text-main); }
+.feature-desc { font-size: 0.85rem; color: var(--text-muted); }
+.about-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+.about-heading { margin-bottom: 1rem; font-size: 1.1rem; }
+.tech-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.tech-table td { padding: 8px 0; border-bottom: 1px dashed var(--border); }
+.tech-table td:first-child { width: 140px; font-weight: 500; color: var(--text-muted); }
+.tech-table td:last-child { font-weight: 600; text-align: end; color: var(--text-main); }
+.tech-table tr:last-child td { border-bottom: none; }
+.about-link { text-decoration: none; color: var(--primary); }
+.about-link i { font-size: 0.7rem; }
+.about-footer { margin-top: 2rem; padding-top: 1rem; text-align: center; font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid var(--border); }
+.about-heart { color: var(--danger-text); }
+
+@media (max-width: 900px) {
+    .account-layout, .about-columns { grid-template-columns: 1fr; }
+    .profile-card { order: -1; }
+}

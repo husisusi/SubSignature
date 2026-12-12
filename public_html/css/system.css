@@ -118,25 +118,6 @@ td .role-badge--user + .cell-sub, td .tag-self + .cell-sub { margin-top: 4px; }
 .auth-footer { margin-top: 1.5rem; text-align: center; font-size: 0.9rem; color: var(--text-muted); }
 .auth-footer a { font-weight: 600; text-decoration: none; color: var(--primary); }
 
-/* Password field with its show / hide button, and the strength hint */
-.password-field { position: relative; }
-.password-field input { width: 100%; padding-inline-end: 2.75rem; }
-.toggle-password {
-    position: absolute; top: 50%; inset-inline-end: 0.5rem; transform: translateY(-50%);
-    padding: 0.3rem 0.4rem; cursor: pointer; color: var(--text-faint); background: none; border: none; border-radius: 4px;
-}
-.toggle-password:hover, .toggle-password:focus-visible { color: var(--primary); }
-.strength-meter { height: 4px; margin-top: 0.5rem; overflow: hidden; background: var(--border); border-radius: 2px; }
-.strength-fill { width: 0; height: 100%; transition: width 0.3s, background-color 0.3s; }
-.strength-text { margin-top: 0.25rem; font-size: 0.75rem; text-align: end; color: var(--text-muted); }
-.strength[data-level="weak"] .strength-fill { width: 25%; background: #ef4444; }
-.strength[data-level="fair"] .strength-fill { width: 50%; background: #f59e0b; }
-.strength[data-level="good"] .strength-fill { width: 75%; background: var(--primary); }
-.strength[data-level="strong"] .strength-fill { width: 100%; background: #10b981; }
-.strength[data-level="weak"] .strength-text { color: var(--danger-text); }
-.strength[data-level="fair"] .strength-text { color: var(--warning-text); }
-.strength[data-level="good"] .strength-text { color: var(--primary); }
-.strength[data-level="strong"] .strength-text { color: var(--success-text); }
 
 /* -------------------------------------------------------------------------
    System Configuration

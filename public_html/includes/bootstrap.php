@@ -21,7 +21,8 @@ define('SUBSIG_BOOTSTRAPPED', true);
 // ---------------------------------------------------------------------
 // 1. CONSTANTS & PATHS
 // ---------------------------------------------------------------------
-define('APP_VERSION', '2.0.5');
+define('APP_VERSION', '2.0.6');
+define('APP_RELEASE_DATE', '2026-12');  // shown on the About page; update with every release
 define('APP_ROOT', dirname(__DIR__));                      // public_html/
 define('TEMPLATES_DIR', APP_ROOT . '/templates');
 define('IMAGES_DIR', APP_ROOT . '/img');

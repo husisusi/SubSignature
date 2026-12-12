@@ -1070,5 +1070,9 @@
     "You": "Siz",
     "Your configuration works.": "Yapılandırmanız çalışıyor.",
     "encrypted ({method})": "şifreli ({method})",
-    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "şifresiz - posta sunucusu parolası düz metin olarak gönderilir. TLS veya SSL seçin."
+    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "şifresiz - posta sunucusu parolası düz metin olarak gönderilir. TLS veya SSL seçin.",
+    "At most {bytes} bytes - longer passwords are cut off by the storage method.": "En fazla {bytes} bayt - daha uzun parolalar kaydedilirken kesilir.",
+    "Password must not be longer than {bytes} bytes (letters with accents or other scripts count as 2 or more)": "Parola {bytes} bayttan uzun olamaz (aksanlı harfler veya başka alfabelerdeki harfler 2 veya daha fazla sayılır)",
+    "Your other open sessions (other browsers or devices) are signed out.": "Diğer açık oturumlarınız (diğer tarayıcılar veya cihazlar) kapatılır.",
+    "love": "sevgi"
 }

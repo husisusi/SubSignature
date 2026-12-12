@@ -1070,5 +1070,9 @@
     "You": "Vous",
     "Your configuration works.": "Votre configuration fonctionne.",
     "encrypted ({method})": "chiffrée ({method})",
-    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "non chiffrée - le mot de passe du serveur de messagerie est envoyé en clair. Choisissez TLS ou SSL."
+    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "non chiffrée - le mot de passe du serveur de messagerie est envoyé en clair. Choisissez TLS ou SSL.",
+    "At most {bytes} bytes - longer passwords are cut off by the storage method.": "Au maximum {bytes} octets - les mots de passe plus longs sont tronqués à l’enregistrement.",
+    "Password must not be longer than {bytes} bytes (letters with accents or other scripts count as 2 or more)": "Le mot de passe ne doit pas dépasser {bytes} octets (les lettres accentuées ou d’autres écritures comptent pour 2 ou plus)",
+    "Your other open sessions (other browsers or devices) are signed out.": "Vos autres sessions ouvertes (autres navigateurs ou appareils) sont déconnectées.",
+    "love": "amour"
 }

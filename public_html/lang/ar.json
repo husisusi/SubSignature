@@ -1070,5 +1070,9 @@
     "You": "أنت",
     "Your configuration works.": "إعداداتك تعمل.",
     "encrypted ({method})": "مشفّر ({method})",
-    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "غير مشفّر - تُرسل كلمة مرور خادم البريد كنص واضح. اختر TLS أو SSL."
+    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "غير مشفّر - تُرسل كلمة مرور خادم البريد كنص واضح. اختر TLS أو SSL.",
+    "At most {bytes} bytes - longer passwords are cut off by the storage method.": "{bytes} بايت كحد أقصى - كلمات المرور الأطول تُقتطع عند الحفظ.",
+    "Password must not be longer than {bytes} bytes (letters with accents or other scripts count as 2 or more)": "يجب ألا تتجاوز كلمة المرور {bytes} بايت (الحروف ذات العلامات أو من خطوط أخرى تُحسب 2 أو أكثر)",
+    "Your other open sessions (other browsers or devices) are signed out.": "سيتم تسجيل خروج جلساتك المفتوحة الأخرى (متصفحات أو أجهزة أخرى).",
+    "love": "حب"
 }

@@ -1070,5 +1070,9 @@
     "You": "나",
     "Your configuration works.": "구성이 정상적으로 작동합니다.",
     "encrypted ({method})": "암호화됨 ({method})",
-    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "암호화되지 않음 - 메일 서버 비밀번호가 평문으로 전송됩니다. TLS 또는 SSL을 선택하세요."
+    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "암호화되지 않음 - 메일 서버 비밀번호가 평문으로 전송됩니다. TLS 또는 SSL을 선택하세요.",
+    "At most {bytes} bytes - longer passwords are cut off by the storage method.": "최대 {bytes}바이트 - 더 긴 비밀번호는 저장 시 잘립니다.",
+    "Password must not be longer than {bytes} bytes (letters with accents or other scripts count as 2 or more)": "비밀번호는 {bytes}바이트를 넘을 수 없습니다 (악센트가 있는 문자나 다른 문자 체계의 문자는 2바이트 이상으로 계산됩니다)",
+    "Your other open sessions (other browsers or devices) are signed out.": "다른 열린 세션(다른 브라우저 또는 기기)은 로그아웃됩니다.",
+    "love": "사랑"
 }

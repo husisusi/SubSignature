@@ -1070,5 +1070,9 @@
     "You": "Usted",
     "Your configuration works.": "Su configuración funciona.",
     "encrypted ({method})": "cifrado ({method})",
-    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "sin cifrar - la contraseña del servidor de correo se envía en texto plano. Elija TLS o SSL."
+    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "sin cifrar - la contraseña del servidor de correo se envía en texto plano. Elija TLS o SSL.",
+    "At most {bytes} bytes - longer passwords are cut off by the storage method.": "Como máximo {bytes} bytes: las contraseñas más largas se recortan al guardarlas.",
+    "Password must not be longer than {bytes} bytes (letters with accents or other scripts count as 2 or more)": "La contraseña no debe superar los {bytes} bytes (las letras con acento o de otros alfabetos cuentan como 2 o más)",
+    "Your other open sessions (other browsers or devices) are signed out.": "Sus otras sesiones abiertas (otros navegadores o dispositivos) se cerrarán.",
+    "love": "amor"
 }

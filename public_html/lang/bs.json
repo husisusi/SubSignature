@@ -1071,5 +1071,9 @@
     "You": "Vi",
     "Your configuration works.": "Vaša konfiguracija radi.",
     "encrypted ({method})": "šifrirano ({method})",
-    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "nešifrirano - lozinka mail servera šalje se kao običan tekst. Odaberite TLS ili SSL."
+    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "nešifrirano - lozinka mail servera šalje se kao običan tekst. Odaberite TLS ili SSL.",
+    "At most {bytes} bytes - longer passwords are cut off by the storage method.": "Najviše {bytes} bajta - duže lozinke se pri spremanju skraćuju.",
+    "Password must not be longer than {bytes} bytes (letters with accents or other scripts count as 2 or more)": "Lozinka ne smije biti duža od {bytes} bajta (slova s naglaskom ili iz drugih pisama broje se kao 2 ili više)",
+    "Your other open sessions (other browsers or devices) are signed out.": "Vaše ostale otvorene sesije (drugi preglednici ili uređaji) bit će odjavljene.",
+    "love": "ljubav"
 }

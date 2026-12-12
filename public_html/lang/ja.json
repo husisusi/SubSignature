@@ -1070,5 +1070,9 @@
     "You": "あなた",
     "Your configuration works.": "設定は正常に動作しています。",
     "encrypted ({method})": "暗号化 ({method})",
-    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "暗号化なし - メールサーバーのパスワードが平文で送信されます。TLS または SSL を選択してください。"
+    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "暗号化なし - メールサーバーのパスワードが平文で送信されます。TLS または SSL を選択してください。",
+    "At most {bytes} bytes - longer passwords are cut off by the storage method.": "最大 {bytes} バイト - それより長いパスワードは保存時に切り捨てられます。",
+    "Password must not be longer than {bytes} bytes (letters with accents or other scripts count as 2 or more)": "パスワードは {bytes} バイト以内にしてください (アクセント付きの文字や他の文字体系の文字は 2 バイト以上になります)",
+    "Your other open sessions (other browsers or devices) are signed out.": "他の開いているセッション (他のブラウザーやデバイス) はサインアウトされます。",
+    "love": "愛"
 }

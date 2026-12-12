@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.0.6
+
+Last section of the professional rebuild: **Account** (My Profile, Change Password, About). With this
+version every page of the menu runs without inline script. No database change - replace the files
+and keep `private_data/`.
+
+### Changed
+- **My Profile**, **Change Password** and **About** rebuilt internally: no inline script or style block any more. The rules live in `includes/account.php`, styles in `css/account.css`; the password helpers (show / hide, strength, both entries the same) are the shared `js/password-tools.js` of the registration, their styles moved to `style.css`.
+- Profile and Change Password answer with a redirect - reloading never sends the form again; an administrator editing another account stays on that account after saving.
+- Change Password: the show / hide buttons work with the keyboard; the fields tell password managers which is the current and which the new password; both entries are compared before sending; the page says that other open sessions are signed out (as they always were).
+- Profile: dates in one format, "never" translated.
+- README screenshots updated.
+- About: the release date comes with the version (it said "Nov 2026"); the credits also name Ace and PHPMailer.
+
+### Fixed
+- Passwords longer than **72 bytes** were accepted, but the storage method (bcrypt) only uses the first 72 bytes - everything after them gave no extra protection. New passwords are now limited to 72 bytes with a clear message (letters with accents or from other scripts count as two or more). Existing longer passwords keep working.
+
+### Security
+- All three pages run under a Content-Security-Policy **without `'unsafe-inline'` for scripts** (Change Password had inline `onclick` / `oninput` handlers).
+- About: PHP version and server API are shown to administrators only. The link to the source code no longer sends the address of your installation along (`rel="noreferrer"`).
+- New tests: browser suite `test_page_account.py` (own profile, nobody else's, administrators, password change with other sessions ending, attempt limit, About), unit tests `AccountTest.php` (profile rules, password change, 72-byte limit).
+
 ## 2.0.5
 
 Fifth section of the professional rebuild: **System** (Users, Create user / registration, System

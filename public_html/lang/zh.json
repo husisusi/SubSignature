@@ -1070,5 +1070,9 @@
     "You": "你",
     "Your configuration works.": "您的配置有效。",
     "encrypted ({method})": "已加密（{method}）",
-    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "未加密 - 邮件服务器密码以明文发送。请选择 TLS 或 SSL。"
+    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "未加密 - 邮件服务器密码以明文发送。请选择 TLS 或 SSL。",
+    "At most {bytes} bytes - longer passwords are cut off by the storage method.": "最多 {bytes} 字节 - 更长的密码在保存时会被截断。",
+    "Password must not be longer than {bytes} bytes (letters with accents or other scripts count as 2 or more)": "密码不能超过 {bytes} 字节（带重音的字母或其他文字的字符计为 2 个或更多字节）",
+    "Your other open sessions (other browsers or devices) are signed out.": "您的其他已打开会话（其他浏览器或设备）将被注销。",
+    "love": "爱"
 }

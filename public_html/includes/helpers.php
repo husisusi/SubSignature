@@ -352,12 +352,16 @@ function customFieldLabel(): string
  * Password policy shared by registration, installer, password change and
  * admin password reset. Returns a list of error messages (empty = OK).
  */
+const PASSWORD_MAX_BYTES = 72;
+
 function validatePasswordPolicy($password): array
 {
     $password = (string)$password;
     $errors = [];
     if (strlen($password) < 8) $errors[] = t('Password must be at least 8 characters');
-    if (strlen($password) > 200) $errors[] = t('Password must not be longer than 200 characters');
+    // bcrypt (PASSWORD_DEFAULT) only uses the first 72 bytes: anything after
+    // them would look like protection without being any.
+    if (strlen($password) > PASSWORD_MAX_BYTES) $errors[] = t('Password must not be longer than {bytes} bytes (letters with accents or other scripts count as 2 or more)', ['bytes' => PASSWORD_MAX_BYTES]);
     if (!preg_match('/[A-Z]/', $password)) $errors[] = t('At least one uppercase letter');
     if (!preg_match('/[a-z]/', $password)) $errors[] = t('At least one lowercase letter');
     if (!preg_match('/[0-9]/', $password)) $errors[] = t('At least one number');

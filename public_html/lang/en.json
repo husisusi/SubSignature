@@ -1066,5 +1066,9 @@
     "You": "You",
     "Your configuration works.": "Your configuration works.",
     "encrypted ({method})": "encrypted ({method})",
-    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL."
+    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.",
+    "At most {bytes} bytes - longer passwords are cut off by the storage method.": "At most {bytes} bytes - longer passwords are cut off by the storage method.",
+    "Password must not be longer than {bytes} bytes (letters with accents or other scripts count as 2 or more)": "Password must not be longer than {bytes} bytes (letters with accents or other scripts count as 2 or more)",
+    "Your other open sessions (other browsers or devices) are signed out.": "Your other open sessions (other browsers or devices) are signed out.",
+    "love": "love"
 }

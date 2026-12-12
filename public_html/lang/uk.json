@@ -1070,5 +1070,9 @@
     "You": "Ви",
     "Your configuration works.": "Ваша конфігурація працює.",
     "encrypted ({method})": "зашифровано ({method})",
-    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "без шифрування - пароль поштового сервера надсилається відкритим текстом. Виберіть TLS або SSL."
+    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "без шифрування - пароль поштового сервера надсилається відкритим текстом. Виберіть TLS або SSL.",
+    "At most {bytes} bytes - longer passwords are cut off by the storage method.": "Не більше {bytes} байт - довші паролі під час збереження обрізаються.",
+    "Password must not be longer than {bytes} bytes (letters with accents or other scripts count as 2 or more)": "Пароль не може бути довшим за {bytes} байт (літери з діакритикою та інших абеток рахуються як 2 і більше)",
+    "Your other open sessions (other browsers or devices) are signed out.": "Ваші інші відкриті сеанси (інші браузери чи пристрої) буде завершено.",
+    "love": "любов"
 }

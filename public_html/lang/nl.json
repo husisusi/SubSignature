@@ -1070,5 +1070,9 @@
     "You": "U",
     "Your configuration works.": "Uw configuratie werkt.",
     "encrypted ({method})": "versleuteld ({method})",
-    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "onversleuteld - het wachtwoord van de mailserver wordt als platte tekst verzonden. Kies TLS of SSL."
+    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "onversleuteld - het wachtwoord van de mailserver wordt als platte tekst verzonden. Kies TLS of SSL.",
+    "At most {bytes} bytes - longer passwords are cut off by the storage method.": "Maximaal {bytes} bytes - langere wachtwoorden worden bij het opslaan afgekapt.",
+    "Password must not be longer than {bytes} bytes (letters with accents or other scripts count as 2 or more)": "Het wachtwoord mag niet langer zijn dan {bytes} bytes (letters met accenten of uit andere schriften tellen als 2 of meer)",
+    "Your other open sessions (other browsers or devices) are signed out.": "Uw andere open sessies (andere browsers of apparaten) worden afgemeld.",
+    "love": "liefde"
 }

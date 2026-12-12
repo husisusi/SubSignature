@@ -378,6 +378,25 @@ covered by `test_page_templates.py`, `test_page_template_editor.py`, `test_page_
   result answered with a redirect. Duplicate names and addresses are refused in any capitals.
 * Every action is POST + CSRF with a redirect; the logs page is read only.
 
+## 2.0.6: rebuild of the Account section
+
+`profile.php`, `change_password.php`, `about.php`; covered by `test_page_account.py`,
+`test_security.py` and `AccountTest.php`. With this round every page of the menu runs under
+`CSP_STRICT_SCRIPTS`.
+
+* **Profile:** only name and address are read from the form (`accountUpdateProfile`); user name,
+  role and status never. Another account only for administrators; any other attempt is logged
+  (`UNAUTHORIZED_ACCESS`) and shows the own profile. Addresses stay unique in any capitals.
+* **Password change:** needs the current password, five wrong tries per account in 15 minutes (not
+  per session or address), a delay after a wrong one; other sessions end through the password
+  fingerprint, this one gets a new session id.
+* **Finding fixed - bcrypt length:** `validatePasswordPolicy` accepted up to 200 characters, but
+  bcrypt only uses the first 72 bytes. New passwords are limited to 72 bytes
+  (`PASSWORD_MAX_BYTES`); existing hashes are unaffected.
+* **About:** server details (PHP version, SAPI) for administrators only; the outside link has
+  `rel="noopener noreferrer"`.
+* POST + CSRF with a redirect on both forms.
+
 ## Residual risks and recommendations
 
 * **The Gmail service-account key is powerful.** With domain-wide delegation it can change the signature of every mailbox in the domain (and nothing else, with the single scope). Create a dedicated service account for SubSignature, delegate only `gmail.settings.basic`, keep `secret.key` and the database protected, and delete or rotate the key in Google if the server is compromised. Signatures written to Gmail contain links to the public address of SubSignature for pictures; only publish the image directory, not the application, if possible.

@@ -1070,5 +1070,9 @@
     "You": "आप",
     "Your configuration works.": "आपका कॉन्फ़िगरेशन काम करता है।",
     "encrypted ({method})": "एन्क्रिप्टेड ({method})",
-    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "एन्क्रिप्टेड नहीं - मेल सर्वर का पासवर्ड सादे पाठ में भेजा जाता है। TLS या SSL चुनें।"
+    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "एन्क्रिप्टेड नहीं - मेल सर्वर का पासवर्ड सादे पाठ में भेजा जाता है। TLS या SSL चुनें।",
+    "At most {bytes} bytes - longer passwords are cut off by the storage method.": "अधिकतम {bytes} बाइट - लंबे पासवर्ड सहेजते समय काट दिए जाते हैं।",
+    "Password must not be longer than {bytes} bytes (letters with accents or other scripts count as 2 or more)": "पासवर्ड {bytes} बाइट से लंबा नहीं होना चाहिए (मात्रा वाले या अन्य लिपियों के अक्षर 2 या अधिक गिने जाते हैं)",
+    "Your other open sessions (other browsers or devices) are signed out.": "आपके अन्य खुले सत्र (अन्य ब्राउज़र या डिवाइस) साइन आउट हो जाएंगे।",
+    "love": "प्यार"
 }

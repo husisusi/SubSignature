@@ -1070,5 +1070,9 @@
     "You": "Вы",
     "Your configuration works.": "Ваша конфигурация работает.",
     "encrypted ({method})": "зашифровано ({method})",
-    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "без шифрования - пароль почтового сервера передаётся открытым текстом. Выберите TLS или SSL."
+    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "без шифрования - пароль почтового сервера передаётся открытым текстом. Выберите TLS или SSL.",
+    "At most {bytes} bytes - longer passwords are cut off by the storage method.": "Не более {bytes} байт - более длинные пароли обрезаются при сохранении.",
+    "Password must not be longer than {bytes} bytes (letters with accents or other scripts count as 2 or more)": "Пароль не должен быть длиннее {bytes} байт (буквы с диакритикой и других алфавитов считаются как 2 и более)",
+    "Your other open sessions (other browsers or devices) are signed out.": "Ваши другие открытые сеансы (другие браузеры или устройства) будут завершены.",
+    "love": "любовь"
 }

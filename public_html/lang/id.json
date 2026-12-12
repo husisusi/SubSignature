@@ -1070,5 +1070,9 @@
     "You": "Anda",
     "Your configuration works.": "Konfigurasi Anda berfungsi.",
     "encrypted ({method})": "terenkripsi ({method})",
-    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "tidak terenkripsi - kata sandi server email dikirim sebagai teks biasa. Pilih TLS atau SSL."
+    "unencrypted - the mail server password is sent in plain text. Choose TLS or SSL.": "tidak terenkripsi - kata sandi server email dikirim sebagai teks biasa. Pilih TLS atau SSL.",
+    "At most {bytes} bytes - longer passwords are cut off by the storage method.": "Paling banyak {bytes} byte - kata sandi yang lebih panjang terpotong saat disimpan.",
+    "Password must not be longer than {bytes} bytes (letters with accents or other scripts count as 2 or more)": "Kata sandi tidak boleh lebih dari {bytes} byte (huruf beraksen atau dari aksara lain dihitung 2 atau lebih)",
+    "Your other open sessions (other browsers or devices) are signed out.": "Sesi terbuka Anda yang lain (browser atau perangkat lain) akan dikeluarkan.",
+    "love": "cinta"
 }
