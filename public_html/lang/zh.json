@@ -1038,5 +1038,12 @@
     "Invalid CA file path.": "CA 文件路径无效。",
     "Base DN is required (e.g. dc=example,dc=com).": "Base DN 为必填项（例如 dc=example,dc=com）。",
     "The user filter must be a valid LDAP filter, e.g. (objectClass=person).": "用户筛选器必须是有效的 LDAP 筛选器，例如 (objectClass=person)。",
-    "{field}: invalid attribute name.": "{field}：属性名称无效。"
+    "{field}: invalid attribute name.": "{field}：属性名称无效。",
+    "Allowed: {types} (max {size})": "允许：{types}（最大 {size}）",
+    "No templates found to back up.": "未找到可备份的模板。",
+    "Really delete image? It is used in: {templates}.": "确定删除图片？它被用于：{templates}。",
+    "The backup could not be created. Check the permissions of the data directory.": "无法创建备份。请检查数据目录的权限。",
+    "The upload is larger than this server accepts ({size}).": "上传超过了此服务器接受的大小（{size}）。",
+    "Used in: {templates}": "用于：{templates}",
+    "{file}: File is too large (max {size}).": "{file}：文件过大（最大 {size}）。"
 }

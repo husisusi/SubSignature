@@ -64,7 +64,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(800)
     check('editor: browser asks before leaving', seen and seen[-1][0] == 'beforeunload', seen)
     check('editor: Cancel stays on page', 'template_editor.php' in pg.url, pg.url)
-    check('editor: text still there', 'XYZ' in pg.evaluate("() => editorInstance.value"))
+    check('editor: text still there', 'XYZ' in pg.evaluate("() => (window.SubSigTemplateEditor ? SubSigTemplateEditor.value() : editorInstance.value)"))
 
     # --- switching template asks; Cancel keeps text and selection
     seen.clear()
@@ -73,13 +73,13 @@ with sync_playwright() as p:
     pg.wait_for_timeout(500)
     check('switch: asks first', seen and seen[-1][0] == 'confirm', seen)
     check('switch: Cancel restores choice', pg.input_value('#template_selector') == before)
-    check('switch: Cancel keeps text', 'XYZ' in pg.evaluate("() => editorInstance.value"))
+    check('switch: Cancel keeps text', 'XYZ' in pg.evaluate("() => (window.SubSigTemplateEditor ? SubSigTemplateEditor.value() : editorInstance.value)"))
     # OK -> loads, clean again
     answer['v'] = True
     seen.clear()
     pg.select_option('#template_selector', 'signature_compact.html')
     pg.wait_for_timeout(1000)
-    check('switch: OK loads other template', 'XYZ' not in pg.evaluate("() => editorInstance.value"))
+    check('switch: OK loads other template', 'XYZ' not in pg.evaluate("() => (window.SubSigTemplateEditor ? SubSigTemplateEditor.value() : editorInstance.value)"))
     check('switch: clean after load', not dirty())
     answer['v'] = False
 
@@ -100,7 +100,7 @@ with sync_playwright() as p:
     pg.wait_for_selector('.jodit-wysiwyg')
     pg.wait_for_timeout(500)
     check('Ctrl+S: no question', not [d for d in seen if d[0] == 'beforeunload'], seen)
-    check('Ctrl+S: saved', 'SAVEDTEXT' in pg.evaluate("() => editorInstance.value") and 'updated' in pg.inner_text('main').lower(),
+    check('Ctrl+S: saved', 'SAVEDTEXT' in pg.evaluate("() => (window.SubSigTemplateEditor ? SubSigTemplateEditor.value() : editorInstance.value)") and 'updated' in pg.inner_text('main').lower(),
           pg.inner_text('main')[:200])
     check('Ctrl+S: clean after save', not dirty())
 

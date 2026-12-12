@@ -1038,5 +1038,12 @@
     "Invalid CA file path.": "CA फ़ाइल का पथ अमान्य है।",
     "Base DN is required (e.g. dc=example,dc=com).": "Base DN आवश्यक है (जैसे dc=example,dc=com)।",
     "The user filter must be a valid LDAP filter, e.g. (objectClass=person).": "उपयोगकर्ता फ़िल्टर एक मान्य LDAP फ़िल्टर होना चाहिए, जैसे (objectClass=person)।",
-    "{field}: invalid attribute name.": "{field}: अमान्य एट्रिब्यूट नाम।"
+    "{field}: invalid attribute name.": "{field}: अमान्य एट्रिब्यूट नाम।",
+    "Allowed: {types} (max {size})": "अनुमत: {types} (अधिकतम {size})",
+    "No templates found to back up.": "बैकअप के लिए कोई टेम्पलेट नहीं मिला।",
+    "Really delete image? It is used in: {templates}.": "क्या सच में छवि हटानी है? इसका उपयोग यहाँ होता है: {templates}।",
+    "The backup could not be created. Check the permissions of the data directory.": "बैकअप नहीं बनाया जा सका। डेटा निर्देशिका की अनुमतियाँ जाँचें।",
+    "The upload is larger than this server accepts ({size}).": "अपलोड इस सर्वर की सीमा से बड़ा है ({size})।",
+    "Used in: {templates}": "यहाँ उपयोग: {templates}",
+    "{file}: File is too large (max {size}).": "{file}: फ़ाइल बहुत बड़ी है (अधिकतम {size})।"
 }

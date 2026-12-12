@@ -18,7 +18,7 @@ if (isEditableTemplateName($filename) && is_file(TEMPLATES_DIR . '/' . $filename
     $preview = renderSignatureHtml($content, [
         'name'  => 'John Doe',
         'role'  => 'Senior Developer',
-        'email' => 'john.doe@company.com',
+        'email' => 'john.doe@example.com',
         'phone' => '+49 89 12345678',
         'mobile' => '+49 170 1234567',
         'custom' => customFieldLabel(),

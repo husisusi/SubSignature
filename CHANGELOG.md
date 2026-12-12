@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.0.3
+
+Third section of the professional rebuild: **Design** (templates overview, template editor, backup,
+images). Every step is covered by automated tests.
+No database change - replace the files and keep `private_data/`.
+
+### Changed
+- **Cards are white again** (dark mode: a shade lighter than the page), as the stylesheet always intended: an invalid value in `style.css` made every card as grey as the page. Affects all pages; the README screenshots are updated.
+- **Templates**, **Template Editor**, **Backup** and **Images** rebuilt internally: no inline script or style block any more. Behaviour lives in `js/template-editor.js`, `js/dialogs.js` (shared dialogs: close button, click outside, *Escape*), `js/upload-area.js`, `js/images.js`, `js/backup.js`; styles in `css/design.css`; the shared checks in `includes/template_admin.php`, so the editor and the HTML import apply exactly the same rules.
+- Images: under each file name the page shows which templates use the image, and deleting a used image names them in the question.
+- Images and HTML import: a file above the upload limit of the server says *File is too large* with the real limit, and an upload larger than the server accepts in total is explained instead of ending in a security error.
+- Images: the list no longer needs `GLOB_BRACE` (not available on every system, e.g. Alpine Linux); the *Open Folder* button was removed (the folder listing is blocked by the shipped `.htaccess`).
+- Images: uploading answers with a redirect, so reloading the page never sends the files again.
+- Templates: the usage numbers come from one query instead of one per template.
+- Backup: problems are shown on the page instead of a bare error text.
+- Sample data of the editor preview and the template preview use `example.com`.
+- Imported template files get readable names (`Brand New.html` -> `signature_brand_new.html`).
+
+### Fixed
+- **Images: a file name containing a quote could run script code** when the picture was opened (the name was written into an `onclick` handler). File names are now only data. Uploads always had safe names - such a file could only come from outside SubSignature (for example FTP).
+- Templates: *Cancel* in the rename row did not close it.
+
+### Security
+- All four pages run under a Content-Security-Policy **without `'unsafe-inline'` for scripts**. The template editor still allows `'unsafe-eval'` (needed by the bundled code editor), but no inline scripts - event handlers in HTML pasted into the editor are blocked by the browser.
+- New tests: browser suites `test_page_templates.py`, `test_page_template_editor.py`, `test_page_images.py`; unit tests `TemplateAdminTest.php`; the security suite checks the strict policy on these pages.
+
 ## 2.0.2
 
 Second section of the professional rebuild: **Import & Export** (CSV import, LDAP import, export).

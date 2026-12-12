@@ -1034,5 +1034,12 @@
     "Invalid CA file path.": "Invalid CA file path.",
     "Base DN is required (e.g. dc=example,dc=com).": "Base DN is required (e.g. dc=example,dc=com).",
     "The user filter must be a valid LDAP filter, e.g. (objectClass=person).": "The user filter must be a valid LDAP filter, e.g. (objectClass=person).",
-    "{field}: invalid attribute name.": "{field}: invalid attribute name."
+    "{field}: invalid attribute name.": "{field}: invalid attribute name.",
+    "Allowed: {types} (max {size})": "Allowed: {types} (max {size})",
+    "No templates found to back up.": "No templates found to back up.",
+    "Really delete image? It is used in: {templates}.": "Really delete image? It is used in: {templates}.",
+    "The backup could not be created. Check the permissions of the data directory.": "The backup could not be created. Check the permissions of the data directory.",
+    "The upload is larger than this server accepts ({size}).": "The upload is larger than this server accepts ({size}).",
+    "Used in: {templates}": "Used in: {templates}",
+    "{file}: File is too large (max {size}).": "{file}: File is too large (max {size})."
 }

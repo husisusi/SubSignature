@@ -1,0 +1,201 @@
+/* =========================================================================
+   design.css - Design section
+   Templates overview (admin_templates.php), template editor
+   (template_editor.php), backup (backup_templates.php) and images
+   (admin_images.php). Colours come from the theme variables (css/theme.css).
+   ========================================================================= */
+
+/* -------------------------------------------------------------------------
+   Shared: numbers on top, tables, badges, upload areas, dialogs
+   ------------------------------------------------------------------------- */
+.stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+.stat-cards .card { margin-bottom: 0; }
+.stat-card { padding: 1.5rem; text-align: center; }
+.stat-card-label { margin-bottom: 0.5rem; color: var(--text-muted); }
+.stat-card-value { font-size: 2rem; font-weight: 700; color: var(--text-main); }
+
+.header-actions { display: flex; gap: 0.5rem; }
+.table-scroll { overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table thead tr { text-align: left; background: var(--bg-subtle); border-bottom: 1px solid var(--border); }
+.data-table th { padding: 1rem; }
+.data-table tbody tr { border-bottom: 1px solid var(--border); }
+.data-table tbody tr.rename-row { background: var(--bg-subtle); }
+.data-table td { padding: 1rem; }
+.data-table .col-star { width: 50px; text-align: center; }
+.data-table .col-thumb { width: 60px; padding: 0.5rem 1rem; }
+.data-table .col-actions { text-align: right; }
+.data-table .cell-muted { color: var(--text-muted); }
+.data-table .cell-empty { padding: 2rem; text-align: center; color: var(--text-muted); }
+.row-actions { display: inline-flex; gap: 0.5rem; }
+.row-actions .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.cell-note { display: block; margin-top: 0.3rem; font-size: 0.78rem; color: var(--text-muted); }
+
+.template-badge { display: inline-block; margin-right: 5px; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+td strong + .template-badge { margin-left: 5px; }
+.badge-default { color: var(--success-text); background: var(--success-bg); border: 1px solid var(--success-border); }
+.badge-active { color: var(--info-text); background: var(--info-bg); }
+.badge-unused { color: var(--text-muted); background: var(--bg-subtle); }
+
+/* "Set as default" star */
+.btn-star { padding: 4px 8px; cursor: pointer; color: var(--border-strong); background: transparent; border: 1px solid var(--border-strong); border-radius: 4px; }
+.btn-star:hover { color: #eab308; border-color: #eab308; }
+.btn-star.active { color: var(--warning-text); background: var(--warning-bg); border-color: #eab308; pointer-events: none; }
+
+/* Rename row below a template */
+.inline-form { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 10px; }
+.rename-input { width: 250px; padding: 5px; border: 1px solid var(--border); border-radius: 4px; }
+
+/* Upload area: the invisible file field covers it (click or drop anywhere) */
+.upload-area {
+    position: relative; margin-top: 1rem; padding: 2rem; text-align: center; cursor: pointer;
+    background: var(--bg-subtle); border: 2px dashed var(--border-strong); border-radius: 8px; transition: all 0.2s;
+}
+.upload-area:hover, .upload-area.dragover { border-color: var(--primary); background: var(--bg-hover); }
+.upload-area.has-files { border-color: var(--success-text); background: var(--success-bg); }
+.upload-input { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.upload-area-icon { margin-bottom: 1rem; font-size: 2.5rem; color: var(--border-strong); }
+.upload-area-text { font-weight: 500; color: var(--text-main); }
+.upload-area.has-files .upload-area-text { color: var(--success-text); }
+.upload-area-hint { margin-top: 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
+
+/* Dialogs (js/dialogs.js) */
+.modal-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    display: flex; justify-content: center; align-items: center;
+    background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(2px);
+}
+.modal-box {
+    position: relative; width: 90%; max-width: 500px; padding: 2rem;
+    background: var(--bg-white); border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    animation: design-modal-in 0.2s ease-out;
+}
+@keyframes design-modal-in { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .modal-box { animation: none; } }
+.modal-header h3 { margin: 0; font-size: 1.25rem; color: var(--text-main); }
+.modal-title-icon { color: var(--primary); }
+.modal-text { margin-top: 0.5rem; font-size: 0.9rem; color: var(--text-muted); }
+.modal-close {
+    position: absolute; top: 1rem; right: 1rem; padding: 0 0.25rem; cursor: pointer;
+    font-size: 1.2rem; line-height: 1; color: var(--text-muted); background: none; border: none;
+}
+.modal-close:hover { color: var(--text-main); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.5rem; }
+
+/* -------------------------------------------------------------------------
+   Template editor
+   ------------------------------------------------------------------------- */
+.jodit-container { border: 1px solid var(--border) !important; border-radius: 8px !important; }
+.jodit-toolbar { position: sticky; top: 0; z-index: 10; background: var(--bg-subtle) !important; border-bottom: 1px solid var(--border) !important; }
+.jodit-status-bar { background: var(--bg-subtle) !important; border-top: 1px solid var(--border) !important; }
+/* Elements with a "hide when empty" rule are outlined in the editor (only there). */
+.jodit-wysiwyg [data-if-filled], .jodit-wysiwyg [data-if-empty] { outline: 1px dashed #2563eb; outline-offset: 1px; }
+
+.editor-toolbar-grid {
+    display: grid; grid-template-columns: 1fr 1fr auto; gap: 1rem; align-items: end;
+    margin-bottom: 1.5rem; padding: 1.25rem;
+    background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 8px;
+}
+.editor-toolbar-grid .form-group { margin-bottom: 0; }
+.editor-toolbar-grid .toolbar-label { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+.editor-toolbar-grid .toolbar-field { width: 100%; padding: 0.6rem; border: 1px solid var(--border-strong); border-radius: 6px; }
+.editor-toolbar-grid .toolbar-field--name { font-weight: 600; }
+.toolbar-buttons { display: flex; gap: 0.5rem; }
+@media (max-width: 900px) { .editor-toolbar-grid { grid-template-columns: 1fr; } }
+
+.form-group .tool-label { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+.placeholders {
+    display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; padding: 1rem;
+    background: var(--bg-subtle); border: 1px dashed var(--border); border-radius: 8px;
+}
+.placeholder-btn {
+    padding: 0.3rem 0.6rem; cursor: pointer; font-family: monospace; font-size: 0.85rem; color: var(--primary);
+    background: var(--bg-white); border: 1px solid var(--border); border-radius: 6px; transition: all 0.2s;
+}
+.placeholder-btn:hover { color: #ffffff; background: var(--primary); border-color: var(--primary); }
+.placeholder-sep { width: 1px; margin: 0 5px; background: var(--border); }
+
+/* "Hide when empty" tool and the template check */
+.hide-tool {
+    display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.5rem; padding: 0.75rem 1rem;
+    background: var(--bg-subtle); border: 1px dashed var(--border); border-radius: 8px;
+}
+.hide-tool select {
+    flex: 0 0 auto; width: auto; min-width: 170px; padding: 0.3rem 0.5rem; font-size: 0.85rem;
+    color: var(--text-main); background: var(--bg-white); border: 1px solid var(--border); border-radius: 6px;
+}
+.hide-tool .placeholder-btn { font-family: inherit; }
+.hide-tool .hint { flex-basis: 100%; font-size: 0.75rem; color: var(--text-faint); }
+.template-check {
+    margin-top: 0.75rem; padding: 0.75rem 1rem; font-size: 0.85rem; color: var(--warning-text);
+    background: var(--warning-bg); border: 1px solid var(--warning-border); border-radius: 8px;
+}
+.template-check ul { margin: 0.4rem 0 0; padding: 0; list-style: none; }
+.template-check li { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.3rem 0; border-top: 1px solid var(--warning-border); }
+.template-check li:first-child { border-top: none; }
+.template-check code { font-weight: 700; }
+.template-check .btn-fix {
+    flex-shrink: 0; padding: 0.2rem 0.6rem; cursor: pointer; font-size: 0.8rem; color: var(--text-main);
+    background: var(--bg-white); border: 1px solid var(--border-strong); border-radius: 6px;
+}
+.template-check .btn-fix:hover { color: var(--primary); border-color: var(--primary); }
+.editor-warning { margin-top: 0.5rem; color: red; }
+
+.editor-footer { justify-content: space-between; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.btn-quiet { color: var(--text-muted) !important; background: transparent !important; border: 1px solid var(--border) !important; }
+.btn-quiet--danger { color: var(--danger) !important; }
+
+.preview-controls { display: flex; align-items: center; gap: 0.75rem; }
+.preview-toggle { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 500; color: var(--text-muted); cursor: pointer; }
+.preview-wrapper {
+    margin-top: 1rem; padding: 2rem; overflow-x: auto;
+    background: var(--bg-white); border: 1px solid var(--border); border-radius: 8px; box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.02);
+}
+
+/* -------------------------------------------------------------------------
+   Backup
+   ------------------------------------------------------------------------- */
+.backup-card { max-width: 700px; margin: 0 auto; padding: 0; overflow: hidden; }
+.backup-hero {
+    padding: 3rem 1rem; text-align: center;
+    background: linear-gradient(to bottom, var(--bg-subtle), var(--bg-white)); border-bottom: 1px solid var(--border);
+}
+.backup-hero h3 { margin-bottom: 0.5rem; font-size: 1.5rem; }
+.backup-hero p { margin-bottom: 1.5rem; color: var(--text-muted); }
+.backup-icon-circle {
+    display: flex; align-items: center; justify-content: center; width: 80px; height: 80px; margin: 0 auto 1.5rem;
+    font-size: 2.5rem; color: var(--primary); background: var(--accent-bg); border-radius: 50%;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+.backup-count {
+    display: inline-flex; align-items: center; gap: 6px; margin-bottom: 1.5rem; padding: 4px 12px;
+    font-size: 0.85rem; font-weight: 600; color: var(--text-muted); background: var(--bg-subtle); border-radius: 20px;
+}
+.backup-start { display: block; margin: 0 auto; }
+.btn-large { padding: 0.8rem 2rem; font-size: 1rem; }
+.backup-note { padding: 1.5rem; font-size: 0.9rem; color: var(--text-muted); background: var(--bg-white); }
+.modal-box--center { max-width: 450px; text-align: center; }
+.modal-box--center h3 { margin-bottom: 0.5rem; font-size: 1.4rem; color: var(--text-main); }
+.modal-box--center p { color: var(--text-muted); }
+.modal-icon { margin-bottom: 1rem; font-size: 3rem; color: var(--primary); }
+.modal-actions--grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 2rem; }
+
+/* -------------------------------------------------------------------------
+   Images
+   ------------------------------------------------------------------------- */
+.thumb-btn { display: block; padding: 0; cursor: zoom-in; background: none; border: none; }
+.image-preview {
+    display: block; width: 50px; height: 50px; object-fit: cover;
+    border: 1px solid var(--border); border-radius: 6px; transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.thumb-btn:hover .image-preview, .thumb-btn:focus-visible .image-preview { transform: scale(1.15); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+
+/* Full-size view */
+.lightbox { z-index: 2000; flex-direction: column; background: rgba(0, 0, 0, 0.85); }
+.lightbox-close {
+    position: absolute; top: 20px; right: 30px; padding: 0; cursor: pointer;
+    font-size: 3rem; line-height: 1; color: #ffffff; background: none; border: none; transition: color 0.2s;
+}
+.lightbox-close:hover { color: var(--border-strong); }
+.lightbox-img { max-width: 90%; max-height: 80vh; object-fit: contain; border-radius: 8px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); }
+.lightbox-caption { margin-top: 15px; padding: 5px 15px; font-family: monospace; font-size: 1.1rem; color: #ffffff; background: rgba(0, 0, 0, 0.5); border-radius: 20px; }

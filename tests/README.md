@@ -23,6 +23,7 @@ failures; deprecation notices of newer PHP versions are listed but do not fail t
 | `unit/TranslationsTest.php` | All language files valid, `{placeholders}` kept, no markup in translations. |
 | `unit/CsvImportTest.php` | Reading CSV files for the import: comma or semicolon, BOM, header case, quoted values, empty lines, row checks and numbers, row limit, files that cannot be used. |
 | `unit/LdapImporterTest.php` | LDAP import with a stand-in directory: skipped entries, create / update / unchanged, target users, what an import writes (manual signatures untouched, unmapped fields kept, tags), settings checks, stored previews (owner, age, file mode). |
+| `unit/TemplateAdminTest.php` | Design helpers: template content checks, file names from labels, which file names count as library images, where images are used, upload limits and their messages. |
 | `unit/ParityTest.php` | The browser preview (`js/safe-html.js`) applies the rules exactly like the server. Needs Node.js, skipped otherwise. |
 
 ## Changed a shipped template on purpose?
@@ -67,6 +68,9 @@ the run fails. Only fictional data (`example.com`) is used.
 | `test_page_csv_import.py` | CSV import: preview (delimiters, BOM, optional columns, row errors, limits, file checks), import with user, template and tag, result page (a reload never imports twice), cancel and clear, sample file and format guide - as staff and as a normal user. |
 | `test_page_ldap_import.py` | LDAP import: access, saving the settings (password encrypted, never shown, not carried to another server), directory-type and port helpers, preview counts, selection, filter, sorting, target and template, import with a tag, expired and foreign previews, cancel, deleting the configuration. Works without an LDAP server. |
 | `test_page_export.py` | Export: own data for users, any user for staff, CSV (columns, BOM, formula protection, active flag), ZIP, preview and empty state, GET only. |
+| `test_page_templates.py` | Templates overview: default first, usage, set default, rename (signatures and LDAP setting follow), delete (never the default), HTML import (active content removed, PHP refused, never overwritten), sandboxed preview, template source, ZIP backup, access. |
+| `test_page_template_editor.py` | Template editor: what is loaded, live preview with and without optional values, hostile markup never runs, template check and "Add rule", "hide when empty" tools, placeholders, clear / reset, create and save (sanitised, duplicates / PHP / size / paths refused), mail wrapper, dark theme. |
+| `test_page_images.py` | Images: list, upload (safe names, never overwritten, real image types only, size limit), full-size view, file names that try to break out of the page, delete (only images), access. |
 | `test_security.py` | Security headers on every page, strict script policy and no inline code on the rebuilt pages, CSRF (missing or wrong token refused, nothing changed), script in user data stays text (also `</script>` in data blocks), include files not callable, rights checked on the server, sign-out ends the session. |
 
 Every suite also fails on JavaScript errors in the browser console, on PHP warnings in the

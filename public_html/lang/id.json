@@ -1038,5 +1038,12 @@
     "Invalid CA file path.": "Jalur file CA tidak valid.",
     "Base DN is required (e.g. dc=example,dc=com).": "Base DN wajib diisi (mis. dc=example,dc=com).",
     "The user filter must be a valid LDAP filter, e.g. (objectClass=person).": "Filter pengguna harus berupa filter LDAP yang valid, mis. (objectClass=person).",
-    "{field}: invalid attribute name.": "{field}: nama atribut tidak valid."
+    "{field}: invalid attribute name.": "{field}: nama atribut tidak valid.",
+    "Allowed: {types} (max {size})": "Diizinkan: {types} (maks. {size})",
+    "No templates found to back up.": "Tidak ada template untuk dicadangkan.",
+    "Really delete image? It is used in: {templates}.": "Yakin hapus gambar? Gambar ini dipakai di: {templates}.",
+    "The backup could not be created. Check the permissions of the data directory.": "Cadangan tidak dapat dibuat. Periksa izin direktori data.",
+    "The upload is larger than this server accepts ({size}).": "Unggahan lebih besar dari yang diterima server ini ({size}).",
+    "Used in: {templates}": "Dipakai di: {templates}",
+    "{file}: File is too large (max {size}).": "{file}: File terlalu besar (maks. {size})."
 }

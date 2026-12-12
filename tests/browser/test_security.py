@@ -21,7 +21,8 @@ XSS = '<img src=x onerror=alert(1)>'
 # Ends a <script> data block early if a page embeds user data unescaped.
 XSS_SCRIPT = '</script><script>alert(2)</script>'
 # Pages rebuilt without any inline script: their CSP forbids 'unsafe-inline' scripts.
-STRICT_PAGES = ['generator.php', 'all_signatures.php', 'csv_import.php', 'admin_ldap.php', 'export_signatures.php']
+STRICT_PAGES = ['generator.php', 'all_signatures.php', 'csv_import.php', 'admin_ldap.php', 'export_signatures.php',
+                'admin_templates.php', 'template_editor.php', 'backup_templates.php', 'admin_images.php']
 INLINE_SCRIPT = re.compile(r'<script(?![^>]*\bsrc=)(?![^>]*type="application/json")[^>]*>', re.I)
 INLINE_HANDLER = re.compile(r'<[^>]+\son[a-z]+\s*=', re.I)
 
@@ -116,7 +117,7 @@ with sync_playwright() as p:
 
     # --- Include files are never served on their own
     for inc in ('includes/sidebar.php', 'includes/navbar.php', 'includes/settings_index.php', 'includes/signature_list.php',
-                'includes/csv_import.php', 'includes/tag_picker.php'):
+                'includes/csv_import.php', 'includes/tag_picker.php', 'includes/template_admin.php'):
         resp = pg.request.get(BASE + '/' + inc)
         check(inc + ' not callable', resp.status == 404, resp.status)
 

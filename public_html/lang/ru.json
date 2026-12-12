@@ -1038,5 +1038,12 @@
     "Invalid CA file path.": "Недопустимый путь к файлу CA.",
     "Base DN is required (e.g. dc=example,dc=com).": "Base DN обязателен (например, dc=example,dc=com).",
     "The user filter must be a valid LDAP filter, e.g. (objectClass=person).": "Фильтр пользователей должен быть допустимым фильтром LDAP, например (objectClass=person).",
-    "{field}: invalid attribute name.": "{field}: недопустимое имя атрибута."
+    "{field}: invalid attribute name.": "{field}: недопустимое имя атрибута.",
+    "Allowed: {types} (max {size})": "Разрешено: {types} (макс. {size})",
+    "No templates found to back up.": "Шаблоны для резервной копии не найдены.",
+    "Really delete image? It is used in: {templates}.": "Действительно удалить изображение? Оно используется в: {templates}.",
+    "The backup could not be created. Check the permissions of the data directory.": "Не удалось создать резервную копию. Проверьте права на каталог данных.",
+    "The upload is larger than this server accepts ({size}).": "Загрузка больше, чем принимает этот сервер ({size}).",
+    "Used in: {templates}": "Используется в: {templates}",
+    "{file}: File is too large (max {size}).": "{file}: файл слишком большой (макс. {size})."
 }

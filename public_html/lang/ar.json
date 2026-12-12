@@ -1038,5 +1038,12 @@
     "Invalid CA file path.": "مسار ملف CA غير صالح.",
     "Base DN is required (e.g. dc=example,dc=com).": "Base DN مطلوب (مثل dc=example,dc=com).",
     "The user filter must be a valid LDAP filter, e.g. (objectClass=person).": "يجب أن يكون عامل تصفية المستخدمين عامل تصفية LDAP صالحًا، مثل (objectClass=person).",
-    "{field}: invalid attribute name.": "{field}: اسم سمة غير صالح."
+    "{field}: invalid attribute name.": "{field}: اسم سمة غير صالح.",
+    "Allowed: {types} (max {size})": "المسموح: {types} (الحد الأقصى {size})",
+    "No templates found to back up.": "لم يتم العثور على قوالب للنسخ الاحتياطي.",
+    "Really delete image? It is used in: {templates}.": "هل تريد حذف الصورة فعلًا؟ إنها مستخدمة في: {templates}.",
+    "The backup could not be created. Check the permissions of the data directory.": "تعذر إنشاء النسخة الاحتياطية. تحقق من أذونات دليل البيانات.",
+    "The upload is larger than this server accepts ({size}).": "حجم الرفع أكبر مما يقبله هذا الخادم ({size}).",
+    "Used in: {templates}": "مستخدمة في: {templates}",
+    "{file}: File is too large (max {size}).": "{file}: الملف كبير جدًا (الحد الأقصى {size})."
 }

@@ -297,6 +297,32 @@ Same approach as 2.0.1 for `csv_import.php`, `process_import.php`, `admin_ldap.p
   ignored for them, also by `download_all.php`); staff may choose any existing user. CSV cells
   are protected against spreadsheet formulas (`csvSafeCell`).
 
+## 2.0.3: rebuild of the Design section
+
+`admin_templates.php`, `template_editor.php`, `backup_templates.php`, `admin_images.php`;
+covered by `test_page_templates.py`, `test_page_template_editor.py`, `test_page_images.py`,
+`test_unsaved.py`, `test_security.py` and `TemplateAdminTest.php`.
+
+* **Finding fixed - file names in script code:** the image library wrote file names into
+  `onclick="openLightbox('...')"`. `e()` escapes the quote as `&#039;`, but the browser decodes it
+  before the handler runs, so a file name such as `x');alert(1);('.png` (placed in `img/` by FTP
+  or similar - uploads always get safe names) ran script code. File names are now only data
+  attributes read by `js/images.js` and inserted as `src` / `textContent`; the strict policy would
+  block such a handler anyway.
+* **No inline script** on the four pages (`CSP_STRICT_SCRIPTS`). The editor keeps
+  `'unsafe-eval'` for Ace, but inline event handlers in markup pasted into Jodit are blocked by
+  the browser (they are also removed by Jodit and by the server-side sanitiser on save).
+* **One set of checks for templates** (`includes/template_admin.php`): size (512 KB), no
+  `<?` processing instructions, UTF-8, then `sanitizeTemplateHtml()` - for the editor and the
+  HTML import alike. File names come from `templateFileNameFor()` and must pass
+  `isValidTemplateName()`; existing files are never overwritten by an import.
+* **Images:** only JPG / PNG / GIF / WEBP, checked by the real content type (`finfo`) and
+  `getimagesize()`; names made safe and unique; deleting accepts only raster files directly in
+  `img/` (`isLibraryImageName`) - never vector files, `.htaccess` or paths. Upload limits respect
+  PHP's own limits and are reported with the real size.
+* Every action is POST + CSRF with a redirect; the backup ZIP is built in the private tmp
+  directory and removed after the download.
+
 ## Residual risks and recommendations
 
 * **The Gmail service-account key is powerful.** With domain-wide delegation it can change the signature of every mailbox in the domain (and nothing else, with the single scope). Create a dedicated service account for SubSignature, delegate only `gmail.settings.basic`, keep `secret.key` and the database protected, and delete or rotate the key in Google if the server is compromised. Signatures written to Gmail contain links to the public address of SubSignature for pictures; only publish the image directory, not the application, if possible.

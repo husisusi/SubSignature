@@ -1038,5 +1038,12 @@
     "Invalid CA file path.": "Ongeldig pad naar het CA-bestand.",
     "Base DN is required (e.g. dc=example,dc=com).": "De Base DN is verplicht (bijv. dc=example,dc=com).",
     "The user filter must be a valid LDAP filter, e.g. (objectClass=person).": "Het gebruikersfilter moet een geldig LDAP-filter zijn, bijv. (objectClass=person).",
-    "{field}: invalid attribute name.": "{field}: ongeldige attribuutnaam."
+    "{field}: invalid attribute name.": "{field}: ongeldige attribuutnaam.",
+    "Allowed: {types} (max {size})": "Toegestaan: {types} (max. {size})",
+    "No templates found to back up.": "Geen templates gevonden om te back-uppen.",
+    "Really delete image? It is used in: {templates}.": "Afbeelding echt verwijderen? Ze wordt gebruikt in: {templates}.",
+    "The backup could not be created. Check the permissions of the data directory.": "De back-up kon niet worden gemaakt. Controleer de rechten van de datamap.",
+    "The upload is larger than this server accepts ({size}).": "De upload is groter dan deze server accepteert ({size}).",
+    "Used in: {templates}": "Gebruikt in: {templates}",
+    "{file}: File is too large (max {size}).": "{file}: bestand is te groot (max. {size})."
 }

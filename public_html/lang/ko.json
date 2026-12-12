@@ -1038,5 +1038,12 @@
     "Invalid CA file path.": "CA 파일 경로가 잘못되었습니다.",
     "Base DN is required (e.g. dc=example,dc=com).": "Base DN은 필수입니다(예: dc=example,dc=com).",
     "The user filter must be a valid LDAP filter, e.g. (objectClass=person).": "사용자 필터는 유효한 LDAP 필터여야 합니다(예: (objectClass=person)).",
-    "{field}: invalid attribute name.": "{field}: 잘못된 속성 이름입니다."
+    "{field}: invalid attribute name.": "{field}: 잘못된 속성 이름입니다.",
+    "Allowed: {types} (max {size})": "허용: {types} (최대 {size})",
+    "No templates found to back up.": "백업할 템플릿이 없습니다.",
+    "Really delete image? It is used in: {templates}.": "이미지를 삭제하시겠습니까? 사용 중인 템플릿: {templates}.",
+    "The backup could not be created. Check the permissions of the data directory.": "백업을 만들 수 없습니다. 데이터 디렉터리 권한을 확인하세요.",
+    "The upload is larger than this server accepts ({size}).": "업로드가 이 서버의 허용 크기를 초과합니다({size}).",
+    "Used in: {templates}": "사용 위치: {templates}",
+    "{file}: File is too large (max {size}).": "{file}: 파일이 너무 큽니다(최대 {size})."
 }

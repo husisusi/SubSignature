@@ -1038,5 +1038,12 @@
     "Invalid CA file path.": "CA ファイルのパスが無効です。",
     "Base DN is required (e.g. dc=example,dc=com).": "Base DN は必須です（例: dc=example,dc=com）。",
     "The user filter must be a valid LDAP filter, e.g. (objectClass=person).": "ユーザーフィルターは有効な LDAP フィルターである必要があります（例: (objectClass=person)）。",
-    "{field}: invalid attribute name.": "{field}: 属性名が無効です。"
+    "{field}: invalid attribute name.": "{field}: 属性名が無効です。",
+    "Allowed: {types} (max {size})": "許可: {types}（最大 {size}）",
+    "No templates found to back up.": "バックアップするテンプレートが見つかりません。",
+    "Really delete image? It is used in: {templates}.": "画像を削除しますか？ 使用中のテンプレート: {templates}。",
+    "The backup could not be created. Check the permissions of the data directory.": "バックアップを作成できませんでした。データディレクトリの権限を確認してください。",
+    "The upload is larger than this server accepts ({size}).": "アップロードがこのサーバーの上限を超えています（{size}）。",
+    "Used in: {templates}": "使用中: {templates}",
+    "{file}: File is too large (max {size}).": "{file}: ファイルが大きすぎます（最大 {size}）。"
 }

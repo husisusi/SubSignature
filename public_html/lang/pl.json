@@ -1038,5 +1038,12 @@
     "Invalid CA file path.": "Nieprawidłowa ścieżka do pliku CA.",
     "Base DN is required (e.g. dc=example,dc=com).": "Base DN jest wymagany (np. dc=example,dc=com).",
     "The user filter must be a valid LDAP filter, e.g. (objectClass=person).": "Filtr użytkowników musi być prawidłowym filtrem LDAP, np. (objectClass=person).",
-    "{field}: invalid attribute name.": "{field}: nieprawidłowa nazwa atrybutu."
+    "{field}: invalid attribute name.": "{field}: nieprawidłowa nazwa atrybutu.",
+    "Allowed: {types} (max {size})": "Dozwolone: {types} (maks. {size})",
+    "No templates found to back up.": "Nie znaleziono szablonów do kopii zapasowej.",
+    "Really delete image? It is used in: {templates}.": "Na pewno usunąć obraz? Jest używany w: {templates}.",
+    "The backup could not be created. Check the permissions of the data directory.": "Nie udało się utworzyć kopii zapasowej. Sprawdź uprawnienia katalogu danych.",
+    "The upload is larger than this server accepts ({size}).": "Przesyłane dane są większe, niż przyjmuje ten serwer ({size}).",
+    "Used in: {templates}": "Używany w: {templates}",
+    "{file}: File is too large (max {size}).": "{file}: plik jest za duży (maks. {size})."
 }

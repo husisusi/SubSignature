@@ -1039,5 +1039,12 @@
     "Invalid CA file path.": "Nevažeća putanja do CA datoteke.",
     "Base DN is required (e.g. dc=example,dc=com).": "Base DN je obavezan (npr. dc=example,dc=com).",
     "The user filter must be a valid LDAP filter, e.g. (objectClass=person).": "Filter korisnika mora biti važeći LDAP filter, npr. (objectClass=person).",
-    "{field}: invalid attribute name.": "{field}: nevažeći naziv atributa."
+    "{field}: invalid attribute name.": "{field}: nevažeći naziv atributa.",
+    "Allowed: {types} (max {size})": "Dozvoljeno: {types} (maks. {size})",
+    "No templates found to back up.": "Nisu pronađeni predlošci za sigurnosnu kopiju.",
+    "Really delete image? It is used in: {templates}.": "Zaista obrisati sliku? Koristi se u: {templates}.",
+    "The backup could not be created. Check the permissions of the data directory.": "Sigurnosnu kopiju nije moguće napraviti. Provjerite dozvole direktorija s podacima.",
+    "The upload is larger than this server accepts ({size}).": "Upload je veći nego što ovaj server prihvata ({size}).",
+    "Used in: {templates}": "Koristi se u: {templates}",
+    "{file}: File is too large (max {size}).": "{file}: Datoteka je prevelika (maks. {size})."
 }
