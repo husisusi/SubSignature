@@ -1041,5 +1041,11 @@
     "The backup could not be created. Check the permissions of the data directory.": "The backup could not be created. Check the permissions of the data directory.",
     "The upload is larger than this server accepts ({size}).": "The upload is larger than this server accepts ({size}).",
     "Used in: {templates}": "Used in: {templates}",
-    "{file}: File is too large (max {size}).": "{file}: File is too large (max {size})."
+    "{file}: File is too large (max {size}).": "{file}: File is too large (max {size}).",
+    "Copy token": "Copy token",
+    "Delete this token? Agents using it lose access immediately.": "Delete this token? Agents using it lose access immediately.",
+    "Please wait...": "Please wait...",
+    "The token could not be copied. Please select it and copy it by hand.": "The token could not be copied. Please select it and copy it by hand.",
+    "Token copied.": "Token copied.",
+    "{email} is not managed by SubSignature.": "{email} is not managed by SubSignature."
 }

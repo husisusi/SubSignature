@@ -1045,5 +1045,11 @@
     "The backup could not be created. Check the permissions of the data directory.": "Не вдалося створити резервну копію. Перевірте права на каталог даних.",
     "The upload is larger than this server accepts ({size}).": "Завантаження більше, ніж приймає цей сервер ({size}).",
     "Used in: {templates}": "Використовується в: {templates}",
-    "{file}: File is too large (max {size}).": "{file}: файл завеликий (макс. {size})."
+    "{file}: File is too large (max {size}).": "{file}: файл завеликий (макс. {size}).",
+    "Copy token": "Копіювати токен",
+    "Delete this token? Agents using it lose access immediately.": "Видалити цей токен? Агенти, які його використовують, одразу втратять доступ.",
+    "Please wait...": "Зачекайте, будь ласка...",
+    "The token could not be copied. Please select it and copy it by hand.": "Не вдалося скопіювати токен. Виділіть його та скопіюйте вручну.",
+    "Token copied.": "Токен скопійовано.",
+    "{email} is not managed by SubSignature.": "{email} не керується SubSignature."
 }

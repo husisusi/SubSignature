@@ -1046,5 +1046,11 @@
     "The backup could not be created. Check the permissions of the data directory.": "Sigurnosnu kopiju nije moguće napraviti. Provjerite dozvole direktorija s podacima.",
     "The upload is larger than this server accepts ({size}).": "Upload je veći nego što ovaj server prihvata ({size}).",
     "Used in: {templates}": "Koristi se u: {templates}",
-    "{file}: File is too large (max {size}).": "{file}: Datoteka je prevelika (maks. {size})."
+    "{file}: File is too large (max {size}).": "{file}: Datoteka je prevelika (maks. {size}).",
+    "Copy token": "Kopiraj token",
+    "Delete this token? Agents using it lose access immediately.": "Obrisati ovaj token? Agenti koji ga koriste odmah gube pristup.",
+    "Please wait...": "Molimo sačekajte...",
+    "The token could not be copied. Please select it and copy it by hand.": "Token nije moguće kopirati. Označite ga i kopirajte ručno.",
+    "Token copied.": "Token kopiran.",
+    "{email} is not managed by SubSignature.": "SubSignature ne upravlja adresom {email}."
 }

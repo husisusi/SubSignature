@@ -15,7 +15,6 @@
 .stat-card-value { font-size: 2rem; font-weight: 700; color: var(--text-main); }
 
 .header-actions { display: flex; gap: 0.5rem; }
-.table-scroll { overflow-x: auto; }
 .data-table { width: 100%; border-collapse: collapse; }
 .data-table thead tr { text-align: left; background: var(--bg-subtle); border-bottom: 1px solid var(--border); }
 .data-table th { padding: 1rem; }
@@ -27,7 +26,6 @@
 .data-table .col-actions { text-align: right; }
 .data-table .cell-muted { color: var(--text-muted); }
 .data-table .cell-empty { padding: 2rem; text-align: center; color: var(--text-muted); }
-.row-actions { display: inline-flex; gap: 0.5rem; }
 .row-actions .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .cell-note { display: block; margin-top: 0.3rem; font-size: 0.78rem; color: var(--text-muted); }
 

@@ -11,7 +11,6 @@
 .form-group--wide { grid-column: 1 / -1; }
 .btn-block { width: 100%; justify-content: center; }
 .btn-pill { border-radius: 20px; }
-.card--spaced { margin-bottom: 1.5rem; }
 .card--top { margin-top: 2rem; }
 .card-pad { padding: 1.5rem; }
 
@@ -132,10 +131,6 @@
 .config-item .form-input { max-width: 240px; }
 .form-group-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
 .form-group-grid--top { align-items: start; }
-.form-label { display: block; margin-bottom: 0.4rem; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
-.form-input { width: 100%; padding: 0.6rem; border: 1px solid var(--border-strong); border-radius: 6px; font-size: 0.95rem; }
-.form-hint { display: block; margin-top: 0.25rem; font-size: 0.78rem; color: var(--text-muted); }
-.form-hint--block { margin-top: 1rem; }
 .field-block { margin-bottom: 1rem; }
 .field-block--top { margin-top: 1rem; margin-bottom: 0; }
 .check-line { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.5rem; font-size: 0.85rem; }

@@ -10,7 +10,7 @@ narrow write the API allows (see below) and needs its own token scope.
 ## Quick start
 
 1. Sign in as administrator or technician and open **API Tokens** in the sidebar.
-2. Create a token (label, expiry). Copy it immediately - only its SHA-256 hash is stored.
+2. Create a token (label, expiry). Copy it immediately (button *Copy token*) - only its SHA-256 hash is stored.
 3. Call the API:
 
 ```bash

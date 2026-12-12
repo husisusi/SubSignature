@@ -1045,5 +1045,11 @@
     "The backup could not be created. Check the permissions of the data directory.": "बैकअप नहीं बनाया जा सका। डेटा निर्देशिका की अनुमतियाँ जाँचें।",
     "The upload is larger than this server accepts ({size}).": "अपलोड इस सर्वर की सीमा से बड़ा है ({size})।",
     "Used in: {templates}": "यहाँ उपयोग: {templates}",
-    "{file}: File is too large (max {size}).": "{file}: फ़ाइल बहुत बड़ी है (अधिकतम {size})।"
+    "{file}: File is too large (max {size}).": "{file}: फ़ाइल बहुत बड़ी है (अधिकतम {size})।",
+    "Copy token": "टोकन कॉपी करें",
+    "Delete this token? Agents using it lose access immediately.": "यह टोकन हटाएँ? इसका उपयोग करने वाले एजेंट तुरंत पहुँच खो देंगे।",
+    "Please wait...": "कृपया प्रतीक्षा करें...",
+    "The token could not be copied. Please select it and copy it by hand.": "टोकन कॉपी नहीं हो सका। कृपया उसे चुनकर हाथ से कॉपी करें।",
+    "Token copied.": "टोकन कॉपी हो गया।",
+    "{email} is not managed by SubSignature.": "{email} SubSignature द्वारा प्रबंधित नहीं है।"
 }

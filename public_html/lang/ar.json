@@ -1045,5 +1045,11 @@
     "The backup could not be created. Check the permissions of the data directory.": "تعذر إنشاء النسخة الاحتياطية. تحقق من أذونات دليل البيانات.",
     "The upload is larger than this server accepts ({size}).": "حجم الرفع أكبر مما يقبله هذا الخادم ({size}).",
     "Used in: {templates}": "مستخدمة في: {templates}",
-    "{file}: File is too large (max {size}).": "{file}: الملف كبير جدًا (الحد الأقصى {size})."
+    "{file}: File is too large (max {size}).": "{file}: الملف كبير جدًا (الحد الأقصى {size}).",
+    "Copy token": "نسخ الرمز",
+    "Delete this token? Agents using it lose access immediately.": "هل تريد حذف هذا الرمز؟ سيفقد الوكلاء الذين يستخدمونه الوصول فورًا.",
+    "Please wait...": "يرجى الانتظار...",
+    "The token could not be copied. Please select it and copy it by hand.": "تعذر نسخ الرمز. يرجى تحديده ونسخه يدويًا.",
+    "Token copied.": "تم نسخ الرمز.",
+    "{email} is not managed by SubSignature.": "{email} لا يديره SubSignature."
 }

@@ -1045,5 +1045,11 @@
     "The backup could not be created. Check the permissions of the data directory.": "백업을 만들 수 없습니다. 데이터 디렉터리 권한을 확인하세요.",
     "The upload is larger than this server accepts ({size}).": "업로드가 이 서버의 허용 크기를 초과합니다({size}).",
     "Used in: {templates}": "사용 위치: {templates}",
-    "{file}: File is too large (max {size}).": "{file}: 파일이 너무 큽니다(최대 {size})."
+    "{file}: File is too large (max {size}).": "{file}: 파일이 너무 큽니다(최대 {size}).",
+    "Copy token": "토큰 복사",
+    "Delete this token? Agents using it lose access immediately.": "이 토큰을 삭제하시겠습니까? 이 토큰을 사용하는 에이전트는 즉시 접근 권한을 잃습니다.",
+    "Please wait...": "잠시 기다려 주세요...",
+    "The token could not be copied. Please select it and copy it by hand.": "토큰을 복사할 수 없습니다. 토큰을 선택하여 직접 복사하세요.",
+    "Token copied.": "토큰이 복사되었습니다.",
+    "{email} is not managed by SubSignature.": "{email}은(는) SubSignature에서 관리하지 않습니다."
 }

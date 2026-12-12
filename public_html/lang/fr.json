@@ -1045,5 +1045,11 @@
     "The backup could not be created. Check the permissions of the data directory.": "La sauvegarde n’a pas pu être créée. Vérifiez les droits du répertoire de données.",
     "The upload is larger than this server accepts ({size}).": "Le téléversement dépasse ce que ce serveur accepte ({size}).",
     "Used in: {templates}": "Utilisée dans : {templates}",
-    "{file}: File is too large (max {size}).": "{file} : fichier trop volumineux (max. {size})."
+    "{file}: File is too large (max {size}).": "{file} : fichier trop volumineux (max. {size}).",
+    "Copy token": "Copier le jeton",
+    "Delete this token? Agents using it lose access immediately.": "Supprimer ce jeton ? Les agents qui l’utilisent perdent l’accès immédiatement.",
+    "Please wait...": "Veuillez patienter...",
+    "The token could not be copied. Please select it and copy it by hand.": "Le jeton n’a pas pu être copié. Sélectionnez-le et copiez-le à la main.",
+    "Token copied.": "Jeton copié.",
+    "{email} is not managed by SubSignature.": "{email} n’est pas géré par SubSignature."
 }

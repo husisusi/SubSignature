@@ -1045,5 +1045,11 @@
     "The backup could not be created. Check the permissions of the data directory.": "バックアップを作成できませんでした。データディレクトリの権限を確認してください。",
     "The upload is larger than this server accepts ({size}).": "アップロードがこのサーバーの上限を超えています（{size}）。",
     "Used in: {templates}": "使用中: {templates}",
-    "{file}: File is too large (max {size}).": "{file}: ファイルが大きすぎます（最大 {size}）。"
+    "{file}: File is too large (max {size}).": "{file}: ファイルが大きすぎます（最大 {size}）。",
+    "Copy token": "トークンをコピー",
+    "Delete this token? Agents using it lose access immediately.": "このトークンを削除しますか？ これを使うエージェントはすぐにアクセスできなくなります。",
+    "Please wait...": "お待ちください...",
+    "The token could not be copied. Please select it and copy it by hand.": "トークンをコピーできませんでした。選択して手動でコピーしてください。",
+    "Token copied.": "トークンをコピーしました。",
+    "{email} is not managed by SubSignature.": "{email} は SubSignature で管理されていません。"
 }

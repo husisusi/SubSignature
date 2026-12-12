@@ -1,0 +1,91 @@
+/* =========================================================================
+   distribution.css - Distribution section
+   API tokens (admin_api.php) and the Gmail connector (admin_gmail.php).
+   Colours come from the theme variables (css/theme.css), so light and dark
+   mode both work. Shared form fields (.form-label, .form-input, .form-hint)
+   live in style.css.
+   ========================================================================= */
+
+/* -------------------------------------------------------------------------
+   Shared
+   ------------------------------------------------------------------------- */
+.dist-note { margin: 1.25rem 0 0; font-size: 0.85rem; line-height: 1.6; color: var(--text-muted); }
+.dist-submit { margin-top: 1rem; }
+code { padding: 1px 6px; border-radius: 4px; background: var(--bg-subtle); word-break: break-all; }
+
+.check-label { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.9rem; cursor: pointer; }
+.check-label--strong { margin-bottom: 1rem; font-weight: 600; }
+
+/* State pills: active / written / new (ok), expired / to update (warn),
+   revoked / error (error), everything else (off). */
+.state {
+    display: inline-block; padding: 2px 8px; border-radius: 12px;
+    font-size: 0.72rem; font-weight: 700; text-transform: uppercase; white-space: nowrap;
+}
+.state--ok, .state--active { color: var(--success-text); background: var(--success-bg); }
+.state--warn, .state--expired { color: var(--warning-text); background: var(--warning-bg); }
+.state--error, .state--revoked { color: var(--danger-text); background: var(--danger-bg); }
+.state--off { color: var(--text-muted); background: var(--bg-subtle); border: 1px solid var(--border-strong); }
+.state--title { vertical-align: middle; }
+
+/* Tables */
+.dist-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.dist-table th, .dist-table td { padding: 0.6rem 0.7rem; text-align: start; vertical-align: top; border-bottom: 1px solid var(--border); }
+.dist-table th { font-size: 0.75rem; letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; }
+.dist-table .cell-date { white-space: nowrap; }
+.dist-table code { white-space: nowrap; word-break: normal; }
+.dist-table .cell-address { min-width: 12rem; }
+.dist-table .cell-state { min-width: 14rem; }
+.dist-table .cell-sub { display: block; margin-top: 0.2rem; font-size: 0.8rem; color: var(--text-muted); }
+.dist-table .cell-empty { padding: 1.5rem; text-align: center; color: var(--text-muted); }
+.dist-table .col-actions { text-align: end; white-space: nowrap; }
+
+/* Rows of fields with their button at the end (key upload, test, sync) */
+.dist-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
+.dist-actions--block { margin-bottom: 1.25rem; }
+.dist-actions-field { flex: 1; min-width: 220px; }
+.dist-actions-field--narrow { flex: 0 1 140px; min-width: 110px; }
+.dist-actions .check-label { min-height: 2.6rem; }
+
+/* -------------------------------------------------------------------------
+   API tokens
+   ------------------------------------------------------------------------- */
+.new-token-title { margin-bottom: 0.5rem; }
+.token-box {
+    display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between;
+    margin-top: 1rem; padding: 0.9rem 1rem; border-radius: 8px; background: #0f172a;
+}
+.token-box .token-value { padding: 0; font-family: monospace; font-size: 0.95rem; color: #e2e8f0; background: none; user-select: all; }
+.copy-status { min-height: 1.2em; margin: 0.5rem 0 0; font-size: 0.85rem; color: var(--success-text); }
+.copy-status--error { color: var(--danger-text); }
+
+.token-create { display: grid; grid-template-columns: 2fr 1fr auto; gap: 1rem; align-items: end; }
+.scope-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin: 1rem 0 0; padding: 0; border: none; }
+.scope-row legend { float: inline-start; margin: 0 0.5rem 0 0; padding: 0; }
+.scope-badge {
+    display: inline-block; margin: 1px; padding: 2px 8px; border-radius: 12px; white-space: nowrap;
+    font-size: 0.72rem; font-weight: 600; background: var(--bg-subtle); border: 1px solid var(--border-strong);
+}
+
+/* -------------------------------------------------------------------------
+   Gmail
+   ------------------------------------------------------------------------- */
+.status-list { display: flex; flex-wrap: wrap; gap: 0.6rem 1.5rem; font-size: 0.9rem; }
+.status-item { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.dist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.5rem; }
+.form-input--code { resize: vertical; font-family: monospace; font-size: 0.85rem; }
+.dist-guide { margin-top: 1rem; }
+.dist-guide summary { cursor: pointer; font-weight: 600; color: var(--text-muted); }
+.dist-steps { margin: 0.5rem 0 0; padding-inline-start: 1.25rem; font-size: 0.9rem; line-height: 1.6; }
+
+/* -------------------------------------------------------------------------
+   Small screens
+   ------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+    .dist-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+    .token-create { grid-template-columns: 1fr; }
+    .token-create .btn { justify-content: center; }
+    .dist-actions > .btn { width: 100%; justify-content: center; }
+}

@@ -1045,5 +1045,11 @@
     "The backup could not be created. Check the permissions of the data directory.": "De back-up kon niet worden gemaakt. Controleer de rechten van de datamap.",
     "The upload is larger than this server accepts ({size}).": "De upload is groter dan deze server accepteert ({size}).",
     "Used in: {templates}": "Gebruikt in: {templates}",
-    "{file}: File is too large (max {size}).": "{file}: bestand is te groot (max. {size})."
+    "{file}: File is too large (max {size}).": "{file}: bestand is te groot (max. {size}).",
+    "Copy token": "Token kopiëren",
+    "Delete this token? Agents using it lose access immediately.": "Dit token verwijderen? Agents die het gebruiken verliezen direct de toegang.",
+    "Please wait...": "Even geduld...",
+    "The token could not be copied. Please select it and copy it by hand.": "Het token kon niet worden gekopieerd. Selecteer het en kopieer het handmatig.",
+    "Token copied.": "Token gekopieerd.",
+    "{email} is not managed by SubSignature.": "{email} wordt niet door SubSignature beheerd."
 }

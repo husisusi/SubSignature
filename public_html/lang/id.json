@@ -1045,5 +1045,11 @@
     "The backup could not be created. Check the permissions of the data directory.": "Cadangan tidak dapat dibuat. Periksa izin direktori data.",
     "The upload is larger than this server accepts ({size}).": "Unggahan lebih besar dari yang diterima server ini ({size}).",
     "Used in: {templates}": "Dipakai di: {templates}",
-    "{file}: File is too large (max {size}).": "{file}: File terlalu besar (maks. {size})."
+    "{file}: File is too large (max {size}).": "{file}: File terlalu besar (maks. {size}).",
+    "Copy token": "Salin token",
+    "Delete this token? Agents using it lose access immediately.": "Hapus token ini? Agen yang memakainya langsung kehilangan akses.",
+    "Please wait...": "Mohon tunggu...",
+    "The token could not be copied. Please select it and copy it by hand.": "Token tidak dapat disalin. Pilih token lalu salin secara manual.",
+    "Token copied.": "Token disalin.",
+    "{email} is not managed by SubSignature.": "{email} tidak dikelola oleh SubSignature."
 }

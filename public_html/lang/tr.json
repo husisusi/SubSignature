@@ -1045,5 +1045,11 @@
     "The backup could not be created. Check the permissions of the data directory.": "Yedek oluşturulamadı. Veri dizininin izinlerini kontrol edin.",
     "The upload is larger than this server accepts ({size}).": "Yükleme bu sunucunun kabul ettiğinden büyük ({size}).",
     "Used in: {templates}": "Kullanıldığı yer: {templates}",
-    "{file}: File is too large (max {size}).": "{file}: Dosya çok büyük (en fazla {size})."
+    "{file}: File is too large (max {size}).": "{file}: Dosya çok büyük (en fazla {size}).",
+    "Copy token": "Belirteci kopyala",
+    "Delete this token? Agents using it lose access immediately.": "Bu belirteç silinsin mi? Onu kullanan ajanlar erişimi hemen kaybeder.",
+    "Please wait...": "Lütfen bekleyin...",
+    "The token could not be copied. Please select it and copy it by hand.": "Belirteç kopyalanamadı. Lütfen seçip elle kopyalayın.",
+    "Token copied.": "Belirteç kopyalandı.",
+    "{email} is not managed by SubSignature.": "{email} SubSignature tarafından yönetilmiyor."
 }

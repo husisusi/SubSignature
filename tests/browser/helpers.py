@@ -55,10 +55,14 @@ def db(sql, *args):
 
 def launch(p):
     """Chromium: the system Chrome when CHROME_PATH is set, else Playwright's own."""
+    # The browser's own background services (updates, sync, ...) are switched
+    # off; requests of the pages themselves are checked by watch().
+    quiet = ['--disable-background-networking', '--disable-component-update', '--disable-sync',
+             '--no-first-run', '--no-default-browser-check']
     path = os.environ.get('CHROME_PATH', '')
     if path:
-        return p.chromium.launch(executable_path=path, args=['--no-sandbox'])
-    return p.chromium.launch()
+        return p.chromium.launch(executable_path=path, args=['--no-sandbox'] + quiet)
+    return p.chromium.launch(args=quiet)
 
 
 def watch(page, errors, external):

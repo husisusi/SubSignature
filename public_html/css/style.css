@@ -581,6 +581,16 @@ body {
     justify-content: flex-end;
 }
 
+/* Labelled fields outside .form-group (admin pages) and small layout helpers
+   shared by several sections. */
+.form-label { display: block; margin-bottom: 0.4rem; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+.form-input { width: 100%; padding: 0.6rem; border: 1px solid var(--border-strong); border-radius: 6px; font-size: 0.95rem; }
+.form-hint { display: block; margin-top: 0.25rem; font-size: 0.78rem; color: var(--text-muted); }
+.form-hint--block { margin-top: 1rem; }
+.card--spaced { margin-bottom: 1.5rem; }
+.table-scroll { overflow-x: auto; }
+.row-actions { display: inline-flex; gap: 0.5rem; }
+
 /* =========================================
    LISTS & PREVIEW
    ========================================= */

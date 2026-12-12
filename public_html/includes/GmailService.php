@@ -26,6 +26,11 @@
  *     installation; data: pictures cannot be used by Gmail and are left out.
  */
 
+if (!defined('SUBSIG_BOOTSTRAPPED')) {
+    http_response_code(404);
+    exit;
+}
+
 const GMAIL_TOKEN_URL   = 'https://oauth2.googleapis.com/token';
 const GMAIL_API_PREFIX  = 'https://gmail.googleapis.com/gmail/v1/users/me/settings/sendAs/';
 const GMAIL_SCOPE       = 'https://www.googleapis.com/auth/gmail.settings.basic';
@@ -758,12 +763,16 @@ class GmailService
         }
     }
 
-    /** Forgets a mailbox (its Gmail signature is not touched). */
-    public function forget(string $email): void
+    /**
+     * Forgets a mailbox (its Gmail signature is not touched).
+     * False when SubSignature did not manage this address.
+     */
+    public function forget(string $email): bool
     {
         $st = $this->db->prepare('DELETE FROM gmail_mailboxes WHERE email = ?');
         $st->bindValue(1, strtolower(trim($email)), SQLITE3_TEXT);
         $st->execute();
+        return $this->db->changes() > 0;
     }
 
     private function saveBackup(string $email, string $html): void

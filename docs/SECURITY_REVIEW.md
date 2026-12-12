@@ -323,6 +323,36 @@ covered by `test_page_templates.py`, `test_page_template_editor.py`, `test_page_
 * Every action is POST + CSRF with a redirect; the backup ZIP is built in the private tmp
   directory and removed after the download.
 
+## 2.0.4: rebuild of the Distribution section
+
+`admin_api.php`, `admin_gmail.php`; covered by `test_page_api_tokens.py`, `test_page_gmail.py`,
+`test_security.py`, `ApiTokensTest.php` and `GmailServiceTest.php`.
+
+* **No inline script** on both pages (`CSP_STRICT_SCRIPTS`); the Gmail page had an inline
+  `onsubmit` confirmation, now a `data-confirm` handled by `js/post-action.js`.
+* **"Off" is enforced by the service, not by the page.** `GmailService` refuses test,
+  synchronisation and restore while the connector is off (`assertReady`); the disabled buttons are
+  only a convenience. `GmailServiceTest.php` drives the service with a stand-in transport and
+  proves that nothing is sent while it is off, for a preview and for a dry run; that only addresses
+  of the allowed domains are touched; that only the two fixed Google endpoints are used; that a
+  `token_uri` in an uploaded key file is dropped; and that the original Gmail signature is saved
+  before the first change. The browser suite never lets a request reach Google (a request that
+  would is answered by the test itself).
+* **Key file:** read through the shared upload helpers (`includes/uploads.php`), limited to
+  16 KB, checked by `GmailService::parseServiceAccount` (service account, RSA >= 2048 bits) and
+  stored encrypted; the page and `keyInfo()` never return the private key.
+* **API tokens** (`includes/api_tokens.php`): 256 random bits, only the SHA-256 hash and a
+  10-character prefix are stored; the clear text lives in the session for exactly one page view and
+  every page is sent with `Cache-Control: no-store`. The list never reads the hash. Unknown or
+  nested permission values are ignored; the expiry must be one of the offered choices. The state
+  shown (active / expired / revoked) uses the same rule as the API, down to the second.
+* **Finding fixed (minor):** *Forget* reported success for an address that SubSignature did not
+  manage; it now says so.
+* Every action is POST + CSRF with a redirect; the API address shown uses the `Host` header only
+  when it looks like a host name.
+* The browser tests start Chrome with its own background services (updates, sync) switched
+  off; every suite still fails on any request of a page to another server.
+
 ## Residual risks and recommendations
 
 * **The Gmail service-account key is powerful.** With domain-wide delegation it can change the signature of every mailbox in the domain (and nothing else, with the single scope). Create a dedicated service account for SubSignature, delegate only `gmail.settings.basic`, keep `secret.key` and the database protected, and delete or rotate the key in Google if the server is compromised. Signatures written to Gmail contain links to the public address of SubSignature for pictures; only publish the image directory, not the application, if possible.

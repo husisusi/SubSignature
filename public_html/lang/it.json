@@ -1045,5 +1045,11 @@
     "The backup could not be created. Check the permissions of the data directory.": "Impossibile creare il backup. Controlla i permessi della cartella dei dati.",
     "The upload is larger than this server accepts ({size}).": "Il caricamento supera quanto accettato da questo server ({size}).",
     "Used in: {templates}": "Usata in: {templates}",
-    "{file}: File is too large (max {size}).": "{file}: file troppo grande (max {size})."
+    "{file}: File is too large (max {size}).": "{file}: file troppo grande (max {size}).",
+    "Copy token": "Copia token",
+    "Delete this token? Agents using it lose access immediately.": "Eliminare questo token? Gli agenti che lo usano perdono subito l’accesso.",
+    "Please wait...": "Attendere prego...",
+    "The token could not be copied. Please select it and copy it by hand.": "Impossibile copiare il token. Selezionalo e copialo a mano.",
+    "Token copied.": "Token copiato.",
+    "{email} is not managed by SubSignature.": "{email} non è gestito da SubSignature."
 }

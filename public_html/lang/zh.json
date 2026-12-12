@@ -1045,5 +1045,11 @@
     "The backup could not be created. Check the permissions of the data directory.": "无法创建备份。请检查数据目录的权限。",
     "The upload is larger than this server accepts ({size}).": "上传超过了此服务器接受的大小（{size}）。",
     "Used in: {templates}": "用于：{templates}",
-    "{file}: File is too large (max {size}).": "{file}：文件过大（最大 {size}）。"
+    "{file}: File is too large (max {size}).": "{file}：文件过大（最大 {size}）。",
+    "Copy token": "复制令牌",
+    "Delete this token? Agents using it lose access immediately.": "删除此令牌？使用它的代理将立即失去访问权限。",
+    "Please wait...": "请稍候...",
+    "The token could not be copied. Please select it and copy it by hand.": "无法复制令牌。请选中后手动复制。",
+    "Token copied.": "令牌已复制。",
+    "{email} is not managed by SubSignature.": "{email} 不由 SubSignature 管理。"
 }

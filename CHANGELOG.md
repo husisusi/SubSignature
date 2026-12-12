@@ -1,5 +1,34 @@
 # Changelog
 
+## 2.0.4
+
+Fourth section of the professional rebuild: **Distribution** (API tokens, Gmail connector).
+Every step is covered by automated tests; Google is never contacted by any test.
+No database change - replace the files and keep `private_data/`. The API (`api/v1/`) and the
+agents are unchanged: existing tokens keep working.
+
+### Changed
+- **API Tokens** and **Gmail** rebuilt internally: no inline script or style block any more. Behaviour lives in `js/api-tokens.js` and `js/gmail.js`, styles in `css/distribution.css`, the token logic in `includes/api_tokens.php`. Form fields and small layout helpers shared by several sections moved to `style.css`; the upload helpers to `includes/uploads.php`.
+- API Tokens: a **Copy token** button next to the new token (it is still shown only once). If the browser does not allow copying, the token is selected so it can be copied by hand.
+- API Tokens: the list shows dates on one line (full time with *UTC* when pointing at a date), so all buttons fit; deleting an active token warns that agents lose access immediately.
+- API Tokens: the create form works on small screens (label and expiry were squeezed to a few pixels).
+- Gmail: the key comes before the settings (the order of the setup steps); the preview and the report share one table layout.
+- Gmail: *Test connection* and *Synchronise now* show that they are working and cannot be pressed twice.
+- Gmail: a key file above the size limit says *File is too large* with the limit; an upload larger than the server accepts is explained instead of ending in a security error.
+
+### Fixed
+- API Tokens: the word *never* in the expiry column was not translated.
+- Gmail: *Forget* reported success for an address that was not managed at all.
+- API Tokens: a manipulated form with nested permission values caused a PHP warning; such values are ignored.
+
+### Security
+- Both pages run under a Content-Security-Policy **without `'unsafe-inline'` for scripts** (the Gmail page had an inline `onsubmit` handler).
+- New unit tests with a stand-in for Google (`GmailServiceTest.php`) prove the connector rules: nothing is sent while it is off - the server refuses test, synchronisation and restore by itself, not only the buttons; a preview or dry run sends nothing; only allowed domains are touched; only the two fixed Google addresses are used; the key file is checked and stored encrypted; the original Gmail signature is saved before the first change and can be put back.
+- New unit tests for the tokens (`ApiTokensTest.php`): only the hash and a short prefix are stored, the list never carries the hash, the states match the rules of the API.
+- `includes/GmailService.php` and the new include files answer 404 when called directly.
+- The browser tests start Chrome with its own background services (updates, sync) switched off; the pages themselves are checked to load nothing from other servers, as before.
+- New browser suites `test_page_api_tokens.py` and `test_page_gmail.py`; the security suite checks the strict policy on both pages.
+
 ## 2.0.3
 
 Third section of the professional rebuild: **Design** (templates overview, template editor, backup,
