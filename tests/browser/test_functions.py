@@ -65,7 +65,7 @@ with sync_playwright() as p:
     if btn.count():
         btn.first.click()
         pg.wait_for_load_state()
-    n = db("SELECT COUNT(*) FROM user_signatures WHERE email LIKE '%@company.com'")[0][0]
+    n = db("SELECT COUNT(*) FROM user_signatures WHERE email IN ('john@example.com', 'jane@example.com')")[0][0]
     check('csv imported', n >= 2, n)
     check('results page has tabs', pg.locator('.section-tabs a[aria-current=page][href="csv_import.php"]').count() == 1
           or 'csv_import.php' in pg.url)

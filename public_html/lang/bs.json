@@ -1032,5 +1032,12 @@
     "No signatures generated yet.": "Još nema kreiranih potpisa.",
     "Previous page": "Prethodna stranica",
     "Next page": "Sljedeća stranica",
-    "Pagination": "Navigacija po stranicama"
+    "Pagination": "Navigacija po stranicama",
+    "unchanged": "nepromijenjeno",
+    "Host must be a plain host name or IP address (no \"ldaps://\" prefix, no port).": "Host mora biti obično ime hosta ili IP adresa (bez \"ldaps://\" i bez porta).",
+    "Port must be between 1 and 65535.": "Port mora biti između 1 i 65535.",
+    "Invalid CA file path.": "Nevažeća putanja do CA datoteke.",
+    "Base DN is required (e.g. dc=example,dc=com).": "Base DN je obavezan (npr. dc=example,dc=com).",
+    "The user filter must be a valid LDAP filter, e.g. (objectClass=person).": "Filter korisnika mora biti važeći LDAP filter, npr. (objectClass=person).",
+    "{field}: invalid attribute name.": "{field}: nevažeći naziv atributa."
 }

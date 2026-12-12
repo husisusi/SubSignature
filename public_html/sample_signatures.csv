@@ -1,6 +1,3 @@
-name,role,email,phone
-John Doe,Senior Developer,john.doe@company.com,+49 89 12345678
-Jane Smith,Marketing Manager,jane.smith@company.com,+49 89 87654321
-Michael Johnson,IT Support,michael.johnson@company.com,+49 89 55512345
-Sarah Williams,HR Manager,sarah.williams@company.com,+49 89 98765432
-Robert Brown,Sales Executive,robert.brown@company.com,+49 89 11122334
+name,role,email,phone,mobile,custom
+John Doe,Senior Developer,john@example.com,+49 89 123456,+49 170 1234567,
+Jane Smith,Marketing Manager,jane@example.com,+49 89 654321,,

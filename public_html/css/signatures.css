@@ -5,10 +5,6 @@
    theme variables (css/theme.css), so light and dark mode both work.
    ========================================================================= */
 
-/* Elements switched off with the hidden attribute stay hidden even where a
-   class sets a display value (badges, warnings). */
-[hidden] { display: none !important; }
-
 /* -------------------------------------------------------------------------
    Small helpers
    ------------------------------------------------------------------------- */
@@ -26,10 +22,6 @@
     padding: 2px 6px; border-radius: 4px; border: 1px solid var(--info-border);
     background: var(--info-bg); color: var(--info-text); font-size: 0.7rem;
 }
-
-/* Secondary button: white with a border (same look as the row buttons). */
-.btn-secondary { background: var(--bg-white); border: 1px solid var(--border-strong); color: var(--text-main); }
-.btn-secondary:hover { background: var(--bg-hover); border-color: var(--text-faint); }
 
 /* -------------------------------------------------------------------------
    Dialogs

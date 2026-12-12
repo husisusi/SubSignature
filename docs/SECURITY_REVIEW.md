@@ -272,6 +272,31 @@ suites `test_page_all_signatures.py`, `test_page_generator.py` and `test_securit
   limited to the own signatures in the SQL); the unused session copy of the rendered signature
   is gone.
 
+## 2.0.2: rebuild of Import & Export
+
+Same approach as 2.0.1 for `csv_import.php`, `process_import.php`, `admin_ldap.php` and
+`export_signatures.php`; covered by `test_page_csv_import.py`, `test_page_ldap_import.py`,
+`test_page_export.py`, `test_security.py` and the unit tests `CsvImportTest.php` /
+`LdapImporterTest.php`.
+
+* **No inline script** on all four pages (`CSP_STRICT_SCRIPTS`). Settings and texts are JSON
+  data blocks; confirmations of normal form buttons use `data-confirm` (handled in
+  `js/post-action.js`).
+* **CSV import:** writes happen only in POST requests with a CSRF token. The preview is kept in
+  the session together with the target user, template and tag that were checked; *import*
+  takes these values from the session, checks the right to import for that user again and that
+  the user is still active, and writes all rows or none (transaction). Every row is validated
+  again before it is written. The result page only displays the stored summary. Upload: 2 MB,
+  `.csv` with a text MIME type, at most 2000 rows, values kept as text and escaped on output.
+* **LDAP import:** staff only (unchanged). Previews are files in `private_data/tmp` written with
+  mode `0600` under a random 32-hex token; loading checks the token format, the owner and the
+  age (30 minutes), and only the owner's own expired preview is deleted. Deleting the
+  configuration deletes all previews (they contain directory data). The stored bind password
+  is never sent to the browser and is dropped when the server changes (unchanged).
+* **Export:** GET only. Users always get their own signatures (`user_id` / `view_user` are
+  ignored for them, also by `download_all.php`); staff may choose any existing user. CSV cells
+  are protected against spreadsheet formulas (`csvSafeCell`).
+
 ## Residual risks and recommendations
 
 * **The Gmail service-account key is powerful.** With domain-wide delegation it can change the signature of every mailbox in the domain (and nothing else, with the single scope). Create a dedicated service account for SubSignature, delegate only `gmail.settings.basic`, keep `secret.key` and the database protected, and delete or rotate the key in Google if the server is compromised. Signatures written to Gmail contain links to the public address of SubSignature for pictures; only publish the image directory, not the application, if possible.

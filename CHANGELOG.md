@@ -1,5 +1,32 @@
 # Changelog
 
+## 2.0.2
+
+Second section of the professional rebuild: **Import & Export** (CSV import, LDAP import, export).
+Look and functions stay the same; every step is covered by automated tests.
+No database change - replace the files and keep `private_data/`.
+
+### Changed
+- **CSV import**, its result page, **LDAP import** and **Export** rebuilt internally: no inline script or style block any more. Behaviour lives in `js/csv-import.js`, `js/ldap-import.js`, `js/export.js` and `js/tag-picker.js`, styles in `css/transfer.css`; reading and importing CSV files in `includes/csv_import.php`.
+- CSV import: the import runs when *Confirm & Import* is clicked and the result page only shows it - reloading the result page shows the same summary and never imports again. A new upload replaces the previous preview, and a reload of the preview never sends the file again.
+- CSV import: *Download Sample CSV* is a normal download of `sample_signatures.csv` (now with the columns `mobile` and `custom` and fictional addresses).
+- LDAP import: the error messages of the settings form are translated; the arrow of the sorted column is highlighted (before, all arrows looked active); the statements of an import are prepared once.
+- Export: the page reads only the count and the five newest signatures instead of all of them; an unknown user shows a message instead of an empty page.
+- Secondary buttons (white with a border) and the `hidden` attribute now work the same on every page.
+
+### Fixed
+- **CSV import used the user from the confirming request, not the one checked in the preview.** The import now always writes for the user, template and tag of the preview.
+- CSV import: a file above the server's upload limit was reported as *No file selected or upload failed* instead of *File too large*.
+- LDAP import: opening the preview link of another administrator deleted that administrator's preview.
+- Export: the empty name of a user without a full name showed an empty heading and an empty file name part.
+
+### Security
+- All four pages run under a Content-Security-Policy **without `'unsafe-inline'` for scripts**; the security test suite checks this.
+- **Export answers GET only.** Before, an unused POST path exported without a CSRF token (the data could not be read by another site, but the request was not protected).
+- CSV import: every change (preview, import, cancel, clear) is POST with CSRF; *Clear* was a GET link before.
+- LDAP previews: stored by `LdapPreviewStore` (random 32-hex token, file mode `0600`, owner and age checked, expired files removed); a request for another administrator's preview no longer touches it.
+- New tests: browser suites `test_page_csv_import.py`, `test_page_ldap_import.py`, `test_page_export.py`; unit tests for CSV reading and for the LDAP import logic with a stand-in directory (no LDAP server needed).
+
 ## 2.0.1
 
 Professional rebuild of the code, section by section. Look and functions stay the same; every

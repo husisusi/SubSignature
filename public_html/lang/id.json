@@ -1031,5 +1031,12 @@
     "No signatures generated yet.": "Belum ada tanda tangan yang dibuat.",
     "Previous page": "Halaman sebelumnya",
     "Next page": "Halaman berikutnya",
-    "Pagination": "Navigasi halaman"
+    "Pagination": "Navigasi halaman",
+    "unchanged": "tidak berubah",
+    "Host must be a plain host name or IP address (no \"ldaps://\" prefix, no port).": "Host harus berupa nama host atau alamat IP saja (tanpa \"ldaps://\" dan tanpa port).",
+    "Port must be between 1 and 65535.": "Port harus antara 1 dan 65535.",
+    "Invalid CA file path.": "Jalur file CA tidak valid.",
+    "Base DN is required (e.g. dc=example,dc=com).": "Base DN wajib diisi (mis. dc=example,dc=com).",
+    "The user filter must be a valid LDAP filter, e.g. (objectClass=person).": "Filter pengguna harus berupa filter LDAP yang valid, mis. (objectClass=person).",
+    "{field}: invalid attribute name.": "{field}: nama atribut tidak valid."
 }

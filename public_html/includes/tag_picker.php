@@ -6,7 +6,14 @@
  * Tags are managed by administrators and technicians, so the picker is only shown to
  * them and the server ignores the fields for everybody else. A new tag is only created
  * when the import itself runs, never while previewing.
+ *
+ * Pages that show the picker load js/tag-picker.js (shows the fields for a new tag).
  */
+
+if (!defined('SUBSIG_BOOTSTRAPPED')) {
+    http_response_code(404);
+    exit;
+}
 
 /** Tags for the picker: [[id, name, color], ...] */
 function importTagList(SQLite3 $db): array
@@ -44,9 +51,9 @@ function resolveImportTagChoice(SQLite3 $db, array $post): array
     if (!preg_match('/^[1-9]\d{0,9}$/', $raw)) {
         return $none;
     }
-    $st = $db->prepare('SELECT COUNT(*) FROM signature_tags WHERE id = ?');
+    $st = $db->prepare('SELECT 1 FROM signature_tags WHERE id = ?');
     $st->bindValue(1, (int)$raw, SQLITE3_INTEGER);
-    if ((int)$st->execute()->fetchArray(SQLITE3_NUM)[0] === 0) {
+    if (!$st->execute()->fetchArray(SQLITE3_NUM)) {
         return ['id' => 0, 'new' => '', 'color' => 'blue', 'error' => t('Please choose a tag.')];
     }
     return ['id' => (int)$raw, 'new' => '', 'color' => 'blue', 'error' => ''];
@@ -111,14 +118,14 @@ function renderTagPicker(SQLite3 $db, array $choice, string $selectClass = 'form
     ob_start();
     ?>
     <div class="tag-picker" data-tag-picker>
-        <select name="tag" class="<?php echo e($selectClass); ?>" data-tag-select>
+        <select name="tag" class="<?php echo e($selectClass); ?>" data-tag-select aria-label="<?= et('Tag') ?>">
             <option value=""><?= et('No tag') ?></option>
             <?php foreach ($tags as $tg): ?>
             <option value="<?php echo (int)$tg['id']; ?>" <?php echo $sel === (string)$tg['id'] ? 'selected' : ''; ?>><?php echo e($tg['name']); ?></option>
             <?php endforeach; ?>
             <option value="__new__" <?php echo $sel === '__new__' ? 'selected' : ''; ?>><?= et('New tag...') ?></option>
         </select>
-        <span class="tag-picker-new" data-tag-new style="<?php echo $sel === '__new__' ? '' : 'display:none;'; ?>">
+        <span class="tag-picker-new" data-tag-new<?php echo $sel === '__new__' ? '' : ' hidden'; ?>>
             <input type="text" name="tag_new" maxlength="32" class="<?php echo e($selectClass); ?>" placeholder="<?= et('New tag') ?>" value="<?php echo e($choice['new']); ?>" autocomplete="off">
             <select name="tag_color" class="<?php echo e($selectClass); ?>" aria-label="<?= et('Colour') ?>">
                 <?php foreach (signatureTagColors() as $c): ?>
@@ -127,27 +134,6 @@ function renderTagPicker(SQLite3 $db, array $choice, string $selectClass = 'form
             </select>
         </span>
     </div>
-    <script>
-    (function () {
-        var box = document.currentScript.previousElementSibling;
-        if (!box) return;
-        var sel = box.querySelector('[data-tag-select]'), extra = box.querySelector('[data-tag-new]');
-        function sync() { extra.style.display = sel.value === '__new__' ? '' : 'none'; }
-        sel.addEventListener('change', sync); sync();
-    })();
-    </script>
     <?php
     return (string)ob_get_clean();
-}
-
-/** Adds one tag to one signature (idempotent). */
-function tagSignature(SQLite3 $db, int $signatureId, int $tagId): void
-{
-    if ($signatureId <= 0 || $tagId <= 0) {
-        return;
-    }
-    $st = $db->prepare('INSERT OR IGNORE INTO signature_tag_map (signature_id, tag_id) VALUES (?, ?)');
-    $st->bindValue(1, $signatureId, SQLITE3_INTEGER);
-    $st->bindValue(2, $tagId, SQLITE3_INTEGER);
-    $st->execute();
 }

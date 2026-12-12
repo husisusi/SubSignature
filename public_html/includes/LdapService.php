@@ -284,20 +284,20 @@ class LdapConfig
 
         $cfg['host'] = cleanText($in['host'] ?? '', 255);
         if ($cfg['host'] === '' || !preg_match('/^[A-Za-z0-9.\-]+$|^\[[0-9A-Fa-f:.]+\]$/', $cfg['host'])) {
-            $errors[] = 'Host must be a plain host name or IP address (no "ldaps://" prefix, no port).';
+            $errors[] = t('Host must be a plain host name or IP address (no "ldaps://" prefix, no port).');
         }
 
         $cfg['encryption'] = in_array($in['encryption'] ?? '', ['ldaps', 'starttls', 'none'], true) ? $in['encryption'] : 'ldaps';
         $cfg['port'] = (int)($in['port'] ?? 0);
         if ($cfg['port'] < 1 || $cfg['port'] > 65535) {
-            $errors[] = 'Port must be between 1 and 65535.';
+            $errors[] = t('Port must be between 1 and 65535.');
             $cfg['port'] = $cfg['encryption'] === 'ldaps' ? 636 : 389;
         }
         $cfg['verify_cert'] = ($in['verify_cert'] ?? '1') === '1';
 
         $cfg['ca_file'] = cleanText($in['ca_file'] ?? '', 255);
         if ($cfg['ca_file'] !== '' && (!preg_match('#^[A-Za-z0-9_./\\\\:\-]+$#', $cfg['ca_file']) || strpos($cfg['ca_file'], '..') !== false)) {
-            $errors[] = 'Invalid CA file path.';
+            $errors[] = t('Invalid CA file path.');
             $cfg['ca_file'] = '';
         }
 
@@ -311,7 +311,7 @@ class LdapConfig
 
         $cfg['base_dn'] = cleanText($in['base_dn'] ?? '', 512);
         if ($cfg['base_dn'] === '') {
-            $errors[] = 'Base DN is required (e.g. dc=example,dc=com).';
+            $errors[] = t('Base DN is required (e.g. dc=example,dc=com).');
         }
 
         if ($cfg['preset'] !== 'custom') {
@@ -325,15 +325,22 @@ class LdapConfig
         // Individual fields can still be overridden ("custom" or fine-tuning).
         $cfg['user_filter'] = trim((string)($in['user_filter'] ?? $cfg['user_filter']));
         if (!self::isValidFilter($cfg['user_filter'])) {
-            $errors[] = 'The user filter must be a valid LDAP filter, e.g. (objectClass=person).';
+            $errors[] = t('The user filter must be a valid LDAP filter, e.g. (objectClass=person).');
             $cfg['user_filter'] = self::PRESETS['ad']['user_filter'];
         }
-        foreach (['attr_username' => 'Username', 'attr_email' => 'Email', 'attr_name' => 'Full name', 'attr_role' => 'Role', 'attr_phone' => 'Phone', 'attr_mobile' => 'Mobile', 'attr_custom' => 'Custom field', 'attr_id' => 'Unique ID'] as $key => $label) {
+        // Labels as on the settings form.
+        $labels = [
+            'attr_username' => t('Username attribute'), 'attr_email' => t('Email attribute'),
+            'attr_name' => t('Full name attribute'), 'attr_role' => t('Role / title attribute'),
+            'attr_phone' => t('Phone attribute'), 'attr_mobile' => t('Mobile attribute'),
+            'attr_custom' => t('Attribute for {label}', ['label' => customFieldLabel()]), 'attr_id' => t('Unique ID attribute'),
+        ];
+        foreach ($labels as $key => $label) {
             $v = trim((string)($in[$key] ?? $cfg[$key]));
             if ($v === '' && in_array($key, ['attr_role', 'attr_phone', 'attr_mobile', 'attr_custom'], true)) {
                 $cfg[$key] = '';
             } elseif (!self::isValidAttributeName($v)) {
-                $errors[] = $label . ' attribute name is invalid.';
+                $errors[] = t('{field}: invalid attribute name.', ['field' => $label]);
             } else {
                 $cfg[$key] = $v;
             }

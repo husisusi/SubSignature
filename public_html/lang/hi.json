@@ -1031,5 +1031,12 @@
     "No signatures generated yet.": "अभी तक कोई हस्ताक्षर नहीं बनाया गया।",
     "Previous page": "पिछला पृष्ठ",
     "Next page": "अगला पृष्ठ",
-    "Pagination": "पृष्ठ नेविगेशन"
+    "Pagination": "पृष्ठ नेविगेशन",
+    "unchanged": "अपरिवर्तित",
+    "Host must be a plain host name or IP address (no \"ldaps://\" prefix, no port).": "होस्ट केवल होस्ट नाम या IP पता होना चाहिए (\"ldaps://\" और पोर्ट के बिना)।",
+    "Port must be between 1 and 65535.": "पोर्ट 1 और 65535 के बीच होना चाहिए।",
+    "Invalid CA file path.": "CA फ़ाइल का पथ अमान्य है।",
+    "Base DN is required (e.g. dc=example,dc=com).": "Base DN आवश्यक है (जैसे dc=example,dc=com)।",
+    "The user filter must be a valid LDAP filter, e.g. (objectClass=person).": "उपयोगकर्ता फ़िल्टर एक मान्य LDAP फ़िल्टर होना चाहिए, जैसे (objectClass=person)।",
+    "{field}: invalid attribute name.": "{field}: अमान्य एट्रिब्यूट नाम।"
 }

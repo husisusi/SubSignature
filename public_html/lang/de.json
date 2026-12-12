@@ -1031,5 +1031,12 @@
     "No signatures generated yet.": "Noch keine Signaturen erstellt.",
     "Previous page": "Vorherige Seite",
     "Next page": "Nächste Seite",
-    "Pagination": "Seitennavigation"
+    "Pagination": "Seitennavigation",
+    "unchanged": "unverändert",
+    "Host must be a plain host name or IP address (no \"ldaps://\" prefix, no port).": "Der Host muss ein einfacher Hostname oder eine IP-Adresse sein (ohne „ldaps://“ und ohne Port).",
+    "Port must be between 1 and 65535.": "Der Port muss zwischen 1 und 65535 liegen.",
+    "Invalid CA file path.": "Ungültiger Pfad zur CA-Datei.",
+    "Base DN is required (e.g. dc=example,dc=com).": "Die Base DN ist erforderlich (z. B. dc=example,dc=com).",
+    "The user filter must be a valid LDAP filter, e.g. (objectClass=person).": "Der Benutzerfilter muss ein gültiger LDAP-Filter sein, z. B. (objectClass=person).",
+    "{field}: invalid attribute name.": "{field}: ungültiger Attributname."
 }

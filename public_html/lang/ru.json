@@ -1031,5 +1031,12 @@
     "No signatures generated yet.": "Подписи ещё не созданы.",
     "Previous page": "Предыдущая страница",
     "Next page": "Следующая страница",
-    "Pagination": "Навигация по страницам"
+    "Pagination": "Навигация по страницам",
+    "unchanged": "без изменений",
+    "Host must be a plain host name or IP address (no \"ldaps://\" prefix, no port).": "Хост должен быть просто именем хоста или IP-адресом (без «ldaps://» и без порта).",
+    "Port must be between 1 and 65535.": "Порт должен быть в диапазоне от 1 до 65535.",
+    "Invalid CA file path.": "Недопустимый путь к файлу CA.",
+    "Base DN is required (e.g. dc=example,dc=com).": "Base DN обязателен (например, dc=example,dc=com).",
+    "The user filter must be a valid LDAP filter, e.g. (objectClass=person).": "Фильтр пользователей должен быть допустимым фильтром LDAP, например (objectClass=person).",
+    "{field}: invalid attribute name.": "{field}: недопустимое имя атрибута."
 }

@@ -1031,5 +1031,12 @@
     "No signatures generated yet.": "لم يتم إنشاء أي توقيعات بعد.",
     "Previous page": "الصفحة السابقة",
     "Next page": "الصفحة التالية",
-    "Pagination": "التنقل بين الصفحات"
+    "Pagination": "التنقل بين الصفحات",
+    "unchanged": "دون تغيير",
+    "Host must be a plain host name or IP address (no \"ldaps://\" prefix, no port).": "يجب أن يكون المضيف اسم مضيف أو عنوان IP فقط (بدون \"ldaps://\" وبدون منفذ).",
+    "Port must be between 1 and 65535.": "يجب أن يكون المنفذ بين 1 و65535.",
+    "Invalid CA file path.": "مسار ملف CA غير صالح.",
+    "Base DN is required (e.g. dc=example,dc=com).": "Base DN مطلوب (مثل dc=example,dc=com).",
+    "The user filter must be a valid LDAP filter, e.g. (objectClass=person).": "يجب أن يكون عامل تصفية المستخدمين عامل تصفية LDAP صالحًا، مثل (objectClass=person).",
+    "{field}: invalid attribute name.": "{field}: اسم سمة غير صالح."
 }

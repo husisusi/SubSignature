@@ -263,14 +263,28 @@ class LdapImporter
         return ['rows' => $out, 'counts' => $counts];
     }
 
+    /** Prepared statements of one import run, created on first use. */
+    private $statements = [];
+
+    private function statement(string $sql): SQLite3Stmt
+    {
+        if (!isset($this->statements[$sql])) {
+            $this->statements[$sql] = $this->db->prepare($sql);
+        }
+        $st = $this->statements[$sql];
+        $st->reset();
+        $st->clear();
+        return $st;
+    }
+
     /** Puts the optional import tag on one signature (inside the import transaction). */
     private function tagRow(int $signatureId, int $tagId, array &$result): void
     {
         if ($tagId <= 0 || $signatureId <= 0) {
             return;
         }
-        $st = $this->db->prepare('INSERT OR IGNORE INTO signature_tag_map (signature_id, tag_id)
-                                  SELECT id, ? FROM user_signatures WHERE id = ?');
+        $st = $this->statement('INSERT OR IGNORE INTO signature_tag_map (signature_id, tag_id)
+                                SELECT id, ? FROM user_signatures WHERE id = ?');
         $st->bindValue(1, $tagId, SQLITE3_INTEGER);
         $st->bindValue(2, $signatureId, SQLITE3_INTEGER);
         $st->execute();
@@ -307,7 +321,7 @@ class LdapImporter
                 }
                 switch ($row['action']) {
                     case self::ACTION_CREATE:
-                        $in = $db->prepare("INSERT INTO user_signatures (user_id, name, role, email, phone, template, source, ldap_key, mobile, custom, updated_at)
+                        $in = $this->statement("INSERT INTO user_signatures (user_id, name, role, email, phone, template, source, ldap_key, mobile, custom, updated_at)
                                             VALUES (?, ?, ?, ?, ?, ?, 'ldap', ?, ?, ?, datetime('now'))");
                         $in->bindValue(1, $row['user_id'], SQLITE3_INTEGER);
                         $in->bindValue(2, $row['name'], SQLITE3_TEXT);
@@ -331,7 +345,7 @@ class LdapImporter
                              . ($setCustom ? ', custom = ?' : '')
                              . ($applyTemplate ? ', template = ?' : '')
                              . ", updated_at = datetime('now') WHERE id = ? AND user_id = ? AND source = 'ldap'";
-                        $up = $db->prepare($sql);
+                        $up = $this->statement($sql); // at most eight variants (mobile / custom / template)
                         $n = 1;
                         $up->bindValue($n++, $row['name'], SQLITE3_TEXT);
                         $up->bindValue($n++, $row['role'], SQLITE3_TEXT);
@@ -370,5 +384,79 @@ class LdapImporter
             throw $e;
         }
         return $result;
+    }
+}
+
+/**
+ * LdapPreviewStore - the directory rows of an LDAP preview, kept between the
+ * preview and the import (files in the private tmp directory, mode 0600).
+ *
+ * A preview belongs to the administrator who created it and expires after
+ * 30 minutes; files older than an hour are removed on the next page view.
+ * Tokens are 32 random hex characters, so a token can never name another file.
+ */
+final class LdapPreviewStore
+{
+    public const LIFETIME = 1800;
+    private const PURGE_AFTER = 3600;
+
+    /** File of a token, or null for anything that is not a valid token. */
+    public static function path(string $token): ?string
+    {
+        return preg_match('/^[a-f0-9]{32}$/', $token) ? TMP_DIR . '/ldap_plan_' . $token . '.json' : null;
+    }
+
+    /** Stores the rows and returns the new token. */
+    public static function save(array $plan, int $adminId): string
+    {
+        $token = bin2hex(random_bytes(16));
+        $path = (string)self::path($token);
+        $json = json_encode(['admin_id' => $adminId, 'created' => time(), 'plan' => $plan],
+            JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        $old = umask(0077);
+        try {
+            file_put_contents($path, (string)$json, LOCK_EX);
+        } finally {
+            umask($old);
+        }
+        @chmod($path, 0600);
+        return $token;
+    }
+
+    /** The stored rows, or null when the token is unknown, expired or belongs to someone else. */
+    public static function load(string $token, int $adminId): ?array
+    {
+        $path = self::path($token);
+        if ($path === null || !is_file($path)) {
+            return null;
+        }
+        $data = json_decode((string)file_get_contents($path), true);
+        if (!is_array($data) || (int)($data['admin_id'] ?? 0) !== $adminId || time() - (int)($data['created'] ?? 0) > self::LIFETIME
+            || !isset($data['plan']['rows']) || !is_array($data['plan']['rows'])) {
+            // Only the owner's own expired preview is removed here; a foreign one stays untouched.
+            if (is_array($data) && (int)($data['admin_id'] ?? 0) === $adminId) {
+                @unlink($path);
+            }
+            return null;
+        }
+        return $data['plan'];
+    }
+
+    public static function delete(string $token): void
+    {
+        $path = self::path($token);
+        if ($path !== null && is_file($path)) {
+            @unlink($path);
+        }
+    }
+
+    /** Removes abandoned previews (or all of them, e.g. when the configuration is deleted). */
+    public static function purge(bool $all = false): void
+    {
+        foreach (glob(TMP_DIR . '/ldap_plan_*.json') ?: [] as $file) {
+            if (is_file($file) && ($all || time() - (int)filemtime($file) > self::PURGE_AFTER)) {
+                @unlink($file);
+            }
+        }
     }
 }

@@ -1,528 +1,161 @@
 <?php
 /**
- * CSV import: upload + preview. The confirmed rows are written by process_import.php.
- * Protections: login, CSRF, target user check, upload size/type/row limits, per-row validation.
+ * csv_import.php - CSV import: upload, preview, confirm.
+ *
+ * Request flow (every change is POST + CSRF):
+ *   preview  checks the file and every row and keeps the result in the session
+ *            (nothing is written); the page then shows the preview
+ *   import   writes the valid rows of that preview - for the user, template and
+ *            tag chosen at upload time - and shows the result (process_import.php)
+ *   cancel   forgets the preview
+ *
+ * Users import for themselves; administrators and technicians for any active
+ * user. The page contains no inline script (CSP_STRICT_SCRIPTS): behaviour lives
+ * in js/csv-import.js and js/tag-picker.js.
  */
-
+define('CSP_STRICT_SCRIPTS', true);
 require_once 'includes/config.php';
 require_once 'includes/tag_picker.php';
+require_once 'includes/csv_import.php';
 requireLogin();
 
-// --- CANCEL LOGIC (Reset Session) ---
-if (isset($_GET['cancel'])) {
-    unset($_SESSION['preview_data']);
-    unset($_SESSION['import_params']);
-    header('Location: csv_import.php');
-    exit;
-}
-
-// Access Control
 $is_admin = isStaff(); // administrators and technicians may import for any user
 $user_id = (int)$_SESSION['user_id'];
 
-// Load Users (Admin only)
+$error = popFlash('error');
+$notice = '';
+$noTag = ['id' => 0, 'new' => '', 'color' => 'blue', 'error' => ''];
+$form = ['user_id' => $user_id, 'template' => getDefaultTemplateName(), 'tag' => $noTag];
+
+// ---------------------------------------------------------------------
+// ACTIONS
+// ---------------------------------------------------------------------
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireCsrf();
+    $action = (string)($_POST['action'] ?? 'preview');
+
+    if ($action === 'cancel') {
+        unset($_SESSION['csv_import']);
+        header('Location: csv_import.php');
+        exit;
+    }
+
+    if ($action === 'import') {
+        // Imports exactly what was previewed: user, template and tag come from
+        // the stored preview, not from the confirming request.
+        $preview = $_SESSION['csv_import'] ?? null;
+        if (!is_array($preview) || empty($preview['rows'])) {
+            setFlash('error', t('No valid data to import.'));
+            header('Location: csv_import.php');
+            exit;
+        }
+        $target = (int)$preview['user_id'];
+        if (!$is_admin && $target !== $user_id) {
+            logSecurityEventToDB($db, 'IMPORT_DENIED', $user_id, 'Target user: ' . $target);
+            unset($_SESSION['csv_import']);
+            setFlash('error', t('Access Denied: You can only import for yourself.'));
+            header('Location: csv_import.php');
+            exit;
+        }
+        if (!importTargetActive($db, $target)) {
+            setFlash('error', t('The selected user does not exist or is not active.'));
+            header('Location: csv_import.php');
+            exit;
+        }
+        if ((int)$preview['valid'] === 0) {
+            setFlash('error', t('No valid data to import.'));
+            header('Location: csv_import.php');
+            exit;
+        }
+
+        $result = runCsvImport($db, $preview);
+        unset($_SESSION['csv_import']);
+        logSecurityEventToDB($db, 'CSV_IMPORT', $user_id, 'Target user: ' . $target . ', imported: ' . $result['imported']
+            . ', failed: ' . $result['failed'] . ($result['tag_id'] > 0 ? ', tag: ' . $result['tag_id'] : ''));
+
+        // The result page reads this summary; a reload shows it again but never imports twice.
+        $st = $db->prepare('SELECT username, full_name FROM users WHERE id = ?');
+        $st->bindValue(1, $target, SQLITE3_INTEGER);
+        $u = $st->execute()->fetchArray(SQLITE3_ASSOC) ?: [];
+        $_SESSION['csv_import_result'] = [
+            'imported' => $result['imported'],
+            'failed'   => $result['failed'],
+            'errors'   => array_slice($result['errors'], 0, 200),
+            'total'    => (int)$preview['valid'],   // rows sent to the import (the valid ones)
+            'user'     => trim((string)($u['full_name'] ?? '')) !== '' ? (string)$u['full_name'] : (string)($u['username'] ?? ''),
+            'template' => templateDisplayName((string)$preview['template']),
+            'tag'      => importTagName($db, (int)$result['tag_id']),
+            'time'     => time(),
+        ];
+        header('Location: process_import.php');
+        exit;
+    }
+
+    // ---- preview: check the target, the tag choice, the file and every row.
+    // A new upload replaces the previous preview, also when it fails.
+    unset($_SESSION['csv_import']);
+    $target = (int)($_POST['user_id'] ?? $user_id);
+    $form = [
+        'user_id'  => $target,
+        'template' => resolveTemplateName($_POST['template'] ?? ''),
+        'tag'      => resolveImportTagChoice($db, $_POST),
+    ];
+    if (!$is_admin && $target !== $user_id) {
+        $error = t('Access Denied: You can only import for yourself.');
+    } elseif (!importTargetActive($db, $target)) {
+        $error = t('The selected user does not exist or is not active.');
+    } elseif ($form['tag']['error'] !== '') {
+        $error = $form['tag']['error'];
+    } elseif (($error = csvUploadError($_FILES['csv_file'] ?? null)) === '') {
+        $parsed = parseSignatureCsv((string)$_FILES['csv_file']['tmp_name']);
+        if ($parsed['error'] !== '') {
+            $error = $parsed['error'];
+        } else {
+            $_SESSION['csv_import'] = [
+                'rows'     => $parsed['rows'],
+                'valid'    => $parsed['valid'],
+                'notice'   => $parsed['notice'],
+                'user_id'  => $target,
+                'template' => $form['template'],
+                'tag'      => $form['tag'],
+            ];
+            // Show the preview with a normal GET, so a reload never sends the file again.
+            header('Location: csv_import.php');
+            exit;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------
+// PREVIEW (from the session) AND FORM DATA
+// ---------------------------------------------------------------------
+$preview = $_SESSION['csv_import'] ?? null;
+if (!is_array($preview) || !isset($preview['rows'])) {
+    $preview = null;
+} elseif ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    $form = ['user_id' => (int)$preview['user_id'], 'template' => (string)$preview['template'], 'tag' => (array)$preview['tag'] + $noTag];
+    $notice = (string)($preview['notice'] ?? '');
+}
+$totalRows = $preview ? count($preview['rows']) : 0;
+$validRows = $preview ? (int)$preview['valid'] : 0;
+$previewTag = '';
+if ($preview) {
+    $tagChoice = (array)$preview['tag'] + $noTag;
+    $previewTag = $tagChoice['new'] !== '' ? (string)$tagChoice['new'] : importTagName($db, (int)$tagChoice['id']);
+}
+
 $users = [];
 if ($is_admin) {
-    $stmt = $db->prepare("SELECT id, username, full_name FROM users WHERE is_active = 1 ORDER BY username");
-    $result = $stmt->execute();
-    while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
+    $res = $db->query('SELECT id, username, full_name FROM users WHERE is_active = 1 ORDER BY username');
+    while ($row = $res->fetchArray(SQLITE3_ASSOC)) {
         $users[] = $row;
     }
 }
+$templates = listSignatureTemplates();
 
-// Signature templates (only signature_*.html, never the mail wrapper)
-$templates = [];
-foreach (listSignatureTemplates() as $file) {
-    $templates[$file] = templateDisplayName($file);
-}
-
-// Initialize Variables
-$error = popFlash('error');
-$success = '';
-$preview_data = [];
-$total_rows = 0;
-$valid_rows = 0;
-$form_user_id = $user_id;
-$form_template = getDefaultTemplateName();
-$form_tag = ['id' => 0, 'new' => '', 'color' => 'blue', 'error' => ''];
-
-const CSV_MAX_FILE_BYTES = 2097152;  // 2 MB
-const CSV_MAX_ROWS       = 2000;
-
-/**
- * True if the user id exists and is active.
- */
-function importTargetExists($db, int $id): bool
-{
-    $st = $db->prepare('SELECT COUNT(*) FROM users WHERE id = ? AND is_active = 1');
-    $st->bindValue(1, $id, SQLITE3_INTEGER);
-    return (int)$st->execute()->fetchArray(SQLITE3_NUM)[0] > 0;
-}
-
-// ---------------------------------------------------------
-// PROCESS POST REQUEST
-// ---------------------------------------------------------
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    requireCsrf();
-
-    $target_user_id = (int)($_POST['user_id'] ?? $user_id);
-    $template = resolveTemplateName($_POST['template'] ?? '');
-    $action = $_POST['action'] ?? 'preview';
-
-    $form_user_id = $target_user_id;
-    $form_template = $template;
-    // Optional tag (administrators only). On "import" the choice made at upload time is used.
-    $tagChoice = ($action === 'import' && isset($_SESSION['import_params']['tag']))
-        ? $_SESSION['import_params']['tag']
-        : resolveImportTagChoice($db, $_POST);
-    $form_tag = $tagChoice;
-
-    if (!$is_admin && $target_user_id !== (int)$user_id) {
-        // Permission check: users can only import for themselves.
-        $error = t('Access Denied: You can only import for yourself.');
-    } elseif (!importTargetExists($db, $target_user_id)) {
-        $error = t('The selected user does not exist or is not active.');
-    }
-    // Action: confirm the import of the previewed rows
-    elseif ($tagChoice['error'] !== '') {
-        $error = $tagChoice['error'];
-    }
-    elseif ($action === 'import' && isset($_SESSION['preview_data'])) {
-        $preview_data = $_SESSION['preview_data'];
-        $valid_data = array_filter($preview_data, function ($row) { return !empty($row['is_valid']); });
-
-        if (count($valid_data) > 0) {
-            $_SESSION['import_data'] = [
-                'user_id'  => $target_user_id,
-                'template' => $template,
-                'tag'      => $tagChoice,
-                'rows'     => array_values($valid_data),
-            ];
-            unset($_SESSION['preview_data'], $_SESSION['import_params']);
-            header('Location: process_import.php');
-            exit;
-        }
-        $error = t('No valid data to import.');
-    }
-    // Action: upload + preview
-    elseif ($action === 'preview' && isset($_FILES['csv_file'])) {
-        $upload = $_FILES['csv_file'];
-        if (empty($upload['tmp_name']) || !is_uploaded_file($upload['tmp_name']) || ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            $error = t('No file selected or upload failed.');
-        } elseif ($upload['size'] > CSV_MAX_FILE_BYTES) {
-            $error = t('File too large (Max 2MB).');
-        } else {
-            $file_type = function_exists('mime_content_type') ? mime_content_type($upload['tmp_name']) : 'text/plain';
-            if (!in_array($file_type, ['text/plain', 'text/csv', 'application/csv', 'application/vnd.ms-excel', 'inode/x-empty'], true)
-                || !preg_match('/\.csv$/i', (string)$upload['name'])) {
-                $error = t('Invalid file type. Please upload a CSV file.');
-            } elseif (($handle = fopen($upload['tmp_name'], 'r')) === false) {
-                $error = t('The file could not be read.');
-            } else {
-                // Skip a UTF-8 BOM and detect the delimiter (Excel in German locales writes ";")
-                $bom = fread($handle, 3);
-                if ($bom !== "\xEF\xBB\xBF") rewind($handle);
-                $firstLine = (string)fgets($handle);
-                rewind($handle);
-                if ($bom === "\xEF\xBB\xBF") fread($handle, 3);
-                $delimiter = substr_count($firstLine, ';') > substr_count($firstLine, ',') ? ';' : ',';
-
-                $headers = fgetcsv($handle, 4096, $delimiter);
-                if (!$headers) {
-                    $error = t('Empty or invalid CSV file.');
-                } else {
-                    // Job title and phone are required columns unless they were made optional.
-                    $expected_columns = ['name', 'email'];
-                    $optional_columns = ['mobile', 'custom'];
-                    foreach (['role', 'phone'] as $col) {
-                        if (signatureFieldRequired($col)) {
-                            $expected_columns[] = $col;
-                        } else {
-                            $optional_columns[] = $col;
-                        }
-                    }
-                    $column_map = [];
-                    foreach ($headers as $index => $header) {
-                        $h = mb_strtolower(trim((string)$header), 'UTF-8');
-                        if (in_array($h, $expected_columns, true) || in_array($h, $optional_columns, true)) $column_map[$h] = $index;
-                    }
-                    $missing = array_diff($expected_columns, array_keys($column_map));
-                    if ($missing) {
-                        $error = t('Missing required columns: {columns}', ['columns' => implode(', ', $missing)]);
-                    } else {
-                        $row_num = 1;
-                        while (($data = fgetcsv($handle, 4096, $delimiter)) !== false) {
-                            $row_num++;
-                            if (count(array_filter($data, function ($v) { return trim((string)$v) !== ''; })) === 0) continue; // skip empty lines
-                            if (count($preview_data) >= CSV_MAX_ROWS) {
-                                $error = t('Only the first {max} rows are processed per import.', ['max' => CSV_MAX_ROWS]);
-                                break;
-                            }
-
-                            // Values are stored raw (output is escaped when rendered).
-                            [$clean, $row_errors] = validateSignatureFields([
-                                'name'  => $data[$column_map['name']]  ?? '',
-                                'role'  => isset($column_map['role']) ? ($data[$column_map['role']] ?? '') : '',
-                                'email' => $data[$column_map['email']] ?? '',
-                                'phone' => isset($column_map['phone']) ? ($data[$column_map['phone']] ?? '') : '',
-                                'mobile' => isset($column_map['mobile']) ? ($data[$column_map['mobile']] ?? '') : '',
-                                'custom' => isset($column_map['custom']) ? ($data[$column_map['custom']] ?? '') : '',
-                            ], true);
-
-                            $is_valid = empty($row_errors);
-                            if ($is_valid) $valid_rows++;
-
-                            $preview_data[] = [
-                                'row' => $row_num - 1,
-                                'name' => $clean['name'], 'role' => $clean['role'],
-                                'email' => $clean['email'], 'phone' => $clean['phone'],
-                                'mobile' => $clean['mobile'], 'custom' => $clean['custom'],
-                                'errors' => $row_errors, 'is_valid' => $is_valid,
-                            ];
-                        }
-                        fclose($handle);
-
-                        $_SESSION['preview_data'] = $preview_data;
-                        $_SESSION['import_params'] = ['user_id' => $target_user_id, 'template' => $template, 'tag' => $tagChoice];
-                        $total_rows = count($preview_data);
-                    }
-                }
-            }
-        }
-    }
-}
-
-// Recover Session Data
-if (empty($preview_data) && isset($_SESSION['preview_data'])) {
-    $preview_data = $_SESSION['preview_data'];
-    $total_rows = count($preview_data);
-    $valid_rows = count(array_filter($preview_data, fn($row) => $row['is_valid']));
-    if (isset($_SESSION['import_params'])) {
-        $form_user_id = $_SESSION['import_params']['user_id'];
-        $form_template = $_SESSION['import_params']['template'];
-        $form_tag = $_SESSION['import_params']['tag'] ?? $form_tag;
-    }
-}
-
-$csrf_token = generateCSRFToken();
-?>
-<!DOCTYPE html>
-<html lang="<?= e(currentLang()) ?>" dir="<?= e(langDir()) ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= et('CSV Import') ?> - SubSignature</title>
-    <?= i18nHead() ?>
-    <script src="<?= assetUrl('js/theme.js') ?>"></script>
-    <script src="<?= assetUrl('js/alerts.js') ?>"></script>
-    <link rel="stylesheet" href="<?= assetUrl('css/theme.css') ?>">
-    <link rel="stylesheet" href="<?= assetUrl('css/style.css') ?>">
-    <link rel="stylesheet" href="<?= assetUrl('css/all.min.css') ?>">
-    <style>
-        /* Modern Upload Area Styling */
-        .upload-area {
-            border: 2px dashed var(--border-strong);
-            border-radius: 12px;
-            background: var(--bg-subtle);
-            padding: 3rem 2rem;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            position: relative;
-        }
-        .upload-area:hover, .upload-area.dragover {
-            border-color: var(--primary);
-            background: var(--bg-hover);
-        }
-        .upload-icon {
-            font-size: 3rem;
-            color: var(--text-faint);
-            margin-bottom: 1rem;
-            transition: color 0.2s;
-        }
-        .upload-area:hover .upload-icon { color: var(--primary); }
-        
-        .upload-text { font-size: 1.1rem; font-weight: 600; color: var(--text-main); margin-bottom: 0.5rem; }
-        .upload-hint { font-size: 0.85rem; color: var(--text-muted); }
-        
-        /* Hide default file input */
-        #csv_file {
-            position: absolute; width: 100%; height: 100%; top: 0; left: 0;
-            opacity: 0; cursor: pointer;
-        }
-
-        /* File Selected State */
-        .file-selected-info {
-            display: none; /* Hidden by default */
-            margin-top: 1rem;
-            background: var(--bg-white); padding: 0.75rem; border-radius: 8px;
-            border: 1px solid var(--border);
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-            align-items: center; gap: 0.75rem;
-            text-align: left;
-        }
-        .file-icon { color: #10b981; font-size: 1.25rem; }
-        .filename { font-weight: 600; color: var(--text-main); font-size: 0.9rem; }
-        .filesize { color: var(--text-muted); font-size: 0.8rem; }
-
-        /* Preview Table & Stats */
-        .preview-stats { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
-        .stat-badge { padding: 0.5rem 1rem; border-radius: 8px; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 0.5rem; }
-        .stat-valid { background: var(--success-bg); color: var(--success-text); }
-        .stat-error { background: var(--danger-bg); color: var(--danger-text); }
-        .stat-total { background: var(--bg-subtle); color: var(--text-main); }
-        
-        .preview-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-        .preview-table th { background: var(--bg-subtle); padding: 0.75rem; text-align: left; font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); }
-        .preview-table td { padding: 0.75rem; border-bottom: 1px solid var(--border); }
-        .preview-table tr.row-valid td { background: rgba(220, 252, 231, 0.3); }
-        .preview-table tr.row-error td { background: rgba(254, 226, 226, 0.3); }
-        .error-list { margin: 0; padding-left: 1.2rem; color: var(--danger-text); font-size: 0.8rem; }
-        
-        .help-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-top: 1rem; }
-        .help-card { background: var(--bg-subtle); padding: 1rem; border-radius: 8px; text-align: center; text-decoration: none; color: var(--text-main); border: 1px solid var(--border); transition: all 0.2s; cursor: pointer; }
-        .help-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: var(--shadow); }
-        .help-icon { font-size: 1.5rem; color: var(--primary); margin-bottom: 0.5rem; display: block; }
-
-        
-        .form-actions-centered { display: flex; justify-content: center; gap: 1rem; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
-    </style>
-</head>
-<body>
-
-    <?php include __DIR__ . '/includes/sidebar.php'; ?>
-
-    <main class="main-content">
-        
-        <header class="page-header">
-            <h2><?= et('Batch Import') ?></h2>
-            <p><?= et('Upload a CSV file to generate multiple signatures at once.') ?></p>
-        </header>
-        <?= subsigSectionTabs('transfer') ?>
-
-        <?= flashAlerts(isset($_GET['success']) ? t('Successfully imported {count} signatures!', ['count' => (int)$_GET['success']]) : '', (string)$error) ?>
-
-        <section class="card">
-            <div class="card-header">
-                <h3><i class="fas fa-cloud-upload-alt"></i> <?= et('Import Configuration') ?></h3>
-            </div>
-            
-            <form method="POST" enctype="multipart/form-data" id="uploadForm">
-                <input type="hidden" name="csrf_token" value="<?php echo e($csrf_token); ?>">
-                
-                <div class="form-grid">
-                    <div class="form-group" style="grid-column: 1 / -1;">
-                        <label><?= et('CSV File Upload') ?></label>
-                        <div class="upload-area" id="dropZone">
-                            <input type="file" id="csv_file" name="csv_file" accept=".csv,text/csv" required>
-                            
-                            <div class="upload-content">
-                                <i class="fas fa-file-csv upload-icon"></i>
-                                <div class="upload-text"><?= et('Click to upload or drag & drop') ?></div>
-                                <div class="upload-hint"><?= et('Max file size: 2MB. Format: UTF-8 CSV') ?></div>
-                            </div>
-                            
-                            <div class="file-selected-info" id="fileInfo">
-                                <i class="fas fa-check-circle file-icon"></i>
-                                <div>
-                                    <div class="filename" id="fileNameDisplay"><?= et('data.csv') ?></div>
-                                    <div class="filesize" id="fileSizeDisplay">12 KB</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="template"><?= et('Signature Template') ?></label>
-                        <select id="template" name="template" required>
-                            <?php foreach ($templates as $filename => $display_name): ?>
-                                <option value="<?php echo e($filename); ?>" <?php echo ($filename == $form_template) ? 'selected' : ''; ?>>
-                                    <?php echo e($display_name); ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-
-                    <?php if ($is_admin && !empty($users)): ?>
-                    <div class="form-group">
-                        <label for="user_id"><?= et('Assign to User') ?></label>
-                        <select id="user_id" name="user_id">
-                            <?php foreach ($users as $user): ?>
-                                <option value="<?php echo (int)$user['id']; ?>" <?php echo ($user['id'] == $form_user_id) ? 'selected' : ''; ?>>
-                                    <?php echo e($user['full_name'] ?: $user['username']); ?> (<?php echo e($user['username']); ?>)
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <?php else: ?>
-                        <input type="hidden" name="user_id" value="<?php echo (int)$user_id; ?>">
-                    <?php endif; ?>
-
-                    <?php if ($is_admin): ?>
-                    <div class="form-group">
-                        <label><?= et('Tag for imported signatures') ?></label>
-                        <?php echo renderTagPicker($db, $form_tag, ''); ?>
-                    </div>
-                    <?php endif; ?>
-                </div>
-                
-                <div class="form-actions">
-                    <input type="hidden" name="action" value="preview">
-                    <button type="button" onclick="resetForm()" class="btn btn-danger"><i class="fas fa-trash-alt"></i> <?= et('Clear') ?></button>
-                    <button type="submit" class="btn btn-primary"><i class="fas fa-eye"></i> <?= et('Preview Import') ?></button>
-                </div>
-            </form>
-        </section>
-        
-        <?php if ($total_rows > 0): ?>
-        <section class="card">
-            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-                <h3><i class="fas fa-table"></i> <?= et('Data Validation') ?></h3>
-                <?php $previewTag = ($form_tag['new'] !== '') ? $form_tag['new'] : importTagName($db, (int)$form_tag['id']); ?>
-                <?php if ($previewTag !== ''): ?>
-                <span style="font-size:0.85rem; color:var(--text-muted);"><i class="fas fa-tag"></i> <?= et('Tag') ?>: <strong><?php echo e($previewTag); ?></strong></span>
-                <?php endif; ?>
-                
-                <?php if ($valid_rows > 0): ?>
-                <form method="POST" style="margin:0;">
-                    <input type="hidden" name="csrf_token" value="<?php echo e($csrf_token); ?>">
-                    <input type="hidden" name="user_id" value="<?php echo e($form_user_id); ?>">
-                    <input type="hidden" name="template" value="<?php echo e($form_template); ?>">
-                    <input type="hidden" name="action" value="import">
-                    
-                    <button type="submit" class="btn btn-success btn-sm" style="font-size: 0.9rem;">
-                        <i class="fas fa-file-import"></i> <?= et('Start Import') ?>
-                    </button>
-                </form>
-                <?php endif; ?>
-            </div>
-            
-            <div class="preview-stats">
-                <div class="stat-badge stat-valid"><i class="fas fa-check-circle"></i> <?= et('{count} Valid', ['count' => $valid_rows]) ?></div>
-                <div class="stat-badge stat-error"><i class="fas fa-exclamation-triangle"></i> <?= et('{count} Errors', ['count' => $total_rows - $valid_rows]) ?></div>
-                <div class="stat-badge stat-total"><i class="fas fa-list"></i> <?= et('{count} Total', ['count' => $total_rows]) ?></div>
-            </div>
-
-            <div class="table-responsive">
-                <table class="preview-table">
-                    <thead>
-                        <tr>
-                            <th style="width:50px">#</th>
-                            <th><?= et('Name') ?></th>
-                            <th><?= et('Role') ?></th>
-                            <th><?= et('Email') ?></th>
-                            <th><?= et('Phone') ?></th>
-                            <th><?= et('Mobile Number') ?></th>
-                            <th><?php echo e(customFieldLabel()); ?></th>
-                            <th><?= et('Status') ?></th>
-                            <th><?= et('Issues') ?></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($preview_data as $row): ?>
-                        <tr class="<?php echo $row['is_valid'] ? 'row-valid' : 'row-error'; ?>">
-                            <td><b><?php echo (int)$row['row']; ?></b></td>
-                            <td><?php echo e($row['name']); ?></td>
-                            <td><?php echo e($row['role']); ?></td>
-                            <td><?php echo e($row['email']); ?></td>
-                            <td><?php echo e($row['phone']); ?></td>
-                            <td><?php echo e($row['mobile'] ?? ''); ?></td>
-                            <td><?php echo e($row['custom'] ?? ''); ?></td>
-                            <td>
-                                <?php echo $row['is_valid'] ? 
-                                    '<span style="color:var(--success-text); font-weight:700; font-size:0.8rem;">VALID</span>' : 
-                                    '<span style="color:var(--danger-text); font-weight:700; font-size:0.8rem;">ERROR</span>'; ?>
-                            </td>
-                            <td>
-                                <?php if (!empty($row['errors'])): ?>
-                                    <ul class="error-list">
-                                        <?php foreach ($row['errors'] as $err): ?>
-                                            <li><?php echo e($err); ?></li>
-                                        <?php endforeach; ?>
-                                    </ul>
-                                <?php else: ?>
-                                    <span style="color:var(--text-faint);">-</span>
-                                <?php endif; ?>
-                            </td>
-                        </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-            
-            <?php if ($valid_rows > 0): ?>
-                <div class="form-actions-centered">
-                    <form method="POST">
-                        <input type="hidden" name="csrf_token" value="<?php echo e($csrf_token); ?>">
-                        <input type="hidden" name="user_id" value="<?php echo e($form_user_id); ?>">
-                        <input type="hidden" name="template" value="<?php echo e($form_template); ?>">
-                        <input type="hidden" name="action" value="import">
-                        
-                        <button type="button" onclick="window.location.href='csv_import.php?cancel=1'" class="btn btn-danger"><i class="fas fa-times"></i> <?= et('Cancel') ?></button>
-                        <button type="submit" class="btn btn-success"><i class="fas fa-file-import"></i> <?= et('Confirm & Import') ?></button>
-                    </form>
-                </div>
-            <?php endif; ?>
-        </section>
-        <?php endif; ?>
-        
-        <section class="card" style="background:transparent; border:none; box-shadow:none; padding:0;">
-            <div class="help-grid">
-                <button onclick="downloadSample()" class="help-card">
-                    <span class="help-icon"><i class="fas fa-download"></i></span>
-                    <span class="help-text"><?= et('Download Sample CSV') ?></span>
-                </button>
-                <button onclick="showCSVGuide()" class="help-card">
-                    <span class="help-icon"><i class="fas fa-info-circle"></i></span>
-                    <span class="help-text"><?= et('View Format Guide') ?></span>
-                </button>
-            </div>
-        </section>
-
-    </main>
-    
-    <script>
-    // Drag & Drop Visuals and File Selection
-    const dropZone = document.getElementById('dropZone');
-    const fileInput = document.getElementById('csv_file');
-    const fileInfo = document.getElementById('fileInfo');
-    const fileNameDisplay = document.getElementById('fileNameDisplay');
-    const fileSizeDisplay = document.getElementById('fileSizeDisplay');
-    const uploadContent = document.querySelector('.upload-content');
-
-    // Show visual feedback when file is selected
-    fileInput.addEventListener('change', function(e) {
-        if (this.files && this.files[0]) {
-            const file = this.files[0];
-            
-            // Security: Client-side size check
-            if (file.size > 2 * 1024 * 1024) {
-                SubSigAlert.show('error', <?= tj('File is too large! Maximum allowed is 2MB.') ?>);
-                this.value = '';
-                return;
-            }
-
-            uploadContent.style.display = 'none'; // Hide default text
-            fileInfo.style.display = 'flex';      // Show file info
-            
-            fileNameDisplay.textContent = file.name;
-            fileSizeDisplay.textContent = (file.size / 1024).toFixed(1) + ' KB';
-            
-            dropZone.style.borderColor = '#10b981'; // Green border
-            dropZone.style.background = 'var(--success-bg)';
-        }
-    });
-
-    // Reset Form
-    function resetForm() {
-        if (confirm(<?= tj('Clear form settings?') ?>)) {
-            window.location.href = 'csv_import.php?cancel=1';
-        }
-    }
-    
-    // Help Functions
-    function showCSVGuide() {
-        SubSigAlert.show('info', <?= tj('CSV REQUIREMENTS:
+// Texts for js/csv-import.js (JSON data block, never executed).
+[$requiredColumns, $optionalColumns] = csvImportColumns();
+$guide = t('CSV REQUIREMENTS:
 
 1. Required Headers:
    name, role, email, phone
@@ -533,30 +166,210 @@ $csrf_token = generateCSRFToken();
 
 Example:
 name,role,email,phone
-John Doe,Manager,john@test.com,+123456789') ?> + '\n\n' + <?= tj('Optional headers: mobile, custom') ?><?php if (!signatureFieldRequired('role') || !signatureFieldRequired('phone')): ?> + '\n' + <?= tj('In this installation these columns are optional too: {columns}', ['columns' => implode(', ', array_filter(['role', 'phone'], function ($c) { return !signatureFieldRequired($c); }))]) ?><?php endif; ?>);
-    }
-    
-    function downloadSample() {
-        const csvContent = 'name,role,email,phone,mobile,custom\n' +
-                         'John Doe,Senior Developer,john@example.com,+49 89 123456,+49 170 1234567,\n' +
-                         'Jane Smith,Marketing Manager,jane@example.com,+49 89 654321,,';
-        const blob = new Blob([csvContent], { type: 'text/csv' });
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'sample_import.csv';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-    }
-    
-    // Loading Spinner on Submit
-    document.getElementById('uploadForm').addEventListener('submit', function() {
-        if(fileInput.files.length === 0) return; // Don't spin if no file
-        const btn = this.querySelector('button[type="submit"]');
-        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + <?= tj('Processing...') ?>;
-        btn.disabled = true;
-    });
-    </script>
+John Doe,Manager,john@test.com,+123456789') . "\n\n" . t('Optional headers: mobile, custom');
+$madeOptional = array_values(array_intersect(['role', 'phone'], $optionalColumns));
+if ($madeOptional) {
+    $guide .= "\n" . t('In this installation these columns are optional too: {columns}', ['columns' => implode(', ', $madeOptional)]);
+}
+$pageConfig = [
+    'maxBytes' => CSV_MAX_FILE_BYTES,
+    'i18n' => [
+        'tooLarge'   => t('File is too large! Maximum allowed is 2MB.'),
+        'guide'      => $guide,
+        'processing' => t('Processing...'),
+    ],
+];
+?>
+<!DOCTYPE html>
+<html lang="<?= e(currentLang()) ?>" dir="<?= e(langDir()) ?>">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><?= et('CSV Import') ?> - SubSignature</title>
+<?= i18nHead() ?>
+<script src="<?= e(assetUrl('js/theme.js')) ?>"></script>
+<link rel="stylesheet" href="<?= e(assetUrl('css/theme.css')) ?>">
+<link rel="stylesheet" href="<?= e(assetUrl('css/style.css')) ?>">
+<link rel="stylesheet" href="<?= e(assetUrl('css/all.min.css')) ?>">
+<link rel="stylesheet" href="<?= e(assetUrl('css/transfer.css')) ?>">
+<?= csrfMeta() ?>
+</head>
+<body>
+
+<?php include __DIR__ . '/includes/sidebar.php'; ?>
+
+<main class="main-content">
+    <header class="page-header">
+        <h2><?= et('Batch Import') ?></h2>
+        <p><?= et('Upload a CSV file to generate multiple signatures at once.') ?></p>
+    </header>
+    <?= subsigSectionTabs('transfer') ?>
+
+    <?= flashAlerts('', $error) ?>
+    <?php if ($notice !== ''): ?><?= alertBox('warning', $notice) ?><?php endif; ?>
+
+    <section class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-cloud-upload-alt" aria-hidden="true"></i> <?= et('Import Configuration') ?></h3>
+        </div>
+
+        <form method="POST" action="csv_import.php" enctype="multipart/form-data" id="uploadForm">
+            <?= csrfField() ?>
+            <input type="hidden" name="action" value="preview">
+
+            <div class="form-grid">
+                <div class="form-group form-group--wide">
+                    <label for="csv_file"><?= et('CSV File Upload') ?></label>
+                    <div class="upload-area" id="dropZone">
+                        <input type="file" id="csv_file" name="csv_file" accept=".csv,text/csv" required>
+                        <div class="upload-content" id="uploadContent">
+                            <i class="fas fa-file-csv upload-icon" aria-hidden="true"></i>
+                            <div class="upload-text"><?= et('Click to upload or drag & drop') ?></div>
+                            <div class="upload-hint"><?= et('Max file size: 2MB. Format: UTF-8 CSV') ?></div>
+                        </div>
+                        <div class="file-selected-info" id="fileInfo" hidden>
+                            <i class="fas fa-check-circle file-icon" aria-hidden="true"></i>
+                            <div>
+                                <div class="filename" id="fileNameDisplay"></div>
+                                <div class="filesize" id="fileSizeDisplay"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="template"><?= et('Signature Template') ?></label>
+                    <select id="template" name="template" required>
+                        <?php foreach ($templates as $file): ?>
+                        <option value="<?= e($file) ?>"<?= $file === $form['template'] ? ' selected' : '' ?>><?= e(templateDisplayName($file)) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <?php if ($is_admin && $users): ?>
+                <div class="form-group">
+                    <label for="user_id"><?= et('Assign to User') ?></label>
+                    <select id="user_id" name="user_id">
+                        <?php foreach ($users as $u): ?>
+                        <option value="<?= (int)$u['id'] ?>"<?= (int)$u['id'] === (int)$form['user_id'] ? ' selected' : '' ?>><?= e($u['full_name'] ?: $u['username']) ?> (<?= e($u['username']) ?>)</option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <?php else: ?>
+                <input type="hidden" name="user_id" value="<?= $user_id ?>">
+                <?php endif; ?>
+
+                <?php if ($is_admin): ?>
+                <div class="form-group">
+                    <label><?= et('Tag for imported signatures') ?></label>
+                    <?= renderTagPicker($db, $form['tag'], '') ?>
+                </div>
+                <?php endif; ?>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="btn btn-danger" data-post="csv_import.php" data-params="<?= e(json_encode(['action' => 'cancel'])) ?>"
+                        data-confirm="<?= et('Clear form settings?') ?>"><i class="fas fa-trash-alt" aria-hidden="true"></i> <?= et('Clear') ?></button>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-eye" aria-hidden="true"></i> <span class="btn-label"><?= et('Preview Import') ?></span></button>
+            </div>
+        </form>
+    </section>
+
+    <?php if ($totalRows > 0): ?>
+    <section class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-table" aria-hidden="true"></i> <?= et('Data Validation') ?></h3>
+            <?php if ($previewTag !== ''): ?>
+            <span class="preview-tag"><i class="fas fa-tag" aria-hidden="true"></i> <?= et('Tag') ?>: <strong><?= e($previewTag) ?></strong></span>
+            <?php endif; ?>
+            <?php if ($validRows > 0): ?>
+            <button type="submit" form="importForm" class="btn btn-success btn-sm"><i class="fas fa-file-import" aria-hidden="true"></i> <?= et('Start Import') ?></button>
+            <?php endif; ?>
+        </div>
+
+        <div class="preview-stats">
+            <div class="stat-badge stat-valid"><i class="fas fa-check-circle" aria-hidden="true"></i> <?= et('{count} Valid', ['count' => $validRows]) ?></div>
+            <div class="stat-badge stat-error"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> <?= et('{count} Errors', ['count' => $totalRows - $validRows]) ?></div>
+            <div class="stat-badge stat-total"><i class="fas fa-list" aria-hidden="true"></i> <?= et('{count} Total', ['count' => $totalRows]) ?></div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="preview-table">
+                <thead>
+                    <tr>
+                        <th class="col-row">#</th>
+                        <th><?= et('Name') ?></th>
+                        <th><?= et('Role') ?></th>
+                        <th><?= et('Email') ?></th>
+                        <th><?= et('Phone') ?></th>
+                        <th><?= et('Mobile Number') ?></th>
+                        <th><?= e(customFieldLabel()) ?></th>
+                        <th><?= et('Status') ?></th>
+                        <th><?= et('Issues') ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($preview['rows'] as $row): ?>
+                    <tr class="<?= $row['is_valid'] ? 'row-valid' : 'row-error' ?>">
+                        <td><b><?= (int)$row['row'] ?></b></td>
+                        <td><?= e($row['name']) ?></td>
+                        <td><?= e($row['role']) ?></td>
+                        <td><?= e($row['email']) ?></td>
+                        <td><?= e($row['phone']) ?></td>
+                        <td><?= e($row['mobile'] ?? '') ?></td>
+                        <td><?= e($row['custom'] ?? '') ?></td>
+                        <td><?= $row['is_valid'] ? '<span class="row-state row-state--valid">VALID</span>' : '<span class="row-state row-state--error">ERROR</span>' ?></td>
+                        <td>
+                            <?php if (!empty($row['errors'])): ?>
+                            <ul class="error-list">
+                                <?php foreach ($row['errors'] as $err): ?><li><?= e($err) ?></li><?php endforeach; ?>
+                            </ul>
+                            <?php else: ?>
+                            <span class="no-issue">-</span>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+
+        <?php if ($validRows > 0): ?>
+        <div class="form-actions-centered">
+            <button type="submit" form="cancelForm" class="btn btn-danger"><i class="fas fa-times" aria-hidden="true"></i> <?= et('Cancel') ?></button>
+            <button type="submit" form="importForm" class="btn btn-success"><i class="fas fa-file-import" aria-hidden="true"></i> <?= et('Confirm & Import') ?></button>
+        </div>
+        <?php endif; ?>
+    </section>
+    <?php endif; ?>
+
+    <section class="help-section">
+        <div class="help-grid">
+            <a href="sample_signatures.csv" download="sample_import.csv" class="help-card">
+                <span class="help-icon"><i class="fas fa-download" aria-hidden="true"></i></span>
+                <span class="help-text"><?= et('Download Sample CSV') ?></span>
+            </a>
+            <button type="button" class="help-card" id="btnGuide">
+                <span class="help-icon"><i class="fas fa-info-circle" aria-hidden="true"></i></span>
+                <span class="help-text"><?= et('View Format Guide') ?></span>
+            </button>
+        </div>
+    </section>
+</main>
+
+<form id="importForm" method="POST" action="csv_import.php" hidden>
+    <?= csrfField() ?>
+    <input type="hidden" name="action" value="import">
+</form>
+<form id="cancelForm" method="POST" action="csv_import.php" hidden>
+    <?= csrfField() ?>
+    <input type="hidden" name="action" value="cancel">
+</form>
+
+<?= jsonDataBlock('csvImportConfig', $pageConfig) ?>
+<script src="<?= e(assetUrl('js/alerts.js')) ?>"></script>
+<script src="<?= e(assetUrl('js/post-action.js')) ?>"></script>
+<script src="<?= e(assetUrl('js/tag-picker.js')) ?>"></script>
+<script src="<?= e(assetUrl('js/csv-import.js')) ?>"></script>
 </body>
 </html>

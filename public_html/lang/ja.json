@@ -1031,5 +1031,12 @@
     "No signatures generated yet.": "まだ署名は作成されていません。",
     "Previous page": "前のページ",
     "Next page": "次のページ",
-    "Pagination": "ページ送り"
+    "Pagination": "ページ送り",
+    "unchanged": "変更なし",
+    "Host must be a plain host name or IP address (no \"ldaps://\" prefix, no port).": "ホストはホスト名または IP アドレスのみで指定してください（\"ldaps://\" やポートは不要）。",
+    "Port must be between 1 and 65535.": "ポートは 1 から 65535 の間で指定してください。",
+    "Invalid CA file path.": "CA ファイルのパスが無効です。",
+    "Base DN is required (e.g. dc=example,dc=com).": "Base DN は必須です（例: dc=example,dc=com）。",
+    "The user filter must be a valid LDAP filter, e.g. (objectClass=person).": "ユーザーフィルターは有効な LDAP フィルターである必要があります（例: (objectClass=person)）。",
+    "{field}: invalid attribute name.": "{field}: 属性名が無効です。"
 }

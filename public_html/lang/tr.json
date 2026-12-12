@@ -1031,5 +1031,12 @@
     "No signatures generated yet.": "Henüz imza oluşturulmadı.",
     "Previous page": "Önceki sayfa",
     "Next page": "Sonraki sayfa",
-    "Pagination": "Sayfa gezintisi"
+    "Pagination": "Sayfa gezintisi",
+    "unchanged": "değişmedi",
+    "Host must be a plain host name or IP address (no \"ldaps://\" prefix, no port).": "Ana bilgisayar yalnızca bir ana bilgisayar adı veya IP adresi olmalıdır (\"ldaps://\" ve bağlantı noktası olmadan).",
+    "Port must be between 1 and 65535.": "Bağlantı noktası 1 ile 65535 arasında olmalıdır.",
+    "Invalid CA file path.": "Geçersiz CA dosyası yolu.",
+    "Base DN is required (e.g. dc=example,dc=com).": "Base DN gereklidir (ör. dc=example,dc=com).",
+    "The user filter must be a valid LDAP filter, e.g. (objectClass=person).": "Kullanıcı filtresi geçerli bir LDAP filtresi olmalıdır, ör. (objectClass=person).",
+    "{field}: invalid attribute name.": "{field}: geçersiz öznitelik adı."
 }

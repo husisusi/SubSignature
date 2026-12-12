@@ -1031,5 +1031,12 @@
     "No signatures generated yet.": "아직 생성된 서명이 없습니다.",
     "Previous page": "이전 페이지",
     "Next page": "다음 페이지",
-    "Pagination": "페이지 탐색"
+    "Pagination": "페이지 탐색",
+    "unchanged": "변경 없음",
+    "Host must be a plain host name or IP address (no \"ldaps://\" prefix, no port).": "호스트는 호스트 이름 또는 IP 주소만 입력해야 합니다(\"ldaps://\" 및 포트 없이).",
+    "Port must be between 1 and 65535.": "포트는 1에서 65535 사이여야 합니다.",
+    "Invalid CA file path.": "CA 파일 경로가 잘못되었습니다.",
+    "Base DN is required (e.g. dc=example,dc=com).": "Base DN은 필수입니다(예: dc=example,dc=com).",
+    "The user filter must be a valid LDAP filter, e.g. (objectClass=person).": "사용자 필터는 유효한 LDAP 필터여야 합니다(예: (objectClass=person)).",
+    "{field}: invalid attribute name.": "{field}: 잘못된 속성 이름입니다."
 }

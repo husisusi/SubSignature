@@ -5,7 +5,7 @@
  * Any element with a data-post attribute submits a POST request including the
  * CSRF token from <meta name="csrf-token">.
  *
- *   <button data-post="generate.php"
+ *   <button data-post="generator.php"
  *           data-params='{"action":"delete","id":"12"}'
  *           data-confirm="Delete this signature?">Delete</button>
  */
@@ -52,5 +52,17 @@
 
         document.body.appendChild(form);
         form.submit();
+    });
+
+    // Submit buttons of normal forms with data-confirm ask before the form is sent:
+    //   <button type="submit" name="action" value="reset" data-confirm="Really?">
+    document.addEventListener('click', function (event) {
+        var button = event.target.closest('button[data-confirm]:not([data-post])');
+        if (!button || button.type !== 'submit' || !button.form) {
+            return;
+        }
+        if (!window.confirm(button.getAttribute('data-confirm'))) {
+            event.preventDefault();
+        }
     });
 })();

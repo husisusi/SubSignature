@@ -21,6 +21,8 @@ failures; deprecation notices of newer PHP versions are listed but do not fail t
 | `unit/ValidationTest.php` | Signature fields, phone numbers, usernames, password policy, CSV formula injection, template names, path checks. |
 | `unit/CryptoTest.php` | Encryption of stored secrets: round trip, random nonce, tampering detected, key file mode `0600`. |
 | `unit/TranslationsTest.php` | All language files valid, `{placeholders}` kept, no markup in translations. |
+| `unit/CsvImportTest.php` | Reading CSV files for the import: comma or semicolon, BOM, header case, quoted values, empty lines, row checks and numbers, row limit, files that cannot be used. |
+| `unit/LdapImporterTest.php` | LDAP import with a stand-in directory: skipped entries, create / update / unchanged, target users, what an import writes (manual signatures untouched, unmapped fields kept, tags), settings checks, stored previews (owner, age, file mode). |
 | `unit/ParityTest.php` | The browser preview (`js/safe-html.js`) applies the rules exactly like the server. Needs Node.js, skipped otherwise. |
 
 ## Changed a shipped template on purpose?
@@ -62,6 +64,9 @@ the run fails. Only fictional data (`example.com`) is used.
 | `test_unsaved.py` | Unsaved-changes warning: template editor (typing, leave / stay, template switch, Ctrl+S, failed save), settings and generator forms. |
 | `test_page_all_signatures.py` | All Signatures: list and infinite scroll, every filter, selection and bulk actions, tags, activate / deactivate, edit dialog, sync details, signature viewer, sending by mail, deleting - as staff and as a normal user. |
 | `test_page_generator.py` | Generator: defaults, live preview, optional fields, saving and refused saving, form copy in the tab (never shown to the next user), list with search and pages, preview and copy, deleting (own signatures only, also through `generate.php`), translated messages. |
+| `test_page_csv_import.py` | CSV import: preview (delimiters, BOM, optional columns, row errors, limits, file checks), import with user, template and tag, result page (a reload never imports twice), cancel and clear, sample file and format guide - as staff and as a normal user. |
+| `test_page_ldap_import.py` | LDAP import: access, saving the settings (password encrypted, never shown, not carried to another server), directory-type and port helpers, preview counts, selection, filter, sorting, target and template, import with a tag, expired and foreign previews, cancel, deleting the configuration. Works without an LDAP server. |
+| `test_page_export.py` | Export: own data for users, any user for staff, CSV (columns, BOM, formula protection, active flag), ZIP, preview and empty state, GET only. |
 | `test_security.py` | Security headers on every page, strict script policy and no inline code on the rebuilt pages, CSRF (missing or wrong token refused, nothing changed), script in user data stays text (also `</script>` in data blocks), include files not callable, rights checked on the server, sign-out ends the session. |
 
 Every suite also fails on JavaScript errors in the browser console, on PHP warnings in the
