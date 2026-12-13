@@ -29,6 +29,12 @@ class LdapImporter
 
     public const TARGET_AUTO = 'auto';
 
+    /** Machine-readable reasons of a skipped row (the 'skip_code' field). */
+    public const SKIP_NO_ID      = 'no_id';
+    public const SKIP_NO_EMAIL   = 'no_email';
+    public const SKIP_DUPLICATE  = 'duplicate';
+    public const SKIP_NO_USER    = 'no_user';
+
     /** Upper limit of directory entries shown / processed in one run. */
     public const MAX_ENTRIES = 5000;
 
@@ -77,9 +83,9 @@ class LdapImporter
             if ($row['action'] !== self::ACTION_SKIP) {
                 $eKey = mb_strtolower($row['email'], 'UTF-8');
                 if (isset($seenKeys[$row['key']])) {
-                    $row = $this->skip($row, t('Duplicate entry in directory result'));
+                    $row = $this->skip($row, t('Duplicate entry in directory result'), self::SKIP_DUPLICATE);
                 } elseif (isset($seenEmails[$eKey])) {
-                    $row = $this->skip($row, t('Email address used by another directory entry'));
+                    $row = $this->skip($row, t('Email address used by another directory entry'), self::SKIP_DUPLICATE);
                 } else {
                     $seenKeys[$row['key']] = true;
                     $seenEmails[$eKey] = true;
@@ -108,6 +114,7 @@ class LdapImporter
             'idx'      => 0,
             'action'   => 'pending',
             'reason'   => '',
+            'skip_code' => '',
             'dn'       => cleanText($entry['dn'] ?? '', 512),
             'username' => cleanText($get($c['attr_username']), 64),
             'email'    => cleanText($get($c['attr_email']), 254),
@@ -129,10 +136,11 @@ class LdapImporter
             $row['key'] = $row['dn'];
         }
         if ($row['key'] === '') {
-            return $this->skip($row, t('Entry has neither a unique ID nor a DN'));
+            return $this->skip($row, t('Entry has neither a unique ID nor a DN'), self::SKIP_NO_ID);
         }
         if ($row['email'] === '' || !filter_var($row['email'], FILTER_VALIDATE_EMAIL)) {
-            return $this->skip($row, t('Missing or invalid email address'));
+            // Entries without a usable address (service accounts, rooms, ...) are ignored.
+            return $this->skip($row, t('Missing or invalid email address'), self::SKIP_NO_EMAIL);
         }
         if ($row['name'] === '') {
             $row['name'] = $row['username'] !== '' ? $row['username'] : strstr($row['email'], '@', true);
@@ -147,10 +155,11 @@ class LdapImporter
         return $row;
     }
 
-    private function skip(array $row, string $reason): array
+    private function skip(array $row, string $reason, string $code = ''): array
     {
         $row['action'] = self::ACTION_SKIP;
         $row['reason'] = $reason;
+        $row['skip_code'] = $code;
         return $row;
     }
 
@@ -221,16 +230,17 @@ class LdapImporter
                 if ($target === self::TARGET_AUTO) {
                     $user = $emailMap[mb_strtolower($row['email'], 'UTF-8')] ?? null;
                     if ($user === null) {
-                        $row = $this->skip($row, t('No active user with this email address'));
+                        $row = $this->skip($row, t('No active user with this email address'), self::SKIP_NO_USER);
                     }
                 } elseif ($user === null) {
-                    $row = $this->skip($row, t('The selected user does not exist or is not active.'));
+                    $row = $this->skip($row, t('The selected user does not exist or is not active.'), self::SKIP_NO_USER);
                 }
 
                 if ($row['action'] !== self::ACTION_SKIP) {
                     $row['user_id'] = (int)$user['id'];
                     $row['user'] = self::userLabel($user);
                     $row['reason'] = '';
+                    $row['skip_code'] = '';
 
                     $find->bindValue(1, $row['user_id'], SQLITE3_INTEGER);
                     $find->bindValue(2, $row['key'], SQLITE3_TEXT);
@@ -307,81 +317,95 @@ class LdapImporter
     public function applyPlan(array $rows, string $target, string $template, bool $applyTemplate, array $selected, int $tagId = 0): array
     {
         $db = $this->db;
-        $effectiveTemplate = $template !== '' ? resolveTemplateName($template) : getDefaultTemplateName();
-        $chosen = array_fill_keys(array_map('intval', $selected), true);
-        $result = ['created' => 0, 'updated' => 0, 'unchanged' => 0, 'skipped' => 0, 'tagged' => 0];
-
         $db->exec('BEGIN IMMEDIATE');
         try {
             $evaluated = $this->evaluate($rows, $target, $template, $applyTemplate);
-
-            foreach ($evaluated['rows'] as $row) {
-                if (!isset($chosen[$row['idx']])) {
-                    continue;
-                }
-                switch ($row['action']) {
-                    case self::ACTION_CREATE:
-                        $in = $this->statement("INSERT INTO user_signatures (user_id, name, role, email, phone, template, source, ldap_key, mobile, custom, updated_at)
-                                            VALUES (?, ?, ?, ?, ?, ?, 'ldap', ?, ?, ?, datetime('now'))");
-                        $in->bindValue(1, $row['user_id'], SQLITE3_INTEGER);
-                        $in->bindValue(2, $row['name'], SQLITE3_TEXT);
-                        $in->bindValue(3, $row['role'], SQLITE3_TEXT);
-                        $in->bindValue(4, $row['email'], SQLITE3_TEXT);
-                        $in->bindValue(5, $row['phone'], SQLITE3_TEXT);
-                        $in->bindValue(6, $effectiveTemplate, SQLITE3_TEXT);
-                        $in->bindValue(7, $row['key'], SQLITE3_TEXT);
-                        $in->bindValue(8, (string)($row['mobile'] ?? ''), SQLITE3_TEXT);
-                        $in->bindValue(9, (string)($row['custom'] ?? ''), SQLITE3_TEXT);
-                        $in->execute();
-                        $result['created']++;
-                        $this->tagRow((int)$db->lastInsertRowID(), $tagId, $result);
-                        break;
-
-                    case self::ACTION_UPDATE:
-                        $setMobile = ($row['mobile'] ?? null) !== null;
-                        $setCustom = ($row['custom'] ?? null) !== null;
-                        $sql = "UPDATE user_signatures SET name = ?, role = ?, email = ?, phone = ?, ldap_key = ?"
-                             . ($setMobile ? ', mobile = ?' : '')
-                             . ($setCustom ? ', custom = ?' : '')
-                             . ($applyTemplate ? ', template = ?' : '')
-                             . ", updated_at = datetime('now') WHERE id = ? AND user_id = ? AND source = 'ldap'";
-                        $up = $this->statement($sql); // at most eight variants (mobile / custom / template)
-                        $n = 1;
-                        $up->bindValue($n++, $row['name'], SQLITE3_TEXT);
-                        $up->bindValue($n++, $row['role'], SQLITE3_TEXT);
-                        $up->bindValue($n++, $row['email'], SQLITE3_TEXT);
-                        $up->bindValue($n++, $row['phone'], SQLITE3_TEXT);
-                        $up->bindValue($n++, $row['key'], SQLITE3_TEXT);
-                        if ($setMobile) {
-                            $up->bindValue($n++, $row['mobile'], SQLITE3_TEXT);
-                        }
-                        if ($setCustom) {
-                            $up->bindValue($n++, $row['custom'], SQLITE3_TEXT);
-                        }
-                        if ($applyTemplate) {
-                            $up->bindValue($n++, $effectiveTemplate, SQLITE3_TEXT);
-                        }
-                        $up->bindValue($n++, $row['sig_id'], SQLITE3_INTEGER);
-                        $up->bindValue($n++, $row['user_id'], SQLITE3_INTEGER);
-                        $up->execute();
-                        $result['updated']++;
-                        $this->tagRow((int)$row['sig_id'], $tagId, $result);
-                        break;
-
-                    case self::ACTION_UNCHANGED:
-                        $result['unchanged']++;
-                        $this->tagRow((int)$row['sig_id'], $tagId, $result);
-                        break;
-
-                    default:
-                        $result['skipped']++;
-                }
-            }
-
+            $result = $this->writeEvaluated($evaluated['rows'], $template, $applyTemplate, $selected, $tagId);
             $db->exec('COMMIT');
         } catch (Exception $e) {
             $db->exec('ROLLBACK');
             throw $e;
+        }
+        return $result;
+    }
+
+    /**
+     * Writes the selected rows of an evaluate() result. Does NOT open a transaction:
+     * the caller must hold one (applyPlan(), or the scheduled import, which also
+     * deactivates signatures in the same transaction).
+     *
+     * @param array $evaluatedRows rows from evaluate() made inside the caller's transaction
+     * @param int[] $selected      row indices (idx) to write
+     * @return array counts: created, updated, unchanged, skipped, tagged
+     */
+    public function writeEvaluated(array $evaluatedRows, string $template, bool $applyTemplate, array $selected, int $tagId = 0): array
+    {
+        $db = $this->db;
+        $effectiveTemplate = $template !== '' ? resolveTemplateName($template) : getDefaultTemplateName();
+        $chosen = array_fill_keys(array_map('intval', $selected), true);
+        $result = ['created' => 0, 'updated' => 0, 'unchanged' => 0, 'skipped' => 0, 'tagged' => 0];
+
+        foreach ($evaluatedRows as $row) {
+            if (!isset($chosen[$row['idx']])) {
+                continue;
+            }
+            switch ($row['action']) {
+                case self::ACTION_CREATE:
+                    $in = $this->statement("INSERT INTO user_signatures (user_id, name, role, email, phone, template, source, ldap_key, mobile, custom, updated_at)
+                                        VALUES (?, ?, ?, ?, ?, ?, 'ldap', ?, ?, ?, datetime('now'))");
+                    $in->bindValue(1, $row['user_id'], SQLITE3_INTEGER);
+                    $in->bindValue(2, $row['name'], SQLITE3_TEXT);
+                    $in->bindValue(3, $row['role'], SQLITE3_TEXT);
+                    $in->bindValue(4, $row['email'], SQLITE3_TEXT);
+                    $in->bindValue(5, $row['phone'], SQLITE3_TEXT);
+                    $in->bindValue(6, $effectiveTemplate, SQLITE3_TEXT);
+                    $in->bindValue(7, $row['key'], SQLITE3_TEXT);
+                    $in->bindValue(8, (string)($row['mobile'] ?? ''), SQLITE3_TEXT);
+                    $in->bindValue(9, (string)($row['custom'] ?? ''), SQLITE3_TEXT);
+                    $in->execute();
+                    $result['created']++;
+                    $this->tagRow((int)$db->lastInsertRowID(), $tagId, $result);
+                    break;
+
+                case self::ACTION_UPDATE:
+                    $setMobile = ($row['mobile'] ?? null) !== null;
+                    $setCustom = ($row['custom'] ?? null) !== null;
+                    $sql = "UPDATE user_signatures SET name = ?, role = ?, email = ?, phone = ?, ldap_key = ?"
+                         . ($setMobile ? ', mobile = ?' : '')
+                         . ($setCustom ? ', custom = ?' : '')
+                         . ($applyTemplate ? ', template = ?' : '')
+                         . ", updated_at = datetime('now') WHERE id = ? AND user_id = ? AND source = 'ldap'";
+                    $up = $this->statement($sql); // at most eight variants (mobile / custom / template)
+                    $n = 1;
+                    $up->bindValue($n++, $row['name'], SQLITE3_TEXT);
+                    $up->bindValue($n++, $row['role'], SQLITE3_TEXT);
+                    $up->bindValue($n++, $row['email'], SQLITE3_TEXT);
+                    $up->bindValue($n++, $row['phone'], SQLITE3_TEXT);
+                    $up->bindValue($n++, $row['key'], SQLITE3_TEXT);
+                    if ($setMobile) {
+                        $up->bindValue($n++, $row['mobile'], SQLITE3_TEXT);
+                    }
+                    if ($setCustom) {
+                        $up->bindValue($n++, $row['custom'], SQLITE3_TEXT);
+                    }
+                    if ($applyTemplate) {
+                        $up->bindValue($n++, $effectiveTemplate, SQLITE3_TEXT);
+                    }
+                    $up->bindValue($n++, $row['sig_id'], SQLITE3_INTEGER);
+                    $up->bindValue($n++, $row['user_id'], SQLITE3_INTEGER);
+                    $up->execute();
+                    $result['updated']++;
+                    $this->tagRow((int)$row['sig_id'], $tagId, $result);
+                    break;
+
+                case self::ACTION_UNCHANGED:
+                    $result['unchanged']++;
+                    $this->tagRow((int)$row['sig_id'], $tagId, $result);
+                    break;
+
+                default:
+                    $result['skipped']++;
+            }
         }
         return $result;
     }

@@ -109,8 +109,9 @@ ever talks to is Google's Gmail API - and only when you switch the Gmail connect
   maintained once in System -> Settings and filled into every signature.
 * **LDAP / Active Directory import** of signatures from directory data with selection in a
   preview, target user and template (import only, no accounts are created, no LDAP login); the
-  whole LDAP configuration can be deleted with one button. See
-  [LDAP import](#ldap--active-directory-import).
+  whole LDAP configuration can be deleted with one button. Since 2.1 also as a **scheduled
+  import** (cron) with automatic import of new entries, optional deactivation of people who
+  left and a safety brake. See [LDAP import](#ldap--active-directory-import).
 * **CSV import / export** of signatures (delimiter `,` or `;`, formula-injection safe export);
   administrators and technicians can put a **tag** on every imported signature.
 * **Signature rollout by email:** administrators and technicians send signatures to users (SMTP).
@@ -272,6 +273,58 @@ If the PHP `ldap` extension is missing, the page shows a notice; the settings ca
 
 **Delete LDAP configuration:** the button next to *Preview import* deletes all LDAP settings - server, service account and its encrypted password, filter, attribute mapping and import defaults - and returns the page to its defaults (after a confirmation). Open previews are deleted too. Imported signatures are kept. The action is written to the audit log.
 
+### Scheduled LDAP import (2.1)
+
+Under **System → Settings → Scheduled LDAP import** (administrators) the same import runs on its own,
+with the connection and attribute mapping of the LDAP Import page. A cron job calls
+`tools/ldap_sync.php`; the import runs when the schedule is switched on and the chosen interval has
+passed.
+
+| Option | Notes |
+|--------|-------|
+| Run automatically | Off by default. Can only be switched on when the LDAP connection is saved. |
+| Interval | Every hour, every 6 / 12 hours, once a day, once a week. |
+| Assign signatures to | *Automatically by email address* (each signature goes to the active user with the same address) or one user. |
+| Template for new signatures | Template of newly created signatures; existing ones keep theirs. |
+| Import new directory entries automatically | On: new people get a signature. Off: only signatures that were already imported are updated. |
+| Deactivate signatures of entries that left the directory | Off by default. Such signatures are **deactivated, never deleted**, and switched on again when the entry comes back. Signatures switched off by hand stay off. |
+| Safety brake | Off, 10, 20 (default), 30 or 50 %. If one run would update or deactivate more than this share of the existing directory signatures - typical for a wrong filter or attribute mapping - **nothing is written** and the run is reported as blocked. Applies from 10 directory signatures on. |
+
+**Administrator approval:** technicians may edit the LDAP settings, but the schedule only follows
+settings an administrator approved. Saving the schedule (or the LDAP settings as an administrator)
+approves the current connection, filter and attribute mapping. If a technician changes them later,
+the schedule is **paused** - no run writes anything, the Settings page and the system status say so -
+until an administrator checks them and saves the schedule again. Changing only the bind password
+does not pause it.
+
+Always true: entries **without an email address are ignored**; only signatures with `source = ldap`
+are changed (manual and CSV signatures never); **no user accounts** are created or changed; an empty
+directory result or a result cut off at 5000 entries never deactivates anything; one run at a time;
+the whole run is one database transaction. Every run is written to the audit log
+(`LDAP_SCHEDULE_RUN`, `..._BLOCKED`, `..._FAILED`) and shown on the Settings page with its numbers;
+the **system status** warns when a run failed, was blocked or did not happen for a long time
+(cron job missing). *Preview (writes nothing)* shows what a run would change, *Run now* starts one by
+hand, and after a blocked run *Run anyway* writes once despite the brake.
+
+Cron job, as the web server user (example for `/etc/cron.d/subsignature`):
+
+```
+0,15,30,45 * * * * www-data php /var/www/subsignature/tools/ldap_sync.php --quiet
+```
+
+```bash
+php tools/ldap_sync.php --dry-run                 # show what would change, write nothing
+php tools/ldap_sync.php --now                     # run now, even if the interval has not passed
+php tools/ldap_sync.php --now --ignore-brake      # write even if the safety brake would stop it
+```
+
+With `--quiet` the script prints only when a run failed or was blocked, so cron mails arrive only
+then. The script refuses to run as **root** or as a user that does not own the database (run it as
+the web server user, e.g. `sudo -u www-data`). Exit code 0 = fine or nothing to do, 1 = failed or
+blocked, 2 = not possible (switched off, no `ldap` extension, not configured, settings not approved,
+another run active, wrong system user). Deleting the LDAP configuration also switches the schedule
+off.
+
 ## All Signatures overview
 
 **All Signatures** (sidebar) lists signatures and combines the following filters; the state is kept in the URL, in the infinite scroll and after every action:
@@ -401,6 +454,7 @@ Each language is a single file `public_html/lang/<code>.json` (`en`, `de`, `es`,
 | Send signatures by email | yes | yes | no |
 | Templates (editor, import, rename, default, delete), images, template backup | yes | yes | no |
 | LDAP import (settings, preview, import) | yes | yes | no |
+| Scheduled LDAP import (on / off, options, run now) | yes | **no** | no |
 | API tokens | yes | yes | no |
 | **Gmail connector** (key, domains, synchronisation, restore) | yes | **no** | no |
 | **Users** (create, roles, passwords, activate, delete, other profiles) | yes | **no** | no |
@@ -481,7 +535,8 @@ No. SubSignature uses SQLite: a single file in the `private_data/` directory.
 
 **Can I import signatures from Active Directory or LDAP?**
 Yes, with a preview in which you choose the entries, the target user, the template and an optional
-tag. The import only creates signatures; it never creates accounts or allows LDAP logins.
+tag - or automatically on a schedule (cron). The import only creates signatures; it never creates
+accounts or allows LDAP logins.
 
 **Does SubSignature work with HCL Notes?**
 Yes. The SubSignature agent for HCL Domino writes the signatures into the Notes mail files as
@@ -501,7 +556,6 @@ the Gmail connector on.
 * Outlook add-in for Microsoft 365 (Outlook on the web, new Outlook, classic Outlook): inserts
   the current signature automatically.
 * macOS support for the desktop agent (currently Windows and Linux; see `subsignature-agent/`).
-* Optional LDAP import scheduling (cron/CLI).
 
 ## Contributing
 

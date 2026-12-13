@@ -157,6 +157,23 @@ textarea.form-input--code { font-family: monospace; }
     font-family: monospace; font-size: 0.85rem; color: #bef264; background: #1e293b; border: 1px solid #334155; border-radius: 8px;
 }
 
+/* Scheduled LDAP import */
+.config-intro--flush { margin-top: -0.5rem; }
+.sched-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-top: 1rem; }
+.sched-grid .form-input { width: 100%; }
+.config-save--compact { margin-top: 1rem; }
+.sched-heading { margin: 0 0 0.5rem; font-size: 0.95rem; }
+.sched-last { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0 0 0.4rem; font-size: 0.85rem; }
+.sched-text { margin: 0 0 1rem; font-size: 0.9rem; overflow-wrap: anywhere; }
+.sched-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1rem; }
+.sched-cron { margin-top: 0.5rem; font-size: 0.85rem; color: var(--text-muted); }
+.sched-cron summary { cursor: pointer; font-weight: 600; color: var(--text-main); }
+.sched-cron p { margin: 0.6rem 0; }
+.sched-code {
+    margin: 0.5rem 0; padding: 0.75rem 1rem; overflow-x: auto; white-space: pre; font-family: monospace; font-size: 0.82rem;
+    color: var(--text-main); background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 8px;
+}
+
 /* -------------------------------------------------------------------------
    System Logs
    ------------------------------------------------------------------------- */
@@ -203,6 +220,7 @@ textarea.form-input--code { font-family: monospace; }
     .register-card { padding: 1.5rem; }
     .config-card-head { flex-wrap: wrap; }
     .config-item { flex-wrap: wrap; }
+    .sched-actions .btn { flex: 1 1 100%; justify-content: center; }
     .form-group-grid { grid-template-columns: 1fr; }
     .tabs { gap: 0.25rem; overflow-x: auto; }
     .tab-btn { padding: 0.7rem 0.8rem; }

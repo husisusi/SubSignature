@@ -21,7 +21,7 @@ define('SUBSIG_BOOTSTRAPPED', true);
 // ---------------------------------------------------------------------
 // 1. CONSTANTS & PATHS
 // ---------------------------------------------------------------------
-define('APP_VERSION', '2.0.7');
+define('APP_VERSION', '2.1.0');
 define('APP_RELEASE_DATE', '2026-12');  // shown on the About page; update with every release
 define('APP_ROOT', dirname(__DIR__));                      // public_html/
 define('TEMPLATES_DIR', APP_ROOT . '/templates');
@@ -37,7 +37,7 @@ define('TMP_DIR', BASE_DIR . '/tmp');
 define('SECRET_KEY_FILE', BASE_DIR . '/secret.key');
 
 // Current database schema version (see runMigrations()).
-define('SCHEMA_VERSION', 10);
+define('SCHEMA_VERSION', 11);
 
 // ---------------------------------------------------------------------
 // 2. DIRECTORY CHECKS
@@ -92,10 +92,23 @@ require_once __DIR__ . '/i18n.php';
 // ---------------------------------------------------------------------
 // 6. DATABASE CONNECTION
 // ---------------------------------------------------------------------
+/**
+ * Stops with a short message: HTTP 500 for pages, exit code 2 and STDERR for the
+ * command line tools (so cron and monitoring notice the failure).
+ */
+function subsigFatal(string $message): void
+{
+    if (PHP_SAPI === 'cli') {
+        fwrite(STDERR, $message . "\n");
+        exit(2);
+    }
+    http_response_code(500);
+    exit($message);
+}
+
 if (!is_writable(BASE_DIR)) {
     error_log('CRITICAL: Web server needs write access to: ' . BASE_DIR);
-    http_response_code(500);
-    die('Setup error: the private data directory is not writable. See the server log for details.');
+    subsigFatal('Setup error: the private data directory is not writable. See the server log for details.');
 }
 
 try {
@@ -107,8 +120,7 @@ try {
     @chmod(DB_PATH, 0640);
 } catch (Exception $e) {
     error_log('Database connection error: ' . $e->getMessage());
-    http_response_code(500);
-    die('System error. Please check the server logs.');
+    subsigFatal('System error. Please check the server logs.');
 }
 
 // ---------------------------------------------------------------------
@@ -404,13 +416,20 @@ function runMigrations(SQLite3 $db): void
             synced_at DATETIME
         )");
 
+        // ---- Version 11: scheduled LDAP import -----------------------------
+        // ldap_auto_off = 1: the scheduled import deactivated this signature
+        // because its directory entry was gone. Only such signatures are
+        // switched on again when the entry comes back; a signature an
+        // administrator deactivated by hand (0) is never touched.
+        addColumnIfMissing($db, 'user_signatures', 'ldap_auto_off', 'INTEGER NOT NULL DEFAULT 0');
+        $db->exec("INSERT OR IGNORE INTO system_settings (setting_key, setting_value) VALUES ('ldap_sched_enabled', '0')");
+
         $db->exec('PRAGMA user_version = ' . (int)SCHEMA_VERSION);
         $db->exec('COMMIT');
     } catch (Exception $e) {
         $db->exec('ROLLBACK');
         error_log('Migration failed: ' . $e->getMessage());
-        http_response_code(500);
-        die('System error: database migration failed. Please check the server logs.');
+        subsigFatal('System error: database migration failed. Please check the server logs.');
     }
 }
 

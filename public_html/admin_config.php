@@ -2,7 +2,7 @@
 /**
  * admin_config.php - system configuration (administrators only): accounts,
  * language, agent status, API log, image hosts, company details, required
- * fields, SMTP and the system status.
+ * fields, SMTP, the scheduled LDAP import and the system status.
  *
  * Every value is checked on the server; a wrong value is reported and the
  * other settings are still saved. The SMTP password is stored encrypted, is
@@ -12,6 +12,7 @@
  */
 define('CSP_STRICT_SCRIPTS', true);
 require_once 'includes/config.php';
+require_once 'includes/ldap_schedule.php';
 requireAdmin();
 
 $admin_id = (int)$_SESSION['user_id'];
@@ -59,6 +60,56 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'test_
         }
     }
     header('Location: admin_config.php');
+    exit;
+}
+
+// ---------------------------------------------------------------------
+// ACTIONS: scheduled LDAP import (save settings, run now, dry run)
+// ---------------------------------------------------------------------
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'ldap_schedule_save') {
+    requireCsrf();
+    $ldapCfg = LdapConfig::load($db);
+    [$sched, $problems] = LdapSchedule::fromInput($db, $_POST, $ldapCfg);
+    // Saving on this page (administrators only) also approves the LDAP settings as they are now.
+    LdapSchedule::save($db, $sched, $ldapCfg);
+    logSecurityEventToDB($db, 'LDAP_SCHEDULE_SAVED', $admin_id, sprintf('enabled=%d interval=%dh target=%s create_new=%d deactivate=%d brake=%d%%',
+        $sched['enabled'], $sched['interval'], $sched['target'], $sched['create_new'], $sched['deactivate'], $sched['brake']));
+    if ($problems) {
+        setFlash('error', implode(' ', $problems) . ' ' . t('Other settings were saved.'));
+    } else {
+        setFlash('success', t('Scheduled LDAP import saved.'));
+    }
+    header('Location: admin_config.php#cfg-ldap-schedule');
+    exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'ldap_schedule_run') {
+    requireCsrf();
+    $mode = (string)($_POST['mode'] ?? '');
+    if (!in_array($mode, ['dry', 'run', 'force'], true)) {
+        $mode = 'dry';
+    }
+    // The safety brake can only be overridden for a run that it actually stopped
+    // (the button is only shown then; the server checks it too).
+    if ($mode === 'force' && LdapSchedule::lastRun($db)['status'] !== LdapSchedule::STATUS_BLOCKED) {
+        $mode = 'run';
+    }
+    if (!checkRateLimit('ldap_run', 20, 600, 'uid:' . $admin_id)) {
+        setFlash('error', t('Too many LDAP requests. Please wait a few minutes.'));
+    } else {
+        // A web run may take a while with a large directory.
+        @set_time_limit(300);
+        $run = LdapSchedule::execute($db, 'web', ['dry_run' => $mode === 'dry', 'ignore_brake' => $mode === 'force'], $admin_id);
+        $text = LdapSchedule::describe($run);
+        if ($run['status'] === LdapSchedule::STATUS_DRY_RUN) {
+            setFlash('success', t('Preview - nothing was written:') . ' ' . $text);
+        } elseif ($run['status'] === LdapSchedule::STATUS_OK) {
+            setFlash('success', t('LDAP import finished.') . ' ' . $text);
+        } else {
+            setFlash('error', $text);
+        }
+    }
+    header('Location: admin_config.php#cfg-ldap-schedule');
     exit;
 }
 
@@ -187,6 +238,28 @@ $company = companyFields();
 $health = systemHealthChecks();
 $own_email = (string)$db->querySingle('SELECT email FROM users WHERE id = ' . $admin_id);
 $healthIcons = ['ok' => 'fa-circle-check', 'warn' => 'fa-triangle-exclamation', 'fail' => 'fa-circle-xmark'];
+
+// Scheduled LDAP import
+$schedLdapCfg = LdapConfig::load($db);
+$ldapReady = LdapSchedule::ldapReady($schedLdapCfg);
+$ldapApproved = LdapSchedule::configApproved($db, $schedLdapCfg);
+$sched = LdapSchedule::settings($db);
+$schedLast = LdapSchedule::lastRun($db);
+$schedUsers = [];
+$res = $db->query("SELECT id, username, full_name FROM users WHERE is_active = 1 ORDER BY LOWER(COALESCE(NULLIF(full_name, ''), username)), username");
+while ($u = $res->fetchArray(SQLITE3_ASSOC)) {
+    $schedUsers[(int)$u['id']] = trim((string)$u['full_name']) !== '' && $u['full_name'] !== $u['username']
+        ? $u['full_name'] . ' (' . $u['username'] . ')' : $u['username'];
+}
+$schedTemplates = listSignatureTemplates();
+$schedTriggers = ['cron' => t('cron job'), 'cli' => t('command line'), 'web' => t('started by hand')];
+$schedBadge = [
+    LdapSchedule::STATUS_OK      => ['badge-success', 'fa-circle-check', t('Successful')],
+    LdapSchedule::STATUS_BLOCKED => ['badge-warning', 'fa-hand', t('Blocked by the safety brake')],
+    LdapSchedule::STATUS_ERROR   => ['badge-danger', 'fa-circle-xmark', t('Failed')],
+];
+// Absolute path of the CLI script for the cron example (this page is for administrators only).
+$schedScript = (string)(realpath(APP_ROOT . '/../tools/ldap_sync.php') ?: 'tools/ldap_sync.php');
 
 /** An on/off switch with the hidden "0" in front, so an unticked switch is sent too. */
 function configSwitch(string $name, bool $on, string $label, string $extra = ''): string
@@ -411,6 +484,117 @@ function configSwitch(string $name, bool $on, string $label, string $extra = '')
         </div>
     </form>
 
+    <!-- Scheduled LDAP import (own forms) -->
+    <section id="cfg-ldap-schedule" class="config-card config-card--status settings-anchor">
+        <h3><i class="fas fa-clock-rotate-left" aria-hidden="true"></i> <?= et('Scheduled LDAP import') ?></h3>
+        <p class="config-intro config-intro--flush"><?= et('Imports the directory automatically at the chosen interval, with the connection and attribute mapping of the LDAP Import page. Only signatures that come from the directory are changed - manual and CSV signatures and user accounts are never touched.') ?></p>
+
+        <?php if (!$ldapReady): ?>
+        <?= alertBoxHtml('info', eth('The LDAP connection is not set up yet. {link}', ['link' => '<a href="admin_ldap.php#ldap-connection">' . et('Open the LDAP Import page') . '</a>'])) ?>
+        <?php elseif ($sched['enabled'] && !$ldapApproved): ?>
+        <?= alertBoxHtml('warning', '<strong>' . et('Paused: the LDAP settings were changed.') . '</strong> '
+            . eth('Someone changed the connection, filter or attribute mapping after the scheduled import was approved. Check them on the {link}, then click Save here to approve them. Until then no scheduled run writes anything.',
+                ['link' => '<a href="admin_ldap.php#ldap-connection">' . et('LDAP Import page') . '</a>'])) ?>
+        <?php endif; ?>
+
+        <form method="POST" action="admin_config.php" data-unsaved-warning>
+            <?= csrfField() ?>
+            <input type="hidden" name="action" value="ldap_schedule_save">
+            <div class="config-item">
+                <div>
+                    <h4><?= et('Run automatically') ?></h4>
+                    <p><?= et('Needs a cron job that calls tools/ldap_sync.php (see below).') ?></p>
+                </div>
+                <?= configSwitch('enabled', $sched['enabled'], t('Run automatically')) ?>
+            </div>
+            <div class="sched-grid">
+                <div>
+                    <label class="form-label" for="sched_interval"><?= et('Interval') ?></label>
+                    <select name="interval" id="sched_interval" class="form-input">
+                        <?php foreach (LdapSchedule::INTERVALS as $hours): ?>
+                        <option value="<?= (int)$hours ?>"<?= $sched['interval'] === $hours ? ' selected' : '' ?>><?= e(LdapSchedule::intervalLabel($hours)) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="sched_target"><?= et('Assign signatures to') ?></label>
+                    <select name="target" id="sched_target" class="form-input">
+                        <option value="auto"<?= $sched['target'] === 'auto' ? ' selected' : '' ?>><?= et('Automatically by email address') ?></option>
+                        <?php foreach ($schedUsers as $uid => $label): ?>
+                        <option value="<?= (int)$uid ?>"<?= $sched['target'] === (string)$uid ? ' selected' : '' ?>><?= e($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="sched_template"><?= et('Template for new signatures') ?></label>
+                    <select name="template" id="sched_template" class="form-input">
+                        <option value=""><?= et('System default') ?></option>
+                        <?php foreach ($schedTemplates as $file): ?>
+                        <option value="<?= e($file) ?>"<?= $sched['template'] === $file ? ' selected' : '' ?>><?= e(templateDisplayName($file)) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="sched_brake"><?= et('Safety brake') ?></label>
+                    <select name="brake" id="sched_brake" class="form-input">
+                        <?php foreach (LdapSchedule::BRAKES as $pct): ?>
+                        <option value="<?= (int)$pct ?>"<?= $sched['brake'] === $pct ? ' selected' : '' ?>><?= $pct === 0 ? et('Off') : e(t('Stop above {percent} % changes', ['percent' => $pct])) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+            <p class="form-hint form-hint--block"><?= et('Safety brake: if a run would update or deactivate more than this share of the existing directory signatures (for example after a wrong filter), nothing is written and the run is reported as blocked. It applies from 10 directory signatures on.') ?></p>
+            <div class="config-item">
+                <div>
+                    <h4><?= et('Import new directory entries automatically') ?></h4>
+                    <p><?= et('Off: only signatures that were already imported from the directory are updated. Entries without an email address are always ignored.') ?></p>
+                </div>
+                <?= configSwitch('create_new', $sched['create_new'], t('Import new directory entries automatically')) ?>
+            </div>
+            <div class="config-item">
+                <div>
+                    <h4><?= et('Deactivate signatures of entries that left the directory') ?></h4>
+                    <p><?= et('They are switched off, never deleted, and switched on again when the entry comes back. Signatures you switched off by hand stay off.') ?></p>
+                </div>
+                <?= configSwitch('deactivate', $sched['deactivate'], t('Deactivate signatures of entries that left the directory')) ?>
+            </div>
+            <div class="config-save config-save--compact">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-save" aria-hidden="true"></i> <?= et('Save') ?></button>
+            </div>
+        </form>
+
+        <hr class="config-rule">
+        <h4 class="sched-heading"><?= et('Last run') ?></h4>
+        <?php if ($schedLast['started'] > 0): $badge = $schedBadge[$schedLast['status']] ?? $schedBadge[LdapSchedule::STATUS_ERROR]; ?>
+        <p class="sched-last">
+            <span class="badge <?= e($badge[0]) ?>"><i class="fas <?= e($badge[1]) ?>" aria-hidden="true"></i> <?= e($badge[2]) ?></span>
+            <span class="cell-muted"><?= e(date('Y-m-d H:i', $schedLast['started'])) ?> &middot; <?= e($schedTriggers[$schedLast['trigger']] ?? $schedLast['trigger']) ?></span>
+        </p>
+        <p class="sched-text"><?= e(LdapSchedule::describe($schedLast)) ?></p>
+        <?php else: ?>
+        <p class="sched-text cell-muted"><?= et('No run yet.') ?></p>
+        <?php endif; ?>
+
+        <?php if ($ldapReady): ?>
+        <form method="POST" action="admin_config.php" class="sched-actions">
+            <?= csrfField() ?>
+            <input type="hidden" name="action" value="ldap_schedule_run">
+            <button type="submit" name="mode" value="dry" class="btn btn-secondary"><i class="fas fa-eye" aria-hidden="true"></i> <?= et('Preview (writes nothing)') ?></button>
+            <button type="submit" name="mode" value="run" class="btn btn-secondary" data-confirm="<?= et('Run the LDAP import now with the saved settings?') ?>"><i class="fas fa-play" aria-hidden="true"></i> <?= et('Run now') ?></button>
+            <?php if ($schedLast['status'] === LdapSchedule::STATUS_BLOCKED): ?>
+            <button type="submit" name="mode" value="force" class="btn btn-danger" data-confirm="<?= et('The safety brake stopped the last run. Only continue if the changes are intended (e.g. many people really left). Run anyway?') ?>"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> <?= et('Run anyway (ignore safety brake)') ?></button>
+            <?php endif; ?>
+        </form>
+        <?php endif; ?>
+
+        <details class="sched-cron">
+            <summary><i class="fas fa-terminal" aria-hidden="true"></i> <?= et('Set up the cron job') ?></summary>
+            <p><?= et('Call the script every 15 minutes as the web server user; it only imports when the schedule is on and the interval has passed. Example for /etc/cron.d/subsignature:') ?></p>
+            <pre class="sched-code" dir="ltr"><?= e('0,15,30,45 * * * * www-data php ' . $schedScript . ' --quiet') ?></pre>
+            <p><?= et('Test it first with --dry-run (shows the changes, writes nothing). With --quiet the script only prints something when a run failed or was blocked, so cron mails reach you only then.') ?></p>
+        </details>
+    </section>
+
     <!-- System status (read only) -->
     <section id="cfg-status" class="config-card config-card--status settings-anchor">
         <h3><i class="fas fa-heart-pulse" aria-hidden="true"></i> <?= et('System status') ?></h3>
@@ -456,6 +640,7 @@ function configSwitch(string $name, bool $on, string $label, string $extra = '')
 </div>
 
 <script src="<?= e(assetUrl('js/dialogs.js')) ?>"></script>
+<script src="<?= e(assetUrl('js/post-action.js')) ?>"></script>
 <script src="<?= e(assetUrl('js/config.js')) ?>"></script>
 <script src="<?= e(assetUrl('js/settings-search.js')) ?>" defer></script>
 </body>

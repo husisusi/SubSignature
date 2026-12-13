@@ -14,6 +14,7 @@ define('CSP_STRICT_SCRIPTS', true);
 require_once 'includes/config.php';
 require_once 'includes/LdapService.php';
 require_once 'includes/LdapImporter.php';
+require_once 'includes/ldap_schedule.php';
 require_once 'includes/tag_picker.php';
 requireStaff();
 
@@ -77,7 +78,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             LdapConfig::save($db, $newCfg);
             logSecurityEventToDB($db, 'LDAP_CONFIG_SAVED', $admin_id, 'Host: ' . $newCfg['host']);
-            setFlash('success', t('LDAP settings saved.'));
+            $savedMessage = t('LDAP settings saved.');
+            // The scheduled import only follows settings an administrator approved.
+            // An administrator saving here approves them; a technician's change
+            // pauses the schedule until an administrator confirms.
+            $savedCfg = LdapConfig::load($db);
+            if (isAdmin()) {
+                LdapSchedule::approveConfig($db, $savedCfg);
+            } elseif (LdapSchedule::settings($db)['enabled'] && !LdapSchedule::configApproved($db, $savedCfg)) {
+                logSecurityEventToDB($db, 'LDAP_SCHEDULE_PAUSED', $admin_id, 'LDAP settings changed by a technician');
+                $savedMessage .= ' ' . t('The scheduled import is paused until an administrator approves the new settings.');
+            }
+            setFlash('success', $savedMessage);
             header('Location: admin_ldap.php');
             exit;
 
@@ -86,6 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // deleted, and so are open previews (they hold directory data).
             LdapConfig::reset($db);
             LdapPreviewStore::purge(true);
+            LdapSchedule::disable($db);   // no scheduled run against a deleted configuration
             logSecurityEventToDB($db, 'LDAP_CONFIG_DELETED', $admin_id, 'LDAP configuration reset to defaults');
             setFlash('success', t('The LDAP configuration was deleted. All settings are back to their defaults.'));
             header('Location: admin_ldap.php');
@@ -247,6 +260,19 @@ function ldapTemplateOptions(array $templates, string $selected): string
         <p><?= et('Create signatures from your directory data (name, role, email, phone) and assign them to a user. No user accounts are created.') ?></p>
     </header>
     <?= subsigSectionTabs('transfer') ?>
+
+    <?php $schedule = LdapSchedule::settings($db); ?>
+    <p class="ldap-schedule-note">
+        <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
+        <?php if ($schedule['enabled']): ?>
+        <?= et('Scheduled import: on ({interval}).', ['interval' => LdapSchedule::intervalLabel($schedule['interval'])]) ?>
+        <?php else: ?>
+        <?= et('Scheduled import: off.') ?>
+        <?php endif; ?>
+        <?php if (isAdmin()): ?>
+        <a href="admin_config.php#cfg-ldap-schedule"><?= et('Settings') ?></a>
+        <?php endif; ?>
+    </p>
 
     <?php if ($importResult !== null): ?>
     <div class="import-success" role="status">

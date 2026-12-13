@@ -1,4 +1,4 @@
-# SubSignature - Security Review (release 1.5.0, updated up to 2.0.0)
+# SubSignature - Security Review (release 1.5.0, updated up to 2.1.0)
 
 The findings and role analysis below cover the code base as of 1.5.0. The 1.6.0 additions
 (single-signature editing, the sync-status badge and its `POST /api/v1/status` endpoint,
@@ -412,6 +412,48 @@ every page runs under `CSP_STRICT_SCRIPTS` (all PHP pages that output HTML).
   exists (also a second POST). The locked answer is a page without inline code.
 * Recommendation (unchanged): run the installer right after deployment, or block `install.php`
   in the web server until you have done so.
+
+## 2.1.0: scheduled LDAP import
+
+`includes/ldap_schedule.php`, `tools/ldap_sync.php`, the card on `admin_config.php`; covered by
+`LdapScheduleTest.php` and `test_page_ldap_schedule.py`.
+
+* **Who:** the schedule is configured and started by hand by **administrators only** (technicians
+  keep the interactive LDAP import). Checked: requireAdmin() on the page, both actions POST + CSRF,
+  the web run uses the LDAP rate limit. Switching on needs a stored connection; the connection itself
+  (and the rule that the bind password must be typed again when the server changes) is unchanged.
+* **What a run may change:** only signatures with `source = 'ldap'`; manual and CSV signatures and
+  user accounts never. Directory data is validated exactly like the interactive import; entries
+  without a valid address are ignored. The target is `auto` or an active user (checked on save and
+  on every run).
+* **Deactivation instead of deletion:** vanished entries are only switched off (`ldap_auto_off = 1`,
+  schema 11) and only these are switched on again. A decision by hand in All Signatures clears the
+  flag, so the import never overrides an administrator. An empty result or a result cut off at
+  5000 entries never deactivates anything.
+* **Safety brake:** a run that would update or deactivate more than the chosen share of the
+  existing directory signatures writes nothing (`LDAP_SCHEDULE_BLOCKED`); the override is an
+  explicit, confirmed action (`--ignore-brake` / *Run anyway*) and is logged.
+* **One transaction, one run:** the whole run (import + (de)activation) is one `BEGIN IMMEDIATE`
+  transaction; a file lock stops parallel runs. Web runs use the same rate limit as the LDAP page.
+* **Finding fixed before release - technicians could steer an administrator feature:** technicians
+  may edit the LDAP settings (server, filter, mapping). With a schedule on, such a change would have
+  been followed by every later run without anyone noticing - including deactivating signatures if
+  the brake was set to "off", or importing data from a server of the technician's choice into all
+  signatures, repeatedly. Fix: an administrator approval (fingerprint of the settings that decide
+  which server is asked and what is imported, not the password). A change by anyone but an
+  administrator pauses the schedule (logged as `LDAP_SCHEDULE_PAUSED`, shown on the Settings page
+  and in the system status) until an administrator saves it again.
+* **Finding fixed - brake override:** *Run anyway* was only hidden in the page; the server accepted
+  `mode=force` at any time. Now accepted only after a run that the brake stopped.
+* **Finding fixed - CLI as root:** running the tools as root (a common mistake in crontabs) would
+  have created the database journal, lock and log files as root, locking the web server out, and
+  ran application code as root. Both tools now refuse root and any user that does not own the
+  database (`tools/cli_guard.php`, checked before the application is loaded). Setup errors end
+  CLI runs with exit code 2 (they ended with 0).
+* **CLI:** `tools/ldap_sync.php` refuses to run outside the CLI, reads the same database as the web
+  server user, prints only counts (never directory data) and has distinct exit codes for cron.
+* **Status page:** the stored error detail of a run is shown as text (escaped, cut to 300
+  characters); POST + CSRF + redirect for save and run.
 
 ## Residual risks and recommendations
 

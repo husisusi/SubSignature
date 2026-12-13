@@ -71,8 +71,10 @@ sudo -u www-data php /var/www/subsignature/tools/gmail_sync.php --apply
 # options: --address=user@example.com  --limit=200  --force (rewrite unchanged ones)
 ```
 
-Run it as the web server user (it reads the same database and key). Exit code `0` = no errors,
-`1` = some mailboxes failed, `2` = not possible (switched off, another run active, ...).
+Run it as the web server user (it reads the same database and key). Since 2.1 the script refuses
+to run as root or as a user that does not own the database (files created as root would lock the
+web server out). Exit code `0` = no errors, `1` = some mailboxes failed, `2` = not possible
+(switched off, another run active, wrong system user, setup error, ...).
 Example crontab entry (hourly):
 
 ```

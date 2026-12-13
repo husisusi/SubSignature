@@ -238,3 +238,7 @@
     .user-header-card { flex-direction: column; align-items: flex-start; }
     .user-info-large { width: 100%; }
 }
+
+/* LDAP page: one line about the scheduled import (settings live on the Settings page). */
+.ldap-schedule-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0 0 1rem; font-size: 0.85rem; color: var(--text-muted); }
+.ldap-schedule-note a { font-weight: 600; color: var(--info-text); }

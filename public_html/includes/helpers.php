@@ -1149,6 +1149,11 @@ function systemHealthChecks(): array
         $add(t('Gmail'), 'ok', $gmailOn
             ? t('On') . ' (' . implode(', ', preg_split('/\s+/', trim(getSetting($db, 'gmail_domains', ''))) ?: []) . ')'
             : t('off'));
+        // Scheduled LDAP import (2.1): warns when a run failed, was blocked by
+        // the safety brake or did not happen for a long time (cron job missing).
+        require_once __DIR__ . '/ldap_schedule.php';
+        [$ldapStatus, $ldapDetail] = LdapSchedule::health($db, time());
+        $add(t('Scheduled LDAP import'), $ldapStatus, $ldapDetail);
     }
     $add(t('Installer removed'), is_file(APP_ROOT . '/install.php') ? 'warn' : 'ok',
         is_file(APP_ROOT . '/install.php') ? t('install.php is still present. It locks itself, but you can delete it.') : t('yes'));

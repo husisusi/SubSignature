@@ -241,9 +241,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // An inactive signature stays in SubSignature, but the API no longer
             // hands it to the agents and Gmail no longer receives it. updated_at
             // changes, so clients asking for "updated_since" see a reactivated one.
+            // A decision by hand clears ldap_auto_off: the scheduled LDAP import
+            // then never switches this signature back on by itself.
             $id = (int)($_POST['id'] ?? 0);
             $newActive = ((string)($_POST['active'] ?? '') === '1') ? 1 : 0;
-            $st = $db->prepare("UPDATE user_signatures SET is_active = :a, updated_at = datetime('now')
+            $st = $db->prepare("UPDATE user_signatures SET is_active = :a, ldap_auto_off = 0, updated_at = datetime('now')
                                 WHERE id = :id AND COALESCE(is_active, 1) <> :a" . $scopeSql);
             $st->bindValue(':a', $newActive, SQLITE3_INTEGER);
             $st->bindValue(':id', $id, SQLITE3_INTEGER);
@@ -262,7 +264,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $finish('error', t('No signatures selected.'));
             }
             $newActive = ((string)($_POST['active'] ?? '') === '1') ? 1 : 0;
-            $count = $forEachId("UPDATE user_signatures SET is_active = :a, updated_at = datetime('now')
+            $count = $forEachId("UPDATE user_signatures SET is_active = :a, ldap_auto_off = 0, updated_at = datetime('now')
                                  WHERE id = :id AND COALESCE(is_active, 1) <> :a", $ids, [':a' => $newActive]);
             logSecurityEventToDB($db, $newActive ? 'SIGNATURES_ACTIVATED' : 'SIGNATURES_DEACTIVATED', $current_user_id, $count . ' signatures');
             $finish('success', $newActive

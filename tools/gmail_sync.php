@@ -8,7 +8,8 @@
  *   php tools/gmail_sync.php --apply --address=user@example.com
  *   php tools/gmail_sync.php --apply --limit=200   at most 200 mailboxes in this run
  *
- * Runs as the web server user (it reads the same database and key):
+ * Runs as the web server user (it reads the same database and key); since 2.1
+ * it refuses to run as root or as any user that does not own the database:
  *   sudo -u www-data php /var/www/subsignature/tools/gmail_sync.php --apply
  * Exit code: 0 = no errors, 1 = some mailboxes failed, 2 = not possible (switched off, ...).
  */
@@ -16,6 +17,10 @@
 if (PHP_SAPI !== 'cli') {
     exit("CLI only.\n");
 }
+
+// Refuse root and foreign users before the application is loaded (it may create files).
+require __DIR__ . '/cli_guard.php';
+subsigCliGuard();
 
 require __DIR__ . '/../public_html/includes/bootstrap.php';
 require __DIR__ . '/../public_html/includes/GmailService.php';

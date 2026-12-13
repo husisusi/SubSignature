@@ -4,6 +4,7 @@ limit, other sessions end, this one stays) and About (technical details for
 administrators only). Names stay text, every form needs CSRF and answers with a
 redirect, the password helpers work with the keyboard."""
 import os
+import re
 import subprocess
 import sys
 
@@ -171,7 +172,8 @@ with sync_playwright() as p:
     # ---------------------------------------------------------------- about
     pg.goto(BASE + '/about.php')
     about = pg.inner_text('main')
-    check('version shown', 'Version 2.0.' in about)
+    version = re.search(r"define\('APP_VERSION', '([^']+)'\)", open(os.path.join(APP, 'includes', 'bootstrap.php')).read()).group(1)
+    check('version shown', 'Version ' + version in about, version)
     check('user: no server details', 'PHP Version' not in about and 'Server API' not in about)
     check('release date not out of date', 'Nov 2026' not in about)
     link = pg.locator('main a[href^="https://github.com/"]')

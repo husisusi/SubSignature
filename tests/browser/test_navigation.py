@@ -170,7 +170,7 @@ with sync_playwright() as p:
     check('finder: results hidden while empty', not pg.is_visible('#settingsResults'))
     pg.fill('#settingsSearch', 'ldap')
     hits = pg.eval_on_selector_all('#settingsResults li:not([hidden]) a', 'els => els.map(e => e.getAttribute("href"))')
-    check('finder: ldap hits', hits == ['admin_ldap.php#ldap-connection', 'admin_ldap.php#ldap-mapping', 'admin_ldap.php#ldap-options'], hits)
+    check('finder: ldap hits', hits == ['#cfg-ldap-schedule', 'admin_ldap.php#ldap-connection', 'admin_ldap.php#ldap-mapping', 'admin_ldap.php#ldap-options'], hits)
     pg.fill('#settingsSearch', 'required')
     hits = pg.eval_on_selector_all('#settingsResults li:not([hidden]) a', 'els => els.map(e => e.getAttribute("href"))')
     check('finder: required fields', hits == ['#cfg-company'], hits)

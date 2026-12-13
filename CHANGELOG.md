@@ -1,5 +1,37 @@
 # Changelog
 
+## 2.1.0
+
+New feature: the **scheduled LDAP import**. The directory is imported automatically by a cron job,
+with the connection and attribute mapping of the LDAP Import page. The database is upgraded
+automatically (schema 11, one new column); replace the files - **including the `tools/` folder** -
+and keep `private_data/`. The API and all agents (desktop, HCL Notes/Domino) are unchanged.
+
+### Added
+- **Scheduled LDAP import** under *System -> Settings* (administrators): switch on / off, interval (every hour, every 6 / 12 hours, daily, weekly), target user or *Automatically by email address*, template for new signatures.
+- Option **Import new directory entries automatically**: on = new people get a signature; off = only signatures that were already imported are updated.
+- Entries **without an email address are ignored** (counted in the result, never imported).
+- Option **Deactivate signatures of entries that left the directory** (off by default): such signatures are switched off - never deleted - and switched on again when the entry comes back. Signatures switched off by hand stay off.
+- **Safety brake** (off / 10 / 20 / 30 / 50 %, default 20 %): if one run would update or deactivate more than this share of the existing directory signatures - for example after a wrong filter - nothing is written and the run is reported as blocked. *Run anyway* (or `--ignore-brake`) overrides it once.
+- **Status of the last run** on the Settings page (time, cron / command line / by hand, numbers), *Preview (writes nothing)* and *Run now* buttons, and a new row in the **system status** that warns when a run failed, was blocked or did not happen for a long time (cron job missing).
+- Command line script **`tools/ldap_sync.php`** for cron: runs only when switched on and due; `--now`, `--dry-run`, `--ignore-brake`, `--quiet` (prints only when something went wrong); exit codes for monitoring.
+- The LDAP page shows whether the scheduled import is on (administrators get a link to its settings); the settings search finds it.
+- Translations: 58 new texts in all 18 languages.
+
+### Changed
+- Activating or deactivating a signature by hand in *All Signatures* is remembered as a decision by hand: the scheduled import never switches such a signature back on.
+- Deleting the LDAP configuration also switches the scheduled import off.
+- Internal: the LDAP importer writes through `writeEvaluated()`, so the interactive import and the scheduled one share exactly the same code (behaviour of the interactive import unchanged).
+
+### Security
+- Only administrators can switch the schedule on or start it by hand; technicians keep the interactive import.
+- **Administrator approval of the LDAP settings:** technicians may edit the LDAP settings, but the schedule only follows settings an administrator approved (a fingerprint of server, bind account, base DN, filter and attribute mapping - not the password). A later change by a technician **pauses** the schedule (`LDAP_SCHEDULE_PAUSED`): no run writes anything until an administrator checks the settings and saves the schedule again. The Settings page and the system status show the pause; previews (which write nothing) still work.
+- *Run anyway* (overriding the safety brake) is accepted by the server only after a run that the brake actually stopped.
+- The command line tools (`tools/ldap_sync.php` and `tools/gmail_sync.php`) **refuse to run as root** or as a user that does not own the database - files created as root would lock the web server out. Setup errors now end the tools with exit code 2 instead of 0, so cron and monitoring notice them.
+- A run changes only signatures that came from the directory, never manual or CSV signatures and never user accounts. One database transaction per run, one run at a time (file lock); an empty or cut-off directory result never deactivates anything.
+- Every run is written to the audit log (`LDAP_SCHEDULE_RUN`, `LDAP_SCHEDULE_BLOCKED`, `LDAP_SCHEDULE_FAILED`, settings: `LDAP_SCHEDULE_SAVED`), including whether the safety brake was overridden.
+- New tests: unit tests `LdapScheduleTest.php` (9 tests, stand-in directory: also the approval fingerprint and the system-user check), browser suite `test_page_ldap_schedule.py` (also a technician changing the settings, and the command line script). Both work without an LDAP server.
+
 ## 2.0.7
 
 Cleanup round after the section rebuild: the **login page** and the **installer** are rebuilt as well,
