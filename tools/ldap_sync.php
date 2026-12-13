@@ -69,6 +69,11 @@ $summary = sprintf('%d entries read: %d new, %d updated, %d unchanged, %d deacti
 switch ($result['status']) {
     case LdapSchedule::STATUS_DRY_RUN:
         fwrite(STDOUT, "Dry run (nothing written): $summary\n");
+        if ($result['code'] === 'brake') {
+            $b = $result['brake'];
+            fwrite(STDOUT, sprintf("A real run would be blocked by the safety brake: %d of %d directory signatures would change (limit %d %%).\n",
+                $b['changes'], $b['base'], $b['limit']));
+        }
         exit(0);
 
     case LdapSchedule::STATUS_OK:

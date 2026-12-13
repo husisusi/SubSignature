@@ -10,11 +10,14 @@
 HCL Notes and Gmail (Google Workspace) - with a desktop client for Windows and Linux, a server
 agent for HCL Domino and a Gmail connector.**
 
-> **Version 2.0:** lines that disappear when a field is empty, optional fields *Mobile* and a
-> free field, active / inactive signatures, a new navigation with settings search, a Gmail /
-> Google Workspace connector (beta), *Copy signature* for Microsoft 365, and a browser policy
-> that never loads anything from other sites. See [CHANGELOG.md](CHANGELOG.md) - coming from
-> 1.9, read [Upgrading](#upgrading-from-1x).
+> **Version 2.1:** [scheduled LDAP import](#scheduled-ldap-import-21) (cron) - new people get a
+> signature automatically, entries without an email address are ignored, people who left can be
+> deactivated, with a safety brake and administrator approval of the LDAP settings. Since 2.0:
+> lines that disappear when a field is empty, optional fields *Mobile* and a free field,
+> active / inactive signatures, a new navigation with settings search, a Gmail / Google Workspace
+> connector (beta), *Copy signature* for Microsoft 365, and a browser policy that never loads
+> anything from other sites. See [CHANGELOG.md](CHANGELOG.md) - coming from 1.9, read
+> [Upgrading](#upgrading-from-1x).
 
 ![PHP](https://img.shields.io/badge/PHP-8.0%2B%20%7C%208.5-777BB4?style=flat-square&logo=php&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?style=flat-square&logo=sqlite&logoColor=white)

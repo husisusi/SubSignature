@@ -102,7 +102,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'ldap_
         $run = LdapSchedule::execute($db, 'web', ['dry_run' => $mode === 'dry', 'ignore_brake' => $mode === 'force'], $admin_id);
         $text = LdapSchedule::describe($run);
         if ($run['status'] === LdapSchedule::STATUS_DRY_RUN) {
-            setFlash('success', t('Preview - nothing was written:') . ' ' . $text);
+            // A preview that the safety brake would stop is shown as a warning.
+            setFlash($run['code'] === 'brake' ? 'error' : 'success', t('Preview - nothing was written:') . ' ' . $text);
         } elseif ($run['status'] === LdapSchedule::STATUS_OK) {
             setFlash('success', t('LDAP import finished.') . ' ' . $text);
         } else {

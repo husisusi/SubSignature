@@ -30,7 +30,7 @@ and keep `private_data/`. The API and all agents (desktop, HCL Notes/Domino) are
 - The command line tools (`tools/ldap_sync.php` and `tools/gmail_sync.php`) **refuse to run as root** or as a user that does not own the database - files created as root would lock the web server out. Setup errors now end the tools with exit code 2 instead of 0, so cron and monitoring notice them.
 - A run changes only signatures that came from the directory, never manual or CSV signatures and never user accounts. One database transaction per run, one run at a time (file lock); an empty or cut-off directory result never deactivates anything.
 - Every run is written to the audit log (`LDAP_SCHEDULE_RUN`, `LDAP_SCHEDULE_BLOCKED`, `LDAP_SCHEDULE_FAILED`, settings: `LDAP_SCHEDULE_SAVED`), including whether the safety brake was overridden.
-- New tests: unit tests `LdapScheduleTest.php` (9 tests, stand-in directory: also the approval fingerprint and the system-user check), browser suite `test_page_ldap_schedule.py` (also a technician changing the settings, and the command line script). Both work without an LDAP server.
+- New tests: unit tests `LdapScheduleTest.php` (10 tests, stand-in directory: also the approval fingerprint, the system-user check and that previews are never recorded), browser suite `test_page_ldap_schedule.py` (also a technician changing the settings, and the command line script). Both work without an LDAP server.
 
 ## 2.0.7
 

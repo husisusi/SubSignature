@@ -375,11 +375,11 @@ final class LdapSchedule
                 $result['counts']['deactivated'] = count($toDeactivate);
                 $result['counts']['reactivated'] = count($toReactivate);
                 if ($braked && !$ignoreBrake) {
-                    $result['status'] = self::STATUS_BLOCKED;
+                    // A preview reports that the brake WOULD stop the run, but stays
+                    // a preview: never recorded, never unlocks "Run anyway".
                     $result['code'] = 'brake';
-                } else {
-                    $result['status'] = self::STATUS_DRY_RUN;
                 }
+                $result['status'] = $dryRun ? self::STATUS_DRY_RUN : self::STATUS_BLOCKED;
                 $result['duration'] = round(microtime(true) - $t0, 2);
                 return $result;
             }
@@ -430,10 +430,14 @@ final class LdapSchedule
      * Complete run as used by the CLI and the Settings page: checks, lock,
      * directory connection, run, status and security log.
      *
+     * A dry run (preview) is never recorded and never written to the security
+     * log - whatever its outcome, also a connection error.
+     *
      * @param string $trigger "cron", "cli" or "web"
      * @param int|null $userId administrator who started it (web), null for the CLI
+     * @param LdapClientInterface|null $client directory client; null = the real LDAP server (tests pass a stand-in)
      */
-    public static function execute($db, string $trigger, array $opts = [], ?int $userId = null): array
+    public static function execute($db, string $trigger, array $opts = [], ?int $userId = null, ?LdapClientInterface $client = null): array
     {
         $result = self::emptyResult(time());
         $t0 = microtime(true);
@@ -449,7 +453,7 @@ final class LdapSchedule
             $stop = 'not_configured';
         } elseif (!$dryRun && !self::configApproved($db, $ldapCfg)) {
             $stop = 'config_changed';
-        } elseif (!function_exists('ldap_connect')) {
+        } elseif ($client === null && !function_exists('ldap_connect')) {
             $stop = 'no_extension';
         }
         if ($stop !== '') {
@@ -466,17 +470,19 @@ final class LdapSchedule
         }
         try {
             try {
-                $result = self::run($db, new LdapService($ldapCfg), $ldapCfg, $cfg, $opts);
+                $result = self::run($db, $client ?? new LdapService($ldapCfg), $ldapCfg, $cfg, $opts);
             } catch (Exception $e) {
                 error_log('Scheduled LDAP import failed: ' . $e->getMessage());
                 $result = self::fail($result, $t0, 'exception', $e->getMessage());
             }
-            self::record($db, $result, $trigger);
+            if (!$dryRun) {
+                self::record($db, $result, $trigger);
+            }
         } finally {
             self::releaseLock($lock);
         }
 
-        if ($result['status'] !== self::STATUS_DRY_RUN) {
+        if (!$dryRun) {
             $event = [
                 self::STATUS_OK      => 'LDAP_SCHEDULE_RUN',
                 self::STATUS_BLOCKED => 'LDAP_SCHEDULE_BLOCKED',

@@ -200,6 +200,11 @@ function test_ldap_schedule_safety_brake_and_dry_run(): void
     assertSame(12, schedCount("source = 'ldap' AND is_active = 1"), 'blocked: nothing written');
     assertTrue(strpos(LdapSchedule::describe($r), '10') !== false);
 
+    // A preview that the brake would stop stays a preview (never "blocked").
+    $r = LdapSchedule::run($db, $wrong, $ldapCfg, $cfg, ['dry_run' => true]);
+    assertSame('dry_run', $r['status']);
+    assertSame('brake', $r['code']);
+
     // Dry run: same numbers, nothing written.
     $r = LdapSchedule::run($db, $wrong, $ldapCfg, $cfg, ['dry_run' => true, 'ignore_brake' => true]);
     assertSame('dry_run', $r['status']);
@@ -323,4 +328,55 @@ function test_cli_guard_user(): void
     assertContains('owner of the database', subsigCliUserProblem(1000, 33));
     assertSame('', subsigCliUserProblem(33, 33), 'web server user = owner');
     assertSame('', subsigCliUserProblem(33, null), 'no database yet');
+}
+
+/** A directory that cannot be reached (connection error). */
+final class UnreachableDirectory implements LdapClientInterface
+{
+    public function search(string $baseDn, string $filter, array $attributes, int $limit = 0): array
+    {
+        throw new RuntimeException('Cannot contact LDAP server');
+    }
+}
+
+function test_ldap_schedule_execute_records_real_runs_only(): void
+{
+    global $db;
+    [, $anna] = ldapTestSetup();
+    setSetting($db, 'ldap_host', 'dc1.example.com');
+    setSetting($db, 'ldap_base_dn', 'dc=example,dc=com');
+    LdapSchedule::save($db, schedTestConfig((string)$anna), LdapConfig::load($db));
+    $db->exec("DELETE FROM system_settings WHERE setting_key IN ('ldap_sched_last_run', 'ldap_sched_last_result')");
+    $events = function () use ($db): int {
+        return (int)$db->querySingle("SELECT COUNT(*) FROM security_events WHERE event_type LIKE 'LDAP_SCHEDULE_%'");
+    };
+    $before = $events();
+
+    // Preview against an unreachable server: reported, but never recorded or logged
+    // (it would replace the status of the last real run). Found by the CI run.
+    $r = LdapSchedule::execute($db, 'web', ['dry_run' => true], null, new UnreachableDirectory());
+    assertSame('error', $r['status']);
+    assertSame('exception', $r['code']);
+    assertSame(0, LdapSchedule::lastRun($db)['started'], 'preview not recorded');
+    assertSame($before, $events(), 'preview not logged');
+
+    // A preview that works is not recorded either.
+    $r = LdapSchedule::execute($db, 'web', ['dry_run' => true], null, new FakeDirectory([ldapEntry('e1', 'e1@example.com', 'E')]));
+    assertSame('dry_run', $r['status']);
+    assertSame(0, LdapSchedule::lastRun($db)['started']);
+    assertSame(null, schedSig('e1'));
+
+    // A real run with the same error is recorded and logged.
+    $r = LdapSchedule::execute($db, 'cron', [], null, new UnreachableDirectory());
+    assertSame('exception', LdapSchedule::lastRun($db)['code']);
+    assertSame('cron', LdapSchedule::lastRun($db)['trigger']);
+    assertSame($before + 1, $events());
+
+    // A real run that works: recorded, signature written.
+    $r = LdapSchedule::execute($db, 'cron', [], null, new FakeDirectory([ldapEntry('e1', 'e1@example.com', 'E')]));
+    assertSame('ok', LdapSchedule::lastRun($db)['status']);
+    assertSame(1, (int)schedSig('e1')['is_active']);
+
+    LdapSchedule::disable($db);
+    $db->exec("DELETE FROM system_settings WHERE setting_key IN ('ldap_host', 'ldap_base_dn')");
 }
