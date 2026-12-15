@@ -232,10 +232,15 @@ with sync_playwright() as p:
         'csrf_token': token, 'action': 'preview', 'user_id': str(admin), 'template': 'signature_default.html',
         'csv_file': {'name': 'good.csv', 'mimeType': 'text/csv', 'buffer': GOOD.encode()}})
     check('user: import for someone else refused', 'You can only import for yourself' in resp.text())
-    own = csv_file('own.csv', 'name,role,email,phone\nEd Example,Dev,ed@example.com,+49 30 3333333\n')
+    # Own-address rule (2.1.1): a user can only import rows with the own address.
+    foreign = csv_file('foreign.csv', 'name,role,email,phone\nEd Example,Dev,ed@example.com,+49 30 3333333\n')
+    upload(pg, foreign)
+    check('user: another address is a row error', 'own account' in pg.inner_text('.preview-table')
+          and pg.locator('button:has-text("Confirm & Import")').count() == 0)
+    own = csv_file('own.csv', 'name,role,email,phone\nEd Example,Dev,CSV.Target@example.com,+49 30 3333333\n')
     upload(pg, own)
     confirm_import(pg)
-    check('user: imports for themselves', sig_count("email='ed@example.com' AND user_id=?", other) == 1)
+    check('user: imports for themselves', sig_count("email='CSV.Target@example.com' AND user_id=?", other) == 1)
 
     # clear button (asks first)
     upload(pg, own)

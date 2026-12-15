@@ -30,6 +30,13 @@ function test_account_profile_rules(): void
     assertSame('', accountUpdateProfile($db, $id, 'Ann One', ''), 'the address may be empty');
     assertSame('Invalid email address!', accountUpdateProfile($db, $id, 'Ann', 'not-an-address'));
     assertSame('This email address is already used by another account.', accountUpdateProfile($db, $id, 'Ann', 'ACC.TWO@example.com'));
+
+    // Own-address rule: the address must stay (case only does not count as a change).
+    accountUpdateProfile($db, $id, 'Ann', 'ann@example.com');
+    assertContains('managed by an administrator', accountUpdateProfile($db, $id, 'Ann', 'boss@example.com', false));
+    assertSame('ann@example.com', accountEmail($db, $id));
+    assertSame('', accountUpdateProfile($db, $id, 'Ann Renamed', 'ANN@example.com', false), 'name may change, address kept');
+    assertSame('ann@example.com', accountEmail($db, $id), 'stored address unchanged');
     assertSame(null, accountLoad($db, 999999));
 }
 

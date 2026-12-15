@@ -1,4 +1,4 @@
-# SubSignature - Security Review (release 1.5.0, updated up to 2.1.0)
+# SubSignature - Security Review (release 1.5.0, updated up to 2.1.1)
 
 The findings and role analysis below cover the code base as of 1.5.0. The 1.6.0 additions
 (single-signature editing, the sync-status badge and its `POST /api/v1/status` endpoint,
@@ -454,6 +454,39 @@ every page runs under `CSP_STRICT_SCRIPTS` (all PHP pages that output HTML).
   server user, prints only counts (never directory data) and has distinct exit codes for cron.
 * **Status page:** the stored error detail of a run is shown as text (escaped, cut to 300
   characters); POST + CSRF + redirect for save and run.
+
+## 2.1.1: email address rules, review of the scheduled LDAP import
+
+`includes/signature_addresses.php`; covered by `SignatureAddressesTest.php` and
+`test_page_addresses.py`.
+
+* **Finding (since 2.0), fixed - signature on another person's mailbox:** a user could save a
+  signature with any address. The Gmail connector and the Domino agent install the newest active
+  signature per address, so a user could place content and links in a manager's signature. Fix:
+  own-address rule (setting, on by default) checked on the server in every path a user can write
+  an address or make a signature active: generator save, edit (`update_one`), `set_active`,
+  `bulk_active` (foreign ones are skipped and reported), own CSV import (preview and again in the
+  import transaction). Staff are trusted with any address.
+* **Bypass closed - account address:** with the rule on, a user cannot change the own account
+  address (server-side in `accountUpdateProfile()`, the field is read-only). Otherwise a user could
+  claim an unused address (e.g. of a manager without an account) and then use it - also as target
+  of the LDAP import *Automatically by email address*.
+* **Duplicate rule cannot be abused across accounts by users:** it only runs after the address
+  check, so a user can only deactivate signatures that use the user's own address.
+* **Legacy data:** not changed automatically. Filters and status rows (administrators) list
+  active signatures of users with a foreign address and duplicate addresses. The *Duplicate
+  addresses* filter shows users only duplicates among their own signatures (no information about
+  other accounts); *Another person's address* is staff-only.
+* **Integrity:** insert/update/activation and the rule run in one transaction; deactivated
+  signatures are never deleted and get `ldap_auto_off = 0` (the LDAP schedule never switches them
+  on again). Comparison is ASCII case-insensitive, identical in PHP (`addressKey`) and SQL
+  (`COLLATE NOCASE`, index since schema 12).
+* **Scheduled import review:** brake now counts creations and duplicate deactivations (a wrong
+  filter with a fixed target could create thousands of signatures unbraked); ID-only updates of
+  legacy rows no longer trip the brake; a returning entry is not reactivated when its address is
+  taken; `NULL` in `is_active` is treated as active; server error texts are stripped of C0/C1
+  control and bidi characters before they are stored, logged or printed (terminal escape
+  injection via a hostile directory server, e.g. a preview against unapproved settings).
 
 ## Residual risks and recommendations
 

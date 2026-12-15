@@ -217,7 +217,7 @@ class LdapImporter
             $fixedUser = $this->activeUser((int)$target);
         }
 
-        $find = $this->db->prepare("SELECT id, name, role, email, phone, mobile, custom, template, ldap_key FROM user_signatures
+        $find = $this->db->prepare("SELECT id, name, role, email, phone, mobile, custom, template, ldap_key, COALESCE(is_active, 1) AS active FROM user_signatures
             WHERE user_id = ? AND source = 'ldap' AND (ldap_key = ? OR (ldap_key IS NULL AND LOWER(email) = LOWER(?)))
             ORDER BY (ldap_key = ?) DESC LIMIT 1");
 
@@ -248,20 +248,40 @@ class LdapImporter
                     $find->bindValue(4, $row['key'], SQLITE3_TEXT);
                     $existing = $find->execute()->fetchArray(SQLITE3_ASSOC) ?: null;
 
+                    $row['dup'] = 0;
+                    $row['note'] = '';
+                    $row['key_only'] = false;
                     if (!$existing) {
                         $row['action'] = self::ACTION_CREATE;
                         $row['sig_id'] = 0;
+                        $row['sig_active'] = true;
+                        $row['email_changed'] = true;
                     } else {
                         $row['sig_id'] = (int)$existing['id'];
-                        $changed = (string)$existing['name'] !== $row['name']
+                        $row['sig_active'] = (int)$existing['active'] !== 0;
+                        $row['email_changed'] = !sameAddress((string)$existing['email'], $row['email']);
+                        $changedFields = (string)$existing['name'] !== $row['name']
                             || (string)$existing['role'] !== $row['role']
                             || (string)$existing['email'] !== $row['email']
                             || (string)$existing['phone'] !== $row['phone']
                             || (($row['mobile'] ?? null) !== null && (string)($existing['mobile'] ?? '') !== $row['mobile'])
                             || (($row['custom'] ?? null) !== null && (string)($existing['custom'] ?? '') !== $row['custom'])
-                            || (string)($existing['ldap_key'] ?? '') !== $row['key']
                             || ($applyTemplate && (string)$existing['template'] !== $effectiveTemplate);
-                        $row['action'] = $changed ? self::ACTION_UPDATE : self::ACTION_UNCHANGED;
+                        $keyChanged = (string)($existing['ldap_key'] ?? '') !== $row['key'];
+                        $row['action'] = ($changedFields || $keyChanged) ? self::ACTION_UPDATE : self::ACTION_UNCHANGED;
+                        // Only the directory ID is added to a signature imported before
+                        // IDs existed: not a real change (the safety brake ignores it).
+                        $row['key_only'] = !$changedFields && $keyChanged && (string)($existing['ldap_key'] ?? '') === '';
+                    }
+                    // Duplicate rule (2.1.1): an active signature that gets this address
+                    // (new, or an active one with a new address) replaces the others.
+                    if ($row['sig_active'] && $row['email_changed'] && $row['action'] !== self::ACTION_UNCHANGED) {
+                        $row['dup'] = count(activeSignaturesWithAddress($this->db, $row['email'], $row['sig_id'] ? [$row['sig_id']] : []));
+                        if ($row['dup'] > 0) {
+                            $row['note'] = addressDuplicatePolicy($this->db) === ADDRESS_POLICY_DEACTIVATE
+                                ? t('Address already used by active signatures: {count}. They will be deactivated.', ['count' => $row['dup']])
+                                : t('Address already used by active signatures: {count}.', ['count' => $row['dup']]);
+                        }
                     }
                 }
             }
@@ -336,14 +356,16 @@ class LdapImporter
      *
      * @param array $evaluatedRows rows from evaluate() made inside the caller's transaction
      * @param int[] $selected      row indices (idx) to write
-     * @return array counts: created, updated, unchanged, skipped, tagged
+     * @return array counts: created, updated, unchanged, skipped, tagged, replaced (older signatures with
+     *               the same address deactivated, 2.1.1) and 'rule' (applyAddressRule() total incl. IDs)
      */
     public function writeEvaluated(array $evaluatedRows, string $template, bool $applyTemplate, array $selected, int $tagId = 0): array
     {
         $db = $this->db;
         $effectiveTemplate = $template !== '' ? resolveTemplateName($template) : getDefaultTemplateName();
         $chosen = array_fill_keys(array_map('intval', $selected), true);
-        $result = ['created' => 0, 'updated' => 0, 'unchanged' => 0, 'skipped' => 0, 'tagged' => 0];
+        $result = ['created' => 0, 'updated' => 0, 'unchanged' => 0, 'skipped' => 0, 'tagged' => 0, 'replaced' => 0,
+                   'rule' => ['others' => 0, 'deactivated' => 0, 'ids' => []]];
 
         foreach ($evaluatedRows as $row) {
             if (!isset($chosen[$row['idx']])) {
@@ -363,8 +385,10 @@ class LdapImporter
                     $in->bindValue(8, (string)($row['mobile'] ?? ''), SQLITE3_TEXT);
                     $in->bindValue(9, (string)($row['custom'] ?? ''), SQLITE3_TEXT);
                     $in->execute();
+                    $newId = (int)$db->lastInsertRowID();
                     $result['created']++;
-                    $this->tagRow((int)$db->lastInsertRowID(), $tagId, $result);
+                    $result['rule'] = addressRuleAdd($result['rule'], applyAddressRule($db, $row['email'], $newId));
+                    $this->tagRow($newId, $tagId, $result);
                     break;
 
                 case self::ACTION_UPDATE:
@@ -395,6 +419,9 @@ class LdapImporter
                     $up->bindValue($n++, $row['user_id'], SQLITE3_INTEGER);
                     $up->execute();
                     $result['updated']++;
+                    if (!empty($row['sig_active']) && !empty($row['email_changed'])) {
+                        $result['rule'] = addressRuleAdd($result['rule'], applyAddressRule($db, $row['email'], (int)$row['sig_id']));
+                    }
                     $this->tagRow((int)$row['sig_id'], $tagId, $result);
                     break;
 
@@ -407,6 +434,7 @@ class LdapImporter
                     $result['skipped']++;
             }
         }
+        $result['replaced'] = $result['rule']['deactivated'];
         return $result;
     }
 }

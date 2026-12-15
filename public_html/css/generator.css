@@ -102,3 +102,6 @@
 
 /* Off-screen helper field for copying text in older browsers */
 .copy-helper { position: fixed; top: 0; left: -9999px; }
+
+/* Own-address rule (2.1.1): the address of the account, not editable. */
+.form-group input[readonly] { background: var(--bg-subtle); color: var(--text-muted); cursor: default; }

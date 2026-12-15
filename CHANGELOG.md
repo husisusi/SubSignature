@@ -1,5 +1,38 @@
 # Changelog
 
+## 2.1.1
+
+Security release with **email address rules**, plus a review of the scheduled LDAP import. The
+database is upgraded automatically (schema 12, one index); replace the files and keep
+`private_data/`. The API is unchanged; desktop agent and HCL Domino agent (0.5.3 / 0.6.0) keep
+working.
+
+**Behaviour change (on by default):** users (role *User*) can only use the email address of their
+own account in signatures and can no longer change their account address themselves. Administrators
+can switch this off under *System -> Settings -> Company -> Email addresses in signatures*.
+
+### Security
+- **Fixed: a user could put a signature on another person's mailbox.** Since 2.0 a user could create a signature with any address (e.g. a manager's). The Gmail connector and the HCL Domino agent install the newest active signature per address, so that signature - with its links - ended up in the other person's mailbox. Now users may only use the address of their own account: in the generator (read-only field), when editing, when switching a signature on (also in bulk) and in their own CSV import. Technicians and administrators may use any address. While the rule is on, users cannot change their account address in *My Profile* - otherwise they could take over another address that way (also for the LDAP target *Automatically by email address*).
+- Existing data is not changed: the new filters *Another person's address* and *Duplicate addresses* in All Signatures and two new rows in the system status show what to check.
+- Scheduled LDAP import: error texts from the directory server are cleaned of control characters (terminal escape sequences) before they are stored, logged or printed by `tools/ldap_sync.php`.
+- New audit events: `SIGNATURE_DUPLICATES_DEACTIVATED`, `ADDRESS_RULES_CHANGED`.
+
+### Added
+- **Duplicate email addresses:** when a signature becomes active with an address that other active signatures already use - created in the generator, imported by CSV, LDAP or the scheduled LDAP import, edited to a new address or switched on - SubSignature warns and **deactivates the older ones** (never deletes them). Only the newest stays active, which is exactly what the agents and the Gmail connector expect. Setting: *Deactivate older signatures* (default) or *Only warn* (for people who keep several signatures per address on purpose).
+- CSV and LDAP import **previews** show rows whose address is already in use (and addresses that appear twice in a CSV file - the last row stays active); results and messages say how many older signatures were deactivated.
+- All Signatures: status filters **Duplicate addresses** and (administrators, technicians) **Another person's address**, with counts.
+- System status: rows *Duplicate email addresses* and *Signatures with another person's address*.
+- Translations: 29 new texts in all 18 languages.
+
+### Fixed (scheduled LDAP import review)
+- The safety brake ignored **new** signatures: a wrong filter that matched many extra entries (e.g. contacts) with a fixed target user could create thousands of signatures. New signatures and duplicate deactivations now count too.
+- The first run after an upgrade from very old imports (signatures without a directory ID) could be blocked by the brake because adding the ID counted as a change. It no longer counts.
+- A returning entry whose address is meanwhile used by another active signature is no longer switched on again (it would have created a duplicate); the run reports it.
+- Signatures with an empty `is_active` value (old databases) are treated as active everywhere in the scheduled run, like in the rest of the application.
+
+### Changed
+- Activating or editing a signature in All Signatures, saving in the generator and the CSV import write the signature and the duplicate rule in one transaction.
+
 ## 2.1.0
 
 New feature: the **scheduled LDAP import**. The directory is imported automatically by a cron job,

@@ -306,6 +306,16 @@ with sync_playwright() as p:
     check('user: no send button', pg.locator('#btnSendSelected').count() == 0)
     check('user: no tag manager', pg.locator('.tag-manager').count() == 0)
     check('user: no user filter', pg.locator('.filter-bar select[name=user_id]').count() == 0)
+    # Own-address rule (2.1.1): a signature with another person's address cannot be saved by a user ...
+    pg.locator('.signature-item').first.locator('button[title="Edit"]').click()
+    pg.fill('#edit_role', 'Own role')
+    with pg.expect_navigation():
+        pg.click('#editModal button[type=submit]')
+    check('user: edit with another address refused', sig_count("role='Own role' AND user_id=?", other) == 0
+          and 'own account' in pg.inner_text('main'))
+    # ... with the own address it can.
+    db("UPDATE user_signatures SET email = 'Other.User@example.com' WHERE user_id = ?", other)
+    go(pg)
     pg.locator('.signature-item').first.locator('button[title="Edit"]').click()
     pg.fill('#edit_role', 'Own role')
     with pg.expect_navigation():

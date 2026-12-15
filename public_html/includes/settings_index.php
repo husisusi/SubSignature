@@ -35,6 +35,7 @@ if (!function_exists('subsigSettingsFinder')) {
             [t('Label of the optional field'),  $here, '#cfg-company', 'fas fa-tag', 'custom {{CUSTOM}}'],
             [t('SMTP Email Server'),            $here, '#cfg-smtp', 'fas fa-envelope', 'smtp mail e-mail'],
             [t('Test Email'),                   $here, '#cfg-smtp', 'fas fa-paper-plane', 'smtp test mail'],
+            [t('Email addresses in signatures'), $here, '#cfg-addresses', 'fas fa-at', 'email address own duplicate deactivate'],
             [t('Scheduled LDAP import'),        $here, '#cfg-ldap-schedule', 'fas fa-clock-rotate-left', 'ldap cron schedule automatic sync active directory'],
             [t('System status'),                $here, '#cfg-status', 'fas fa-heart-pulse', 'status health'],
             [t('Connection'),                   t('LDAP Import'), 'admin_ldap.php#ldap-connection', 'fas fa-network-wired', 'ldap ldaps active directory ad server'],

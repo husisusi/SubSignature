@@ -237,7 +237,7 @@ final class LdapSchedule
         setSetting($db, 'ldap_sched_last_result', (string)json_encode([
             'status'   => $result['status'],
             'code'     => $result['code'],
-            'detail'   => mb_substr((string)$result['detail'], 0, 300, 'UTF-8'),
+            'detail'   => self::cleanDetail((string)$result['detail']),
             'counts'   => $result['counts'],
             'brake'    => $result['brake'],
             'trigger'  => $trigger,
@@ -265,7 +265,7 @@ final class LdapSchedule
             'status' => self::STATUS_OK, 'code' => '', 'detail' => '', 'started' => $started, 'duration' => 0.0,
             'counts' => [
                 'entries' => 0, 'created' => 0, 'updated' => 0, 'unchanged' => 0,
-                'deactivated' => 0, 'reactivated' => 0,
+                'deactivated' => 0, 'reactivated' => 0, 'replaced' => 0, 'not_reactivated' => 0,
                 'new_ignored' => 0, 'no_email' => 0, 'skipped' => 0,
             ],
             'brake' => ['changes' => 0, 'base' => 0, 'limit' => 0],
@@ -315,17 +315,29 @@ final class LdapSchedule
         try {
             // 2. Decide per entry (inside the transaction: the data cannot change meanwhile).
             $ev = $importer->evaluate($rows, $target, $cfg['template'], false);
+            $deactivatesDuplicates = addressDuplicatePolicy($db) === ADDRESS_POLICY_DEACTIVATE;
             $selected = [];
+            $creates = 0;
+            $realUpdates = 0;     // updates that change data (not only the added directory ID)
+            $replaces = 0;        // other signatures the duplicate rule would deactivate
             foreach ($ev['rows'] as $r) {
                 switch ($r['action']) {
                     case LdapImporter::ACTION_CREATE:
                         if ($cfg['create_new']) {
                             $selected[] = $r['idx'];
+                            $creates++;
+                            $replaces += $deactivatesDuplicates ? (int)($r['dup'] ?? 0) : 0;
                         } else {
                             $result['counts']['new_ignored']++;
                         }
                         break;
                     case LdapImporter::ACTION_UPDATE:
+                        $selected[] = $r['idx'];
+                        if (empty($r['key_only'])) {
+                            $realUpdates++;
+                        }
+                        $replaces += $deactivatesDuplicates ? (int)($r['dup'] ?? 0) : 0;
+                        break;
                     case LdapImporter::ACTION_UNCHANGED:
                         $selected[] = $r['idx'];
                         break;
@@ -343,7 +355,8 @@ final class LdapSchedule
             $toDeactivate = [];
             $toReactivate = [];
             $base = 0;
-            $res = $db->query("SELECT id, ldap_key, is_active, ldap_auto_off FROM user_signatures
+            // is_active may be NULL in rows from old versions: NULL counts as active everywhere.
+            $res = $db->query("SELECT id, ldap_key, COALESCE(is_active, 1) AS is_active, ldap_auto_off, email FROM user_signatures
                                WHERE source = 'ldap' AND ldap_key IS NOT NULL AND ldap_key != ''" . $scopeSql);
             while ($s = $res->fetchArray(SQLITE3_ASSOC)) {
                 $active = (int)$s['is_active'] === 1;
@@ -354,7 +367,7 @@ final class LdapSchedule
                 if ($active && !$known && $cfg['deactivate'] && !$fetched['truncated']) {
                     $toDeactivate[] = (int)$s['id'];
                 } elseif (!$active && $known && (int)$s['ldap_auto_off'] === 1) {
-                    $toReactivate[] = (int)$s['id'];
+                    $toReactivate[(int)$s['id']] = (string)$s['email'];
                 }
             }
             if ($cfg['deactivate'] && $fetched['truncated']) {
@@ -362,8 +375,12 @@ final class LdapSchedule
             }
 
             // 4. Safety brake: share of existing directory signatures that would change.
+            //    Counted: new signatures, real updates, deactivations of vanished
+            //    entries and of duplicates (2.1.1 - a wrong filter can also CREATE
+            //    many signatures). Not counted: only adding the directory ID to
+            //    signatures imported before IDs existed.
             $updates = $ev['counts'][LdapImporter::ACTION_UPDATE];
-            $changes = $updates + count($toDeactivate);
+            $changes = $creates + $realUpdates + count($toDeactivate) + $replaces;
             $result['brake'] = ['changes' => $changes, 'base' => $base, 'limit' => $cfg['brake']];
             $braked = $cfg['brake'] > 0 && $base >= self::BRAKE_MIN_BASE && $changes * 100 > $cfg['brake'] * $base;
 
@@ -374,6 +391,7 @@ final class LdapSchedule
                 $result['counts']['unchanged'] = $ev['counts'][LdapImporter::ACTION_UNCHANGED];
                 $result['counts']['deactivated'] = count($toDeactivate);
                 $result['counts']['reactivated'] = count($toReactivate);
+                $result['counts']['replaced'] = $replaces;
                 if ($braked && !$ignoreBrake) {
                     // A preview reports that the brake WOULD stop the run, but stays
                     // a preview: never recorded, never unlocks "Run anyway".
@@ -389,18 +407,27 @@ final class LdapSchedule
             $result['counts']['created'] = $written['created'];
             $result['counts']['updated'] = $written['updated'];
             $result['counts']['unchanged'] = $written['unchanged'];
+            $result['counts']['replaced'] = $written['replaced'];
+            $result['rule_ids'] = $written['rule']['ids'];
 
             $off = $db->prepare("UPDATE user_signatures SET is_active = 0, ldap_auto_off = 1, updated_at = datetime('now')
-                                 WHERE id = ? AND source = 'ldap' AND is_active = 1");
+                                 WHERE id = ? AND source = 'ldap' AND COALESCE(is_active, 1) <> 0");
             foreach ($toDeactivate as $id) {
                 $off->bindValue(1, $id, SQLITE3_INTEGER);
                 $off->execute();
                 $result['counts']['deactivated'] += $db->changes();
                 $off->reset();
             }
+            // A returning entry is switched on again - unless its address is now
+            // used by another active signature (2.1.1): then the newer one stays
+            // and this one waits (ldap_auto_off stays 1).
             $on = $db->prepare("UPDATE user_signatures SET is_active = 1, ldap_auto_off = 0, updated_at = datetime('now')
-                                WHERE id = ? AND source = 'ldap' AND is_active = 0 AND ldap_auto_off = 1");
-            foreach ($toReactivate as $id) {
+                                WHERE id = ? AND source = 'ldap' AND COALESCE(is_active, 1) = 0 AND ldap_auto_off = 1");
+            foreach ($toReactivate as $id => $email) {
+                if (activeSignaturesWithAddress($db, $email, [$id])) {
+                    $result['counts']['not_reactivated']++;
+                    continue;
+                }
                 $on->bindValue(1, $id, SQLITE3_INTEGER);
                 $on->execute();
                 $result['counts']['reactivated'] += $db->changes();
@@ -421,9 +448,23 @@ final class LdapSchedule
     {
         $result['status'] = self::STATUS_ERROR;
         $result['code'] = $code;
-        $result['detail'] = $detail;
+        $result['detail'] = self::cleanDetail($detail);
         $result['duration'] = round(microtime(true) - $t0, 2);
         return $result;
+    }
+
+    /**
+     * An error text from the directory server, safe to store, log and print:
+     * control characters (also terminal escape sequences, C1 codes) become
+     * spaces, invalid UTF-8 is repaired, at most 300 characters. The server
+     * may not be trustworthy (e.g. a preview against changed settings).
+     */
+    public static function cleanDetail(string $detail): string
+    {
+        $detail = preg_replace('/[\x00-\x1F\x7F]+/', ' ', $detail) ?? '';
+        $detail = mb_convert_encoding($detail, 'UTF-8', 'UTF-8');
+        $detail = preg_replace('/[\x{0080}-\x{009F}\x{2028}\x{2029}\x{202A}-\x{202E}\x{2066}-\x{2069}]+/u', ' ', $detail) ?? '';
+        return mb_substr(trim($detail), 0, 300, 'UTF-8');
     }
 
     /**
@@ -492,7 +533,9 @@ final class LdapSchedule
                 . ($result['code'] !== '' ? ' ' . $result['code'] : '')
                 . (!empty($opts['ignore_brake']) ? ' (safety brake overridden)' : '');
             logSecurityEventToDB($db, $event, $userId, $details);
+            logAddressRule($db, $userId, 'scheduled LDAP import', ['ids' => $result['rule_ids'] ?? []]);
         }
+        unset($result['rule_ids']);
         return $result;
     }
 
@@ -562,6 +605,12 @@ final class LdapSchedule
         }
         if ((int)$c['new_ignored'] > 0) {
             $extra[] = t('{count} new entries not imported (automatic import of new entries is off)', ['count' => (int)$c['new_ignored']]);
+        }
+        if ((int)$c['replaced'] > 0) {
+            $extra[] = t('{count} older signatures with the same address deactivated', ['count' => (int)$c['replaced']]);
+        }
+        if ((int)$c['not_reactivated'] > 0) {
+            $extra[] = t('{count} returning entries not reactivated because their address is used by another active signature', ['count' => (int)$c['not_reactivated']]);
         }
         if ((int)$c['skipped'] > 0) {
             $extra[] = t('{count} skipped (no matching active user, duplicate or no ID)', ['count' => (int)$c['skipped']]);

@@ -1151,6 +1151,21 @@ function systemHealthChecks(): array
             : t('off'));
         // Scheduled LDAP import (2.1): warns when a run failed, was blocked by
         // the safety brake or did not happen for a long time (cron job missing).
+        // Email addresses (2.1.1): duplicates and signatures of users with
+        // another person's address (from before the own-address rule).
+        $addr = addressHealthCounts($db);
+        if ($addr['duplicates'] === 0) {
+            $add(t('Duplicate email addresses'), 'ok', t('none'));
+        } else {
+            $add(t('Duplicate email addresses'), addressDuplicatePolicy($db) === ADDRESS_POLICY_WARN ? 'ok' : 'warn',
+                t('{count} addresses are used by more than one active signature (filter "Duplicate addresses" in All Signatures).', ['count' => $addr['duplicates']]));
+        }
+        if ($addr['foreign'] === 0) {
+            $add(t('Signatures with another person\'s address'), 'ok', t('none'));
+        } else {
+            $add(t('Signatures with another person\'s address'), 'warn',
+                t('{count} active signatures of users use an address that is not their own (filter "Another person\'s address" in All Signatures). Please check them.', ['count' => $addr['foreign']]));
+        }
         require_once __DIR__ . '/ldap_schedule.php';
         [$ldapStatus, $ldapDetail] = LdapSchedule::health($db, time());
         $add(t('Scheduled LDAP import'), $ldapStatus, $ldapDetail);

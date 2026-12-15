@@ -4,7 +4,10 @@
  *
  * Request flow:
  *   1. actions (POST + CSRF): save, delete one, delete all - always limited to
- *      the logged-in user by the SQL statement itself; answered with a redirect
+ *      the logged-in user by the SQL statement itself; answered with a redirect.
+ *      Saving follows the email address rules (includes/signature_addresses.php):
+ *      users only their own address (setting), and an address already in use
+ *      deactivates the older signatures (or only warns, setting).
  *   2. form defaults (account data, or the form of a refused save)
  *   3. list of the user's signatures with search and pages
  *   4. page
@@ -32,19 +35,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $template = resolveTemplateName($_POST['template'] ?? '');
             // The page refills the form with these values (also after a refused save).
             $_SESSION['form_data'] = $fields + ['template' => $template];
+            if (!$errors && ($addressError = signatureAddressError($db, $user_id, isStaff(), $fields['email'])) !== '') {
+                $errors[] = $addressError;
+            }
             if ($errors) {
                 setFlash('error', implode(' ', $errors));
                 break;
             }
-            $stmt = $db->prepare('INSERT INTO user_signatures (user_id, name, role, email, phone, mobile, custom, template)
-                                  VALUES (:uid, :name, :role, :email, :phone, :mobile, :custom, :tpl)');
-            $stmt->bindValue(':uid', $user_id, SQLITE3_INTEGER);
-            foreach (['name', 'role', 'email', 'phone', 'mobile', 'custom'] as $field) {
-                $stmt->bindValue(':' . $field, $fields[$field], SQLITE3_TEXT);
+            // Insert and address rule in one transaction: all or nothing.
+            $db->exec('BEGIN IMMEDIATE');
+            try {
+                $stmt = $db->prepare('INSERT INTO user_signatures (user_id, name, role, email, phone, mobile, custom, template)
+                                      VALUES (:uid, :name, :role, :email, :phone, :mobile, :custom, :tpl)');
+                $stmt->bindValue(':uid', $user_id, SQLITE3_INTEGER);
+                foreach (['name', 'role', 'email', 'phone', 'mobile', 'custom'] as $field) {
+                    $stmt->bindValue(':' . $field, $fields[$field], SQLITE3_TEXT);
+                }
+                $stmt->bindValue(':tpl', $template, SQLITE3_TEXT);
+                $stmt->execute();
+                $rule = applyAddressRule($db, $fields['email'], (int)$db->lastInsertRowID());
+                $db->exec('COMMIT');
+            } catch (Exception $e) {
+                $db->exec('ROLLBACK');
+                throw $e;
             }
-            $stmt->bindValue(':tpl', $template, SQLITE3_TEXT);
-            $stmt->execute();
-            setFlash('success', t('Signature saved successfully!'));
+            logAddressRule($db, $user_id, 'generator', $rule);
+            setFlash('success', trim(t('Signature saved successfully!') . ' ' . addressRuleMessage($rule)));
             break;
 
         case 'delete':
@@ -83,6 +99,13 @@ unset($_SESSION['form_data']);
 $refilled = is_array($formData);
 $formData = $refilled ? $formData : [];
 
+// Own-address rule (2.1.1): a user can only use the address of their account,
+// so the field shows that address and cannot be edited.
+$ownAddressOnly = !isStaff() && addressOwnOnly($db);
+$ownAddress = $ownAddressOnly ? accountEmail($db, $user_id) : '';
+if ($ownAddressOnly) {
+    $formData['email'] = $ownAddress;
+}
 $form = [
     'name'   => (string)($formData['name'] ?? ($_SESSION['full_name'] ?? '')),
     'role'   => (string)($formData['role'] ?? ''),
@@ -228,7 +251,12 @@ $optionalHint = ' <span class="optional-hint">(' . et('optional') . ')</span>';
                     <div class="form-group">
                         <label for="inp_email"><?= et('Email Address') ?></label>
                         <input type="email" id="inp_email" name="email" required maxlength="254"
-                               value="<?= e($form['email']) ?>" placeholder="sarah@company.com">
+                               value="<?= e($form['email']) ?>" placeholder="sarah@company.com"<?= $ownAddressOnly ? ' readonly aria-describedby="emailOwnHint"' : '' ?>>
+                        <?php if ($ownAddressOnly): ?>
+                        <span class="form-hint" id="emailOwnHint"><?= $ownAddress !== ''
+                            ? et('Signatures use the email address of your account.')
+                            : et('Your account has no email address, so you can only use signatures that an administrator prepared. Please ask an administrator to add your address.') ?></span>
+                        <?php endif; ?>
                     </div>
 
                     <div class="form-group">

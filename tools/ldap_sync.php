@@ -62,9 +62,11 @@ $result = LdapSchedule::execute($db, isset($opts['now']) || $dryRun ? 'cli' : 'c
 ]);
 
 $c = $result['counts'];
-$summary = sprintf('%d entries read: %d new, %d updated, %d unchanged, %d deactivated, %d reactivated; ignored: %d without email, %d new (auto import off), %d skipped',
+$summary = sprintf('%d entries read: %d new, %d updated, %d unchanged, %d deactivated, %d reactivated; '
+    . '%d older signatures with the same address deactivated, %d returning entries not reactivated (address in use); '
+    . 'ignored: %d without email, %d new (auto import off), %d skipped',
     $c['entries'], $c['created'], $c['updated'], $c['unchanged'], $c['deactivated'], $c['reactivated'],
-    $c['no_email'], $c['new_ignored'], $c['skipped']);
+    $c['replaced'], $c['not_reactivated'], $c['no_email'], $c['new_ignored'], $c['skipped']);
 
 switch ($result['status']) {
     case LdapSchedule::STATUS_DRY_RUN:

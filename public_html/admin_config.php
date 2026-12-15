@@ -169,6 +169,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_config'])) {
     setSetting($db, 'custom_field_label', cleanText($_POST['custom_field_label'] ?? '', 40));
     setSetting($db, 'required_role', configFlag('required_role'));
     setSetting($db, 'required_phone', configFlag('required_phone'));
+    // Email addresses in signatures (2.1.1)
+    $ownBefore = addressOwnOnly($db);
+    $policyBefore = addressDuplicatePolicy($db);
+    setSetting($db, 'signature_own_address_only', configFlag('signature_own_address_only'));
+    $policy = (string)($_POST['signature_duplicate_policy'] ?? '');
+    setSetting($db, 'signature_duplicate_policy', $policy === ADDRESS_POLICY_WARN ? ADDRESS_POLICY_WARN : ADDRESS_POLICY_DEACTIVATE);
+    if ($ownBefore !== addressOwnOnly($db) || $policyBefore !== addressDuplicatePolicy($db)) {
+        logSecurityEventToDB($db, 'ADDRESS_RULES_CHANGED', $admin_id, sprintf('own_address_only=%d duplicates=%s',
+            addressOwnOnly($db) ? 1 : 0, addressDuplicatePolicy($db)));
+    }
 
     // SMTP - like the numbers above, a wrong value keeps the stored one.
     $host = cleanText($_POST['smtp_host'] ?? '', 255);
@@ -409,6 +419,17 @@ function configSwitch(string $name, bool $on, string $label, string $extra = '')
                     <label class="check-line"><input type="checkbox" name="required_phone" value="1"<?= getSetting($db, 'required_phone', '1') !== '0' ? ' checked' : '' ?>> <?= et('Phone number must be filled in') ?></label>
                     <span class="form-hint"><?= et('Name and email are always required. An optional field may stay empty: the templates then leave out its line, including the label (see "Hide when empty" in the Template Editor).') ?></span>
                 </fieldset>
+                <fieldset class="field-block config-fieldset" id="cfg-addresses">
+                    <legend class="form-label"><?= et('Email addresses in signatures') ?></legend>
+                    <label class="check-line"><input type="checkbox" name="signature_own_address_only" value="1"<?= addressOwnOnly($db) ? ' checked' : '' ?>> <?= et('Users may only use the email address of their own account') ?></label>
+                    <span class="form-hint"><?= et('Recommended. Otherwise a user could put a signature on another person\'s mailbox (Gmail connector, Domino agent). Technicians and administrators may use any address, also in their imports. While this is on, users cannot change their own account address.') ?></span>
+                    <label class="form-label form-label--spaced" for="signature_duplicate_policy"><?= et('When an address is already used by an active signature') ?></label>
+                    <select name="signature_duplicate_policy" id="signature_duplicate_policy" class="form-input">
+                        <option value="deactivate"<?= addressDuplicatePolicy($db) === ADDRESS_POLICY_DEACTIVATE ? ' selected' : '' ?>><?= et('Deactivate older signatures') ?></option>
+                        <option value="warn"<?= addressDuplicatePolicy($db) === ADDRESS_POLICY_WARN ? ' selected' : '' ?>><?= et('Only warn') ?></option>
+                    </select>
+                    <span class="form-hint"><?= et('Applies when a signature is created, imported, edited to a new address or switched on - by hand, CSV or LDAP. Older signatures are deactivated, never deleted. Choose "Only warn" if people keep several signatures per address on purpose (for example one per template for the desktop agent).') ?></span>
+                </fieldset>
                 <div>
                     <label class="form-label" for="custom_field_label"><?= et('Label of the optional field') ?> <code>{{CUSTOM}}</code></label>
                     <input type="text" name="custom_field_label" id="custom_field_label" class="form-input" maxlength="40" placeholder="<?= et('Additional information') ?>" value="<?= e(getSetting($db, 'custom_field_label', '')) ?>">
@@ -544,7 +565,7 @@ function configSwitch(string $name, bool $on, string $label, string $extra = '')
                     </select>
                 </div>
             </div>
-            <p class="form-hint form-hint--block"><?= et('Safety brake: if a run would update or deactivate more than this share of the existing directory signatures (for example after a wrong filter), nothing is written and the run is reported as blocked. It applies from 10 directory signatures on.') ?></p>
+            <p class="form-hint form-hint--block"><?= et('Safety brake: if a run would create, update or deactivate more signatures than this share of the existing directory signatures (for example after a wrong filter), nothing is written and the run is reported as blocked. It applies from 10 directory signatures on.') ?></p>
             <div class="config-item">
                 <div>
                     <h4><?= et('Import new directory entries automatically') ?></h4>

@@ -64,6 +64,9 @@
 .row-state--error { color: var(--danger-text); }
 .no-issue { color: var(--text-faint); }
 .error-list { margin: 0; padding-left: 1.2rem; font-size: 0.8rem; color: var(--danger-text); }
+/* Duplicate-address notes of a valid row (2.1.1) */
+.note-list { margin: 0; padding: 0; list-style: none; font-size: 0.8rem; color: var(--warning-text, #92400e); }
+.note-list li + li { margin-top: 0.25rem; }
 .form-actions-centered { display: flex; justify-content: center; gap: 1rem; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
 
 /* Sample file and format guide */
@@ -242,3 +245,6 @@
 /* LDAP page: one line about the scheduled import (settings live on the Settings page). */
 .ldap-schedule-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0 0 1rem; font-size: 0.85rem; color: var(--text-muted); }
 .ldap-schedule-note a { font-weight: 600; color: var(--info-text); }
+
+/* LDAP preview: duplicate-address note of an importable row (2.1.1) */
+.cell-note { color: var(--warning-text); }

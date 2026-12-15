@@ -21,7 +21,7 @@ define('SUBSIG_BOOTSTRAPPED', true);
 // ---------------------------------------------------------------------
 // 1. CONSTANTS & PATHS
 // ---------------------------------------------------------------------
-define('APP_VERSION', '2.1.0');
+define('APP_VERSION', '2.1.1');
 define('APP_RELEASE_DATE', '2026-12');  // shown on the About page; update with every release
 define('APP_ROOT', dirname(__DIR__));                      // public_html/
 define('TEMPLATES_DIR', APP_ROOT . '/templates');
@@ -37,7 +37,7 @@ define('TMP_DIR', BASE_DIR . '/tmp');
 define('SECRET_KEY_FILE', BASE_DIR . '/secret.key');
 
 // Current database schema version (see runMigrations()).
-define('SCHEMA_VERSION', 11);
+define('SCHEMA_VERSION', 12);
 
 // ---------------------------------------------------------------------
 // 2. DIRECTORY CHECKS
@@ -85,6 +85,7 @@ set_exception_handler(function ($e) {
 // ---------------------------------------------------------------------
 require_once __DIR__ . '/crypto.php';
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/signature_addresses.php';
 require_once __DIR__ . '/SignatureImages.php';
 require_once __DIR__ . '/NotesDxl.php';
 require_once __DIR__ . '/i18n.php';
@@ -423,6 +424,13 @@ function runMigrations(SQLite3 $db): void
         // administrator deactivated by hand (0) is never touched.
         addColumnIfMissing($db, 'user_signatures', 'ldap_auto_off', 'INTEGER NOT NULL DEFAULT 0');
         $db->exec("INSERT OR IGNORE INTO system_settings (setting_key, setting_value) VALUES ('ldap_sched_enabled', '0')");
+
+        // ---- Version 12: email address rules (2.1.1) -------------------------
+        // Duplicate checks compare addresses case-insensitively (NOCASE); the
+        // index keeps that fast also for large imports.
+        $db->exec('CREATE INDEX IF NOT EXISTS idx_signatures_email_nocase ON user_signatures(email COLLATE NOCASE)');
+        $db->exec("INSERT OR IGNORE INTO system_settings (setting_key, setting_value) VALUES ('signature_own_address_only', '1')");
+        $db->exec("INSERT OR IGNORE INTO system_settings (setting_key, setting_value) VALUES ('signature_duplicate_policy', 'deactivate')");
 
         $db->exec('PRAGMA user_version = ' . (int)SCHEMA_VERSION);
         $db->exec('COMMIT');

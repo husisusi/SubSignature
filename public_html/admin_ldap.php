@@ -168,8 +168,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $tagId = applyImportTagChoice($db, $view['tag']);
                     $result = $importer->applyPlan($stored['rows'], $view['target'], $view['template'], $view['apply_template'], $view['selected'], $tagId);
                     LdapPreviewStore::delete($plan_token);
+                    $rule = $result['rule'];
+                    unset($result['rule']);
                     logSecurityEventToDB($db, 'LDAP_IMPORT', $admin_id, (string)json_encode($result + ['target' => $view['target'], 'tag' => $tagId]));
-                    setFlash('ldap_result', (string)json_encode($result + ['tag_name' => importTagName($db, $tagId)], JSON_UNESCAPED_UNICODE));
+                    logAddressRule($db, $admin_id, 'LDAP import', $rule);
+                    setFlash('ldap_result', (string)json_encode($result + ['tag_name' => importTagName($db, $tagId),
+                        'address' => addressRuleMessage($rule)], JSON_UNESCAPED_UNICODE));
                     header('Location: admin_ldap.php');
                     exit;
                 } catch (Exception $e) {
@@ -281,10 +285,16 @@ function ldapTemplateOptions(array $templates, string $selected): string
             <div class="stat-box"><strong class="is-new"><?= (int)($importResult['created'] ?? 0) ?></strong><span><?= et('Signatures created') ?></span></div>
             <div class="stat-box"><strong class="is-update"><?= (int)($importResult['updated'] ?? 0) ?></strong><span><?= et('Updated') ?></span></div>
             <div class="stat-box"><strong><?= (int)($importResult['unchanged'] ?? 0) ?></strong><span><?= et('Unchanged') ?></span></div>
+            <?php if ((int)($importResult['replaced'] ?? 0) > 0): ?>
+            <div class="stat-box"><strong><?= (int)$importResult['replaced'] ?></strong><span><?= et('Older signatures deactivated') ?></span></div>
+            <?php endif; ?>
             <?php if ((string)($importResult['tag_name'] ?? '') !== ''): ?>
             <div class="stat-box"><strong><?= (int)($importResult['tagged'] ?? 0) ?></strong><span><?= et('Tagged') ?>: <?= e((string)$importResult['tag_name']) ?></span></div>
             <?php endif; ?>
         </div>
+        <?php if ((string)($importResult['address'] ?? '') !== '' && (int)($importResult['replaced'] ?? 0) === 0): ?>
+        <p class="form-hint"><?= e((string)$importResult['address']) ?></p>
+        <?php endif; ?>
         <p><a href="all_signatures.php?source=ldap"><i class="fas fa-list-ul" aria-hidden="true"></i> <?= et('View Signatures') ?></a></p>
     </div>
     <?php endif; ?>
@@ -368,7 +378,7 @@ function ldapTemplateOptions(array $templates, string $selected): string
                                 <td><?= e($r['role']) ?></td>
                                 <td dir="ltr" class="cell-ltr"><?= e($r['phone']) ?><?php if (!empty($r['mobile'])): ?><br><small class="cell-sub"><?= et('Mobile') ?>: <?= e($r['mobile']) ?></small><?php endif; ?></td>
                                 <td><?= e($r['user']) ?></td>
-                                <td class="cell-reason"><?= e($r['reason']) ?></td>
+                                <td class="cell-reason<?= $r['reason'] === '' && (string)($r['note'] ?? '') !== '' ? ' cell-note' : '' ?>"><?= e($r['reason'] !== '' ? $r['reason'] : (string)($r['note'] ?? '')) ?></td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>

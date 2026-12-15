@@ -140,6 +140,8 @@ textarea.form-input { resize: vertical; font-family: inherit; }
 textarea.form-input--code { font-family: monospace; }
 .config-fieldset { margin: 1rem 0; padding: 0; border: none; }
 .config-fieldset .check-line { margin: 0.3rem 0; font-size: 0.9rem; }
+.config-fieldset .form-label--spaced { display: block; margin-top: 0.9rem; }
+.config-fieldset select.form-input { width: 100%; }
 .config-rule { margin: 1.5rem 0; border: 0; border-top: 1px solid var(--border); }
 .config-save { display: flex; justify-content: flex-end; margin-top: 2rem; }
 .config-save .btn { padding: 0.8rem 2rem; }

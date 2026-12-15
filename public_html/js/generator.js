@@ -122,8 +122,9 @@
         // Name, role, email and phone only when the copy has a value (the account
         // defaults stay otherwise); the optional fields as they were. The template
         // is not restored: the administrator's default comes first.
+        // A read-only field (the own address of a user, set by the server) is never overwritten.
         ['name', 'role', 'email', 'phone'].forEach(function (f) {
-            if (typeof data[f] === 'string' && data[f] !== '' && inputs[f]) { inputs[f].value = data[f]; }
+            if (typeof data[f] === 'string' && data[f] !== '' && inputs[f] && !inputs[f].readOnly) { inputs[f].value = data[f]; }
         });
         ['mobile', 'custom'].forEach(function (f) {
             if (typeof data[f] === 'string' && inputs[f]) { inputs[f].value = data[f]; }

@@ -62,6 +62,21 @@ with sync_playwright() as p:
     main = pg.inner_text('main')
     check('own profile', 'una.user' in main and pg.input_value('#email') == 'una.user@example.com')
     check('number of signatures', '2' in pg.inner_text('.profile-card'))
+
+    # Own-address rule (2.1.1, on by default): a user cannot change the own address.
+    check('own-address rule: address read-only with hint', pg.locator('#email[readonly]').count() == 1
+          and 'managed by an administrator' in pg.inner_text('main'))
+    pg.fill('#full_name', 'Una Renamed')
+    submit(pg)
+    check('own-address rule: name still saved', db("SELECT full_name, email FROM users WHERE id=?", uid)[0] == ('Una Renamed', 'una.user@example.com'))
+    resp = pg.request.post(BASE + '/profile.php', form={'update_profile': '1', 'csrf_token': csrf(pg), 'full_name': 'Una', 'email': 'boss@example.com'})
+    check('own-address rule: address change refused by the server', 'managed by an administrator' in resp.text()
+          and db("SELECT full_name, email FROM users WHERE id=?", uid)[0] == ('Una Renamed', 'una.user@example.com'))
+
+    # With the rule off the user manages the address as before.
+    db("UPDATE system_settings SET setting_value='0' WHERE setting_key='signature_own_address_only'")
+    pg.goto(BASE + '/profile.php')
+    check('rule off: address editable', pg.locator('#email[readonly]').count() == 0)
     pg.fill('#full_name', XSS)
     pg.fill('#email', 'Una.New@example.com')
     nav = submit(pg)
@@ -78,9 +93,10 @@ with sync_playwright() as p:
     pg.fill('#email', 'OTTO.OTHER@example.com')
     submit(pg)
     check('address of another account refused', 'already used by another account' in pg.inner_text('main'))
+    db("UPDATE system_settings SET setting_value='1' WHERE setting_key='signature_own_address_only'")
 
     token = csrf(pg)
-    pg.request.post(BASE + '/profile.php', form={'update_profile': '1', 'csrf_token': token, 'full_name': 'Una', 'email': 'una@example.com',
+    pg.request.post(BASE + '/profile.php', form={'update_profile': '1', 'csrf_token': token, 'full_name': 'Una', 'email': 'Una.New@example.com',
                                                  'role': 'admin', 'username': 'root', 'is_active': '0'})
     check('only name and address can be changed', db("SELECT username, role, is_active FROM users WHERE id=?", uid)[0] == ('una.user', 'user', 1))
     resp = pg.request.post(BASE + '/profile.php', form={'update_profile': '1', 'full_name': 'No CSRF'})

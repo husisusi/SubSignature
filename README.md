@@ -12,7 +12,9 @@ agent for HCL Domino and a Gmail connector.**
 
 > **Version 2.1:** [scheduled LDAP import](#scheduled-ldap-import-21) (cron) - new people get a
 > signature automatically, entries without an email address are ignored, people who left can be
-> deactivated, with a safety brake and administrator approval of the LDAP settings. Since 2.0:
+> deactivated, with a safety brake and administrator approval of the LDAP settings. 2.1.1 adds the
+> [email address rules](#email-addresses-in-signatures-211): users only use their own address, and
+> a duplicate address deactivates the older signature. Since 2.0:
 > lines that disappear when a field is empty, optional fields *Mobile* and a free field,
 > active / inactive signatures, a new navigation with settings search, a Gmail / Google Workspace
 > connector (beta), *Copy signature* for Microsoft 365, and a browser policy that never loads
@@ -47,7 +49,7 @@ ever talks to is Google's Gmail API - and only when you switch the Gmail connect
 * [Screenshots](#screenshots)
 * [Requirements](#requirements) and [Installation](#installation)
 * [LDAP / Active Directory import](#ldap--active-directory-import)
-* [All Signatures overview](#all-signatures-overview)
+* [Email addresses in signatures](#email-addresses-in-signatures-211) - [All Signatures overview](#all-signatures-overview)
 * [API for the desktop agent](#api-for-the-desktop-agent)
 * [HCL Notes / Domino](#hcl-notes--domino)
 * [Gmail (Google Workspace)](#gmail-google-workspace) - [Microsoft 365](#microsoft-365-outlook-on-the-web-new-outlook)
@@ -83,6 +85,9 @@ ever talks to is Google's Gmail API - and only when you switch the Gmail connect
   All Signatures (one by one or in bulk). It stays in SubSignature, but the agents and the Gmail
   connector no longer receive it - the signature already installed is left as it is. Older agents
   keep working (see [API](#api-for-the-desktop-agent)).
+* **Email address rules (new in 2.1.1):** users may only use the address of their own account,
+  and when an address is already in use, the older signatures are deactivated (or only a warning
+  is shown). See [Email addresses in signatures](#email-addresses-in-signatures-211).
 * **Gmail / Google Workspace connector (new in 2.0, beta):** writes the signatures into the Gmail
   settings of your Workspace users through the Gmail API - off by default, preview without
   contacting Google, test with one address, backup and restore of the previous Gmail signature,
@@ -291,7 +296,7 @@ passed.
 | Template for new signatures | Template of newly created signatures; existing ones keep theirs. |
 | Import new directory entries automatically | On: new people get a signature. Off: only signatures that were already imported are updated. |
 | Deactivate signatures of entries that left the directory | Off by default. Such signatures are **deactivated, never deleted**, and switched on again when the entry comes back. Signatures switched off by hand stay off. |
-| Safety brake | Off, 10, 20 (default), 30 or 50 %. If one run would update or deactivate more than this share of the existing directory signatures - typical for a wrong filter or attribute mapping - **nothing is written** and the run is reported as blocked. Applies from 10 directory signatures on. |
+| Safety brake | Off, 10, 20 (default), 30 or 50 %. If one run would create, update or deactivate more signatures than this share of the existing directory signatures - typical for a wrong filter or attribute mapping - **nothing is written** and the run is reported as blocked. Counted are new signatures, real updates, deactivations of people who left and of duplicates; only adding the directory ID to signatures from old imports does not count. Applies from 10 directory signatures on. |
 
 **Administrator approval:** technicians may edit the LDAP settings, but the schedule only follows
 settings an administrator approved. Saving the schedule (or the LDAP settings as an administrator)
@@ -301,7 +306,9 @@ until an administrator checks them and saves the schedule again. Changing only t
 does not pause it.
 
 Always true: entries **without an email address are ignored**; only signatures with `source = ldap`
-are changed (manual and CSV signatures never); **no user accounts** are created or changed; an empty
+are changed (manual and CSV signatures never - except that the [duplicate rule](#email-addresses-in-signatures-211)
+deactivates an older signature with the same address when a new one is imported; a returning entry
+whose address is meanwhile used by another active signature is not switched on again); **no user accounts** are created or changed; an empty
 directory result or a result cut off at 5000 entries never deactivates anything; one run at a time;
 the whole run is one database transaction. Every run is written to the audit log
 (`LDAP_SCHEDULE_RUN`, `..._BLOCKED`, `..._FAILED`) and shown on the Settings page with its numbers;
@@ -328,6 +335,23 @@ blocked, 2 = not possible (switched off, no `ldap` extension, not configured, se
 another run active, wrong system user). Deleting the LDAP configuration also switches the schedule
 off.
 
+## Email addresses in signatures (2.1.1)
+
+The address of a signature decides where it ends up: the Gmail connector and the HCL Domino agent
+install, per address, the newest **active** signature. Two rules under **System → Settings →
+Company → Email addresses in signatures** protect this:
+
+| Setting | Notes |
+|---------|-------|
+| Users may only use the email address of their own account | **On by default.** A user (role *User*) can only use the address of the own account - in the generator (the field shows it read-only), when editing, when switching a signature on and in the own CSV import. Technicians and administrators may use any address, also in their imports. While it is on, users cannot change their account address in *My Profile* (administrators can). Without the rule a user could put a signature on another person's mailbox. |
+| When an address is already used by an active signature | **Deactivate older signatures** (default, only the newest stays active) or **Only warn**. Applies when a signature is created, imported (CSV, LDAP, scheduled LDAP), edited to a new address or switched on. The older ones are deactivated, never deleted; the message says how many. CSV and LDAP previews show the affected rows before anything is written; in a CSV file with an address twice the last row stays active. Choose *Only warn* if people keep several signatures per address on purpose (e.g. one per template for the desktop agent with `<template>`). |
+
+Addresses are compared without regard to upper/lower case. Existing data is not changed by the
+upgrade: **All Signatures** has the filters *Duplicate addresses* and *Another person's address*,
+and the **system status** shows how many there are, so they can be checked by hand. Deactivations
+by the rule are written to the audit log (`SIGNATURE_DUPLICATES_DEACTIVATED`), changes of the two
+settings too (`ADDRESS_RULES_CHANGED`).
+
 ## All Signatures overview
 
 **All Signatures** (sidebar) lists signatures and combines the following filters; the state is kept in the URL, in the infinite scroll and after every action:
@@ -339,7 +363,7 @@ off.
 | Template | Lists the templates that are actually used, with a count. A click on the template badge of a signature filters by it. |
 | Tag | A tag, *All tags* or *Without tag*. |
 | Source | Manual, CSV import or LDAP import (the badge on each signature is clickable too). |
-| Status | Active and inactive, *Active only* or *Inactive only* (with counts). |
+| Status | Active and inactive, *Active only*, *Inactive only*, *Duplicate addresses* (active signatures whose address another active signature uses) and, for administrators and technicians, *Another person's address* (active signatures of users with an address that is not their own) - all with counts. |
 | Sort | Newest / oldest first, name, email or template. |
 
 **Tags** are coloured labels (for example `Sales`, `Management`, `To review`) that administrators and technicians create under *Manage tags* (1-32 characters, 8 colours, max. 100 tags). Select signatures, choose a tag and click *Add tag* / *Remove tag*. Normal users see the tags of their own signatures read-only. Deleting a tag removes it from all signatures; the signatures stay.
@@ -482,6 +506,7 @@ An overview of the protections and the results of the security review is in [doc
 * Requests an anonymous client can repeat at will (invalid CSRF token, blocked login, unknown API endpoint) are logged at most once per minute per address, so the logs cannot be flooded.
 * Passwords hashed with bcrypt, a password policy is enforced everywhere.
 * Role-based access control (administrator / technician / user) enforced server-side on every page and action; privileged areas (users, system configuration, logs) are administrator-only.
+* Users can only use the email address of their own account in signatures (2.1.1, setting), so nobody can put a signature on another person's mailbox through the Gmail connector or the Domino agent.
 * All output is escaped; template HTML is sanitized on the server (tokenizer based, attributes are rebuilt, URL schemes are allow-listed) and in the browser.
 * SMTP and LDAP passwords are encrypted at rest (libsodium or AES-GCM).
 * CSV export neutralizes spreadsheet formulas; CSV import is size- and row-limited.

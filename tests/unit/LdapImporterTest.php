@@ -149,7 +149,10 @@ function test_ldap_apply_plan_create_update_unchanged(): void
 
     // Only the selected rows are written.
     $result = $importer->applyPlan($stored['rows'], 'auto', 'signature_pro.html', false, [0]);
-    assertSame(['created' => 1, 'updated' => 0, 'unchanged' => 0, 'skipped' => 0, 'tagged' => 0], $result);
+    // 2.1.1: the manual signature with the same address is deactivated (duplicate rule), never changed.
+    assertSame(['created' => 1, 'updated' => 0, 'unchanged' => 0, 'skipped' => 0, 'tagged' => 0, 'replaced' => 1],
+        array_diff_key($result, ['rule' => 1]));
+    assertSame(0, (int)$db->querySingle("SELECT is_active FROM user_signatures WHERE source = 'manual'"));
     assertSame(1, (int)$db->querySingle("SELECT COUNT(*) FROM user_signatures WHERE source = 'ldap'"));
     $row = $db->querySingle("SELECT * FROM user_signatures WHERE source = 'ldap'", true);
     assertSame('Anna Example', $row['name']);
@@ -171,7 +174,7 @@ function test_ldap_apply_plan_create_update_unchanged(): void
     assertSame(1, $result['updated']);
     assertSame('signature_default.html', $db->querySingle("SELECT template FROM user_signatures WHERE source = 'ldap'"));
 
-    // The manual signature is untouched; an unmapped mobile keeps the stored value.
+    // The content of the manual signature is untouched; an unmapped mobile keeps the stored value.
     assertSame('Manual', $db->querySingle("SELECT name FROM user_signatures WHERE source = 'manual'"));
     $cfg['attr_mobile'] = '';
     $noMobile = (new LdapImporter($db, $cfg))->fetchRows(new FakeDirectory([ldapEntry('g1', 'anna@example.com', 'Anna Renamed', 'Lead Engineer', '+49 30 1111111')]));
@@ -194,7 +197,7 @@ function test_ldap_apply_plan_tags_and_skips(): void
         ldapEntry('g3', 'bad', 'Bad'),
     ]));
     $result = $importer->applyPlan($stored['rows'], 'auto', '', false, [0, 1, 2, 99], $tag);
-    assertSame(['created' => 1, 'updated' => 0, 'unchanged' => 0, 'skipped' => 2, 'tagged' => 1], $result);
+    assertSame(['created' => 1, 'updated' => 0, 'unchanged' => 0, 'skipped' => 2, 'tagged' => 1, 'replaced' => 0], array_diff_key($result, ['rule' => 1]));
     assertSame(1, (int)$db->querySingle("SELECT COUNT(*) FROM signature_tag_map WHERE tag_id = $tag"));
     // Unchanged rows get the tag, too (once).
     $result = $importer->applyPlan($stored['rows'], 'auto', '', false, [0], $tag);

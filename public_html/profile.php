@@ -31,6 +31,9 @@ if (isset($_GET['user_id'])) {
     }
 }
 $self_url = $admin_mode ? 'profile.php?user_id=' . $target_user_id : 'profile.php';
+// Own-address rule (2.1.1): users cannot change their own account address,
+// because it is the only address they may use in signatures.
+$emailLocked = !$admin_mode && !isStaff() && addressOwnOnly($db);
 
 $user = accountLoad($db, $target_user_id);
 if (!$user) {
@@ -50,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
     requireCsrf();
     $full_name = cleanText($_POST['full_name'] ?? '', 100);
     $email = cleanText($_POST['email'] ?? '', 254);
-    $problem = accountUpdateProfile($db, $target_user_id, $full_name, $email);
+    $problem = accountUpdateProfile($db, $target_user_id, $full_name, $email, !$emailLocked);
     if ($problem !== '') {
         setFlash('error', $problem);
     } elseif ($admin_mode) {
@@ -58,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
         setFlash('success', t('User profile updated successfully (Admin Mode).'));
     } else {
         $_SESSION['full_name'] = $full_name;
-        $_SESSION['email'] = $email;
+        $_SESSION['email'] = accountEmail($db, $target_user_id);
         setFlash('success', t('Profile updated successfully!'));
     }
     header('Location: ' . $self_url);
@@ -132,7 +135,10 @@ $initial = function_exists('mb_substr') ? mb_strtoupper(mb_substr((string)$user[
                 </div>
                 <div class="form-group">
                     <label for="email"><?= et('Email Address') ?></label>
-                    <input type="email" id="email" name="email" maxlength="254" value="<?= e((string)($user['email'] ?? '')) ?>" placeholder="john@example.com" autocomplete="email">
+                    <input type="email" id="email" name="email" maxlength="254" value="<?= e((string)($user['email'] ?? '')) ?>" placeholder="john@example.com" autocomplete="email"<?= $emailLocked ? ' readonly class="input-readonly" aria-describedby="emailLockedHint"' : '' ?>>
+                    <?php if ($emailLocked): ?>
+                    <span class="form-hint" id="emailLockedHint"><?= et('Your email address is managed by an administrator. Signatures can only use this address.') ?></span>
+                    <?php endif; ?>
                 </div>
                 <div class="form-group">
                     <label for="role_view"><?= et('Role') ?></label>

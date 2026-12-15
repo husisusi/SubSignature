@@ -30,9 +30,21 @@ function accountLoad(SQLite3 $db, int $userId): ?array
  * Saves name and address of an account. Only these two fields can change
  * here - user name, role and status are never read from the form.
  * Returns '' or the error text.
+ *
+ * @param bool $mayChangeEmail false = the address must stay as it is (own-address rule for users)
  */
-function accountUpdateProfile(SQLite3 $db, int $userId, string $fullName, string $email): string
+function accountUpdateProfile(SQLite3 $db, int $userId, string $fullName, string $email, bool $mayChangeEmail = true): string
 {
+    // While users may only use their own address in signatures, the account
+    // address is that address - so a user must not change it (otherwise they
+    // could take over another person's address). Administrators still can.
+    if (!$mayChangeEmail) {
+        $current = accountEmail($db, $userId);
+        if (!sameAddress($current, $email)) {
+            return t('Your email address is managed by an administrator. Please ask an administrator to change it.');
+        }
+        $email = $current;
+    }
     if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         return t('Invalid email address!');
     }

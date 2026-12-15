@@ -56,7 +56,9 @@ $f = [
     'template' => cleanText($_GET['template'] ?? '', 120),
     'source'   => in_array($rawSrc, ['manual', 'csv', 'ldap'], true) ? $rawSrc : '',
     'tag'      => ($rawTag === 'none' || preg_match('/^[1-9]\d{0,9}$/', $rawTag)) ? $rawTag : '',
-    'status'   => in_array($rawStatus, ['active', 'inactive'], true) ? $rawStatus : '',
+    // duplicate: active signatures whose address another active one uses (2.1.1);
+    // foreign (staff): active signatures of users with an address that is not theirs.
+    'status'   => in_array($rawStatus, $is_admin ? ['active', 'inactive', 'duplicate', 'foreign'] : ['active', 'inactive', 'duplicate'], true) ? $rawStatus : '',
     'sort'     => isset($sortOptions[$rawSort]) ? $rawSort : 'newest',
 ];
 $filterQS = sigQuery($f);
@@ -95,6 +97,11 @@ if ($f['status'] === 'active') {
     $whereClauses[] = 'COALESCE(s.is_active, 1) <> 0';
 } elseif ($f['status'] === 'inactive') {
     $whereClauses[] = 'COALESCE(s.is_active, 1) = 0';
+} elseif ($f['status'] === 'duplicate') {
+    // Users only see duplicates among their own signatures; staff across all accounts.
+    $whereClauses[] = addressDuplicateSql(!$is_admin);
+} elseif ($f['status'] === 'foreign') {
+    $whereClauses[] = addressForeignSql();
 }
 $whereSQL = $whereClauses ? 'WHERE ' . implode(' AND ', $whereClauses) : '';
 
@@ -180,7 +187,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         case 'update_one':
             $id = (int)($_POST['id'] ?? 0);
-            $st = $db->prepare('SELECT user_id FROM user_signatures WHERE id = :id' . $scopeSql);
+            $st = $db->prepare('SELECT user_id, email, COALESCE(is_active, 1) AS active FROM user_signatures WHERE id = :id' . $scopeSql);
             $st->bindValue(':id', $id, SQLITE3_INTEGER);
             $bindScope($st);
             $owner = $st->execute()->fetchArray(SQLITE3_ASSOC);
@@ -188,6 +195,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $finish('error', t('Signature not found.'));
             }
             [$fields, $errors] = validateSignatureFields($_POST, true);
+            if (!$errors && ($addressError = signatureAddressError($db, $current_user_id, $is_admin, $fields['email'])) !== '') {
+                $errors[] = $addressError;
+            }
             if ($errors) {
                 $finish('error', implode(' ', $errors));
             }
@@ -209,6 +219,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Deleted or moved between the check and the write: change nothing.
                 $db->exec('ROLLBACK');
                 $finish('error', t('Signature not found.'));
+            }
+            // A new address of an active signature: the duplicate rule (2.1.1).
+            $rule = ['others' => 0, 'deactivated' => 0, 'ids' => []];
+            if ((int)$owner['active'] !== 0 && !sameAddress((string)$owner['email'], $fields['email'])) {
+                $rule = applyAddressRule($db, $fields['email'], $id);
             }
 
             // Tags: staff only (same boundary as create_tag / delete_tag / bulk_tag).
@@ -234,7 +249,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($is_admin) {
                 logSecurityEventToDB($db, 'SIGNATURE_EDITED', $current_user_id, 'id ' . $id . ' (user ' . (int)$owner['user_id'] . ')');
             }
-            $finish('success', t('Signature updated.'));
+            logAddressRule($db, $current_user_id, 'edit of signature ' . $id, $rule);
+            $finish('success', trim(t('Signature updated.') . ' ' . addressRuleMessage($rule)));
             break;
 
         case 'set_active':
@@ -243,17 +259,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // changes, so clients asking for "updated_since" see a reactivated one.
             // A decision by hand clears ldap_auto_off: the scheduled LDAP import
             // then never switches this signature back on by itself.
+            // Switching on follows the email address rules (2.1.1): users only
+            // signatures with their own address, and the duplicate rule.
             $id = (int)($_POST['id'] ?? 0);
             $newActive = ((string)($_POST['active'] ?? '') === '1') ? 1 : 0;
+            $sig = $db->prepare('SELECT email FROM user_signatures WHERE id = :id' . $scopeSql);
+            $sig->bindValue(':id', $id, SQLITE3_INTEGER);
+            $bindScope($sig);
+            $sigRow = $sig->execute()->fetchArray(SQLITE3_ASSOC);
+            if (!$sigRow) {
+                $finish('error', t('Signature not found.'));
+            }
+            if ($newActive && ($addressError = signatureAddressError($db, $current_user_id, $is_admin, (string)$sigRow['email'])) !== '') {
+                $finish('error', $addressError);
+            }
+            $rule = ['others' => 0, 'deactivated' => 0, 'ids' => []];
+            $db->exec('BEGIN IMMEDIATE');
             $st = $db->prepare("UPDATE user_signatures SET is_active = :a, ldap_auto_off = 0, updated_at = datetime('now')
                                 WHERE id = :id AND COALESCE(is_active, 1) <> :a" . $scopeSql);
             $st->bindValue(':a', $newActive, SQLITE3_INTEGER);
             $st->bindValue(':id', $id, SQLITE3_INTEGER);
             $bindScope($st);
             $st->execute();
-            if ($db->changes() > 0) {
+            $changed = $db->changes() > 0;
+            if ($changed && $newActive) {
+                $rule = applyAddressRule($db, (string)$sigRow['email'], $id);
+            }
+            $db->exec('COMMIT');
+            if ($changed) {
                 logSecurityEventToDB($db, $newActive ? 'SIGNATURE_ACTIVATED' : 'SIGNATURE_DEACTIVATED', $current_user_id, 'id ' . $id);
-                $finish('success', $newActive ? t('Signature activated.') : t('Signature deactivated.'));
+                logAddressRule($db, $current_user_id, 'activation of signature ' . $id, $rule);
+                $finish('success', trim(($newActive ? t('Signature activated.') : t('Signature deactivated.')) . ' ' . addressRuleMessage($rule)));
             }
             $finish('success', '');
             break;
@@ -264,12 +300,57 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $finish('error', t('No signatures selected.'));
             }
             $newActive = ((string)($_POST['active'] ?? '') === '1') ? 1 : 0;
-            $count = $forEachId("UPDATE user_signatures SET is_active = :a, ldap_auto_off = 0, updated_at = datetime('now')
-                                 WHERE id = :id AND COALESCE(is_active, 1) <> :a", $ids, [':a' => $newActive]);
-            logSecurityEventToDB($db, $newActive ? 'SIGNATURES_ACTIVATED' : 'SIGNATURES_DEACTIVATED', $current_user_id, $count . ' signatures');
-            $finish('success', $newActive
-                ? t('{count} signatures activated.', ['count' => $count])
-                : t('{count} signatures deactivated.', ['count' => $count]));
+            if (!$newActive) {
+                $count = $forEachId("UPDATE user_signatures SET is_active = 0, ldap_auto_off = 0, updated_at = datetime('now')
+                                     WHERE id = :id AND COALESCE(is_active, 1) <> 0", $ids);
+                logSecurityEventToDB($db, 'SIGNATURES_DEACTIVATED', $current_user_id, $count . ' signatures');
+                $finish('success', t('{count} signatures deactivated.', ['count' => $count]));
+            }
+            // Switching on (2.1.1): in ID order, so of several selected signatures
+            // with one address the newest stays active (duplicate rule). Users skip
+            // signatures with an address that is not their own.
+            sort($ids);
+            $sel = $db->prepare('SELECT email FROM user_signatures WHERE id = :id AND COALESCE(is_active, 1) = 0'
+                                . ($is_admin ? '' : ' AND user_id = :own'));
+            $on = $db->prepare("UPDATE user_signatures SET is_active = 1, ldap_auto_off = 0, updated_at = datetime('now')
+                                WHERE id = :id AND COALESCE(is_active, 1) = 0" . ($is_admin ? '' : ' AND user_id = :own'));
+            $count = 0;
+            $refused = 0;
+            $rule = ['others' => 0, 'deactivated' => 0, 'ids' => []];
+            $db->exec('BEGIN IMMEDIATE');
+            foreach ($ids as $id) {
+                $sel->bindValue(':id', $id, SQLITE3_INTEGER);
+                if (!$is_admin) {
+                    $sel->bindValue(':own', $current_user_id, SQLITE3_INTEGER);
+                }
+                $row = $sel->execute()->fetchArray(SQLITE3_ASSOC);
+                $sel->reset();
+                if (!$row) {
+                    continue;
+                }
+                if (signatureAddressError($db, $current_user_id, $is_admin, (string)$row['email']) !== '') {
+                    $refused++;
+                    continue;
+                }
+                $on->bindValue(':id', $id, SQLITE3_INTEGER);
+                if (!$is_admin) {
+                    $on->bindValue(':own', $current_user_id, SQLITE3_INTEGER);
+                }
+                $on->execute();
+                $on->reset();
+                if ($db->changes() > 0) {
+                    $count++;
+                    $rule = addressRuleAdd($rule, applyAddressRule($db, (string)$row['email'], $id));
+                }
+            }
+            $db->exec('COMMIT');
+            logSecurityEventToDB($db, 'SIGNATURES_ACTIVATED', $current_user_id, $count . ' signatures');
+            logAddressRule($db, $current_user_id, 'bulk activation', $rule);
+            $text = t('{count} signatures activated.', ['count' => $count]);
+            if ($refused > 0) {
+                $text .= ' ' . t('Not activated because the address is not your own: {count}.', ['count' => $refused]);
+            }
+            $finish($refused > 0 ? 'error' : 'success', trim($text . ' ' . addressRuleMessage($rule)));
             break;
 
         case 'delete_all':
@@ -547,6 +628,10 @@ $r = $bindUser($db->prepare("SELECT SUM(CASE WHEN COALESCE(s.is_active, 1) <> 0 
                                     SUM(CASE WHEN COALESCE(s.is_active, 1) = 0 THEN 1 ELSE 0 END) AS i
                              FROM user_signatures s $scopeWhere"))->execute()->fetchArray(SQLITE3_ASSOC);
 $facetStatus = ['active' => (int)($r['a'] ?? 0), 'inactive' => (int)($r['i'] ?? 0)];
+$facetStatus['duplicate'] = (int)$bindUser($db->prepare('SELECT COUNT(*) FROM user_signatures s WHERE ' . addressDuplicateSql(!$is_admin)
+    . ($scopeAll ? '' : ' AND s.user_id = :uid')))->execute()->fetchArray(SQLITE3_NUM)[0];
+$facetStatus['foreign'] = $is_admin ? (int)$bindUser($db->prepare('SELECT COUNT(*) FROM user_signatures s WHERE ' . addressForeignSql()
+    . ($scopeAll ? '' : ' AND s.user_id = :uid')))->execute()->fetchArray(SQLITE3_NUM)[0] : 0;
 
 $templateKnown = $f['template'] === '' || in_array($f['template'], array_column($facetTemplates, 'template'), true);
 
@@ -732,6 +817,10 @@ $optional = ' <span class="optional-hint">(' . et('optional') . ')</span>';
                         <option value=""><?= et('Active and inactive') ?></option>
                         <option value="active" <?= $f['status'] === 'active' ? 'selected' : '' ?>><?= et('Active only') ?> (<?= $facetStatus['active'] ?>)</option>
                         <option value="inactive" <?= $f['status'] === 'inactive' ? 'selected' : '' ?>><?= et('Inactive only') ?> (<?= $facetStatus['inactive'] ?>)</option>
+                        <option value="duplicate" <?= $f['status'] === 'duplicate' ? 'selected' : '' ?>><?= et('Duplicate addresses') ?> (<?= $facetStatus['duplicate'] ?>)</option>
+                        <?php if ($is_admin): ?>
+                        <option value="foreign" <?= $f['status'] === 'foreign' ? 'selected' : '' ?>><?= et('Another person\'s address') ?> (<?= $facetStatus['foreign'] ?>)</option>
+                        <?php endif; ?>
                     </select>
 
                     <select name="sort" class="user-select" aria-label="<?= et('Sort by') ?>" data-autosubmit>

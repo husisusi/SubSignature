@@ -68,7 +68,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
 
-        $result = runCsvImport($db, $preview);
+        $result = runCsvImport($db, $preview, $user_id, $is_admin);
+        logAddressRule($db, $user_id, 'CSV import', $result['rule']);
         unset($_SESSION['csv_import']);
         logSecurityEventToDB($db, 'CSV_IMPORT', $user_id, 'Target user: ' . $target . ', imported: ' . $result['imported']
             . ', failed: ' . $result['failed'] . ($result['tag_id'] > 0 ? ', tag: ' . $result['tag_id'] : ''));
@@ -85,6 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'user'     => trim((string)($u['full_name'] ?? '')) !== '' ? (string)$u['full_name'] : (string)($u['username'] ?? ''),
             'template' => templateDisplayName((string)$preview['template']),
             'tag'      => importTagName($db, (int)$result['tag_id']),
+            'address'  => addressRuleMessage($result['rule']),   // duplicate rule (2.1.1)
             'time'     => time(),
         ];
         header('Location: process_import.php');
@@ -111,6 +113,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($parsed['error'] !== '') {
             $error = $parsed['error'];
         } else {
+            $parsed = csvCheckAddresses($db, $parsed, $user_id, $is_admin);
             $_SESSION['csv_import'] = [
                 'rows'     => $parsed['rows'],
                 'valid'    => $parsed['valid'],
@@ -323,6 +326,10 @@ $pageConfig = [
                             <?php if (!empty($row['errors'])): ?>
                             <ul class="error-list">
                                 <?php foreach ($row['errors'] as $err): ?><li><?= e($err) ?></li><?php endforeach; ?>
+                            </ul>
+                            <?php elseif (!empty($row['notes'])): ?>
+                            <ul class="note-list">
+                                <?php foreach ((array)$row['notes'] as $note): ?><li><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> <?= e((string)$note) ?></li><?php endforeach; ?>
                             </ul>
                             <?php else: ?>
                             <span class="no-issue">-</span>

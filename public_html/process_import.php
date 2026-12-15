@@ -50,6 +50,9 @@ $errors = array_map('strval', (array)($result['errors'] ?? []));
     <?php else: ?>
     <?= alertBox('success', t('Successfully imported {count} signatures!', ['count' => $imported])) ?>
     <?php endif; ?>
+    <?php if ((string)($result['address'] ?? '') !== ''): ?>
+    <?= alertBox('info', (string)$result['address']) ?>
+    <?php endif; ?>
 
     <div class="result-stats-grid">
         <div class="result-card success">
